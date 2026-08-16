@@ -50,8 +50,8 @@ export async function getLeaderboard(
   next: NextFunction
 ) {
   try {
-    const users = await User.find()
-      .select("username rank xp house avatarUrl")
+    const users = await User.find({ academyId: req.user?.academyId })
+      .select("username rank xp house avatarUrl role")
       .sort({ xp: -1 })
       .limit(20);
 

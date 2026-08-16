@@ -11,6 +11,7 @@ import codeRouter from './routes/code.route.js';
 import { globalLimiter } from './middleware/rateLimiter.js';
 import pomodoroRouter from './routes/pomodoro.route.js';
 import instructorRouter from './routes/instructor.route.js';
+import academiesRouter from './routes/academies.route.js';
 
 const app = express()
 
@@ -34,7 +35,7 @@ app.use(globalLimiter)
 // health check route 
 app.get("/", (_req, res) => {
   res.json({
-    message: "COOD API is live 🔥",
+    message: "Ember API is live 🔥",
     version: "1.0.0",
     status: "healthy"
   });
@@ -42,13 +43,14 @@ app.get("/", (_req, res) => {
 
 // routes
 app.use("/auth", authRouter)
+app.use("/academies", academiesRouter)
 app.use("/lessons", lessonsRouter)
 app.use("/progress", progressRouter)
 app.use("/users", usersRouter)
 app.use("/ai", aiRouter)
 app.use("/code", codeRouter)
 app.use("/pomodoro", pomodoroRouter)
-app.use("/admin", instructorRouter)
+app.use("/instructor", instructorRouter)
 
 // global error handler 
 app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {

@@ -5,18 +5,19 @@ import Lesson from "../models/Lesson.js";
 import { ILesson } from "../types/models/lesson.js";
 
 export async function getLessonsByfloor(
-    req: Request,
-    res: Response, 
-    next: NextFunction
+  req: Request,
+  res: Response,
+  next: NextFunction
 ) {
   try {
     const { house, floor } = req.params as { house: string; floor: string };
     const floorNum = parseInt(floor);
-    if(isNaN(floorNum) || floorNum < 0) {
-        errorResponse(res, "Invalid floor number", StatusCodes.BAD_REQUEST);
-        return;
-    } 
-    // Validate house value
+
+    if (isNaN(floorNum) || floorNum < 0) {
+      errorResponse(res, "Invalid floor number", StatusCodes.BAD_REQUEST);
+      return;
+    }
+
     const validHouses: ILesson["house"][] = [
       "intro-computers",
       "frontend",
@@ -30,33 +31,45 @@ export async function getLessonsByfloor(
       errorResponse(res, "Invalid house/path", StatusCodes.BAD_REQUEST);
       return;
     }
-    
-    const lessons = await Lesson.find({ house: house as ILesson["house"], floor: floorNum }).sort({ order: 1 });
-    successResponse(res, lessons, "Lessons retrieved successfully", StatusCodes.OK);    
-}
-  catch (error) {
+
+    const lessons = await Lesson.find({
+      academyId: req.user?.academyId,
+      house: house as ILesson["house"],
+      floor: floorNum,
+    }).sort({ order: 1 });
+
+    successResponse(res, lessons, "Lessons retrieved successfully", StatusCodes.OK);
+  } catch (error) {
     next(error);
   }
 }
 
 export async function getLessonById(
-    req: Request,
-    res: Response,
-    next: NextFunction
+  req: Request,
+  res: Response,
+  next: NextFunction
 ) {
-    try {
-        const { house, floor, id } = req.params as { house: string; floor: string; id: string };
-        
-    
-    const lesson = await Lesson.findOne({_id: id,house: house as ILesson["house"], floor: parseInt(floor)})
-    
+  try {
+    const { house, floor, id } = req.params as {
+      house: string;
+      floor: string;
+      id: string;
+    };
+
+    const lesson = await Lesson.findOne({
+      _id: id,
+      academyId: req.user?.academyId,
+      house: house as ILesson["house"],
+      floor: parseInt(floor),
+    });
+
     if (!lesson) {
       errorResponse(res, "Lesson not found", StatusCodes.NOT_FOUND);
       return;
     }
 
     successResponse(res, lesson, "Lesson retrieved successfully", StatusCodes.OK);
-    } catch (error) {
-        next(error)
-    }
+  } catch (error) {
+    next(error);
+  }
 }

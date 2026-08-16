@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
-import  User  from "../models/User.js";
+import User from "../models/User.js";
+import Academy from "../models/Academy.js";
 import jwt from "jsonwebtoken";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { StatusCodes } from "http-status-codes";
@@ -9,22 +10,17 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   const { password, email } = req.body;
 
   try {
-
-    // Find user by email
     const user = await User.findOne({ email });
     if (!user) {
       errorResponse(res, "Invalid email or password", StatusCodes.UNAUTHORIZED);
       return;
     }
 
-    // Compare password
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       errorResponse(res, "Invalid email or password", StatusCodes.UNAUTHORIZED);
       return;
     }
-
-    // Sign JWT token
 
     const token = jwt.sign(
       { id: user._id.toString() },
@@ -40,21 +36,28 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     next(error);
   }
 }
+
 export async function register(
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
-  const { username, email, password } = req.body;
+  const { username, email, password, academySlug, role } = req.body;
 
-    // Does user already exist?
   try {
-    if (!username || !email || !password) {
+    if (!username || !email || !password || !academySlug) {
       errorResponse(
         res,
-        "username, email, and password are required",
+        "username, email, password, and academySlug are required",
         StatusCodes.BAD_REQUEST,
       );
+      return;
+    }
+
+    // Find the academy the user is registering into
+    const academy = await Academy.findOne({ slug: academySlug });
+    if (!academy) {
+      errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
       return;
     }
 
@@ -64,19 +67,26 @@ export async function register(
       return;
     }
 
-    // hash the password
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Create User
-    const createdUser = await User.create({ username, email, passwordHash });
+    // Only allow "student" or "instructor" at registration —
+    // "owner" is assigned only via the academy seed/creation flow
+    const finalRole = role === "instructor" ? "instructor" : "student";
 
-    // Sing JWT token
-    const token = jwt.sign({id: createdUser._id.toString(), isAdmin: createdUser.isAdmin}, process.env.JWT_SECRET!, 
-    {
-      expiresIn: process.env.TOKEN_EXPIRY || "7d",
-    } as jwt.SignOptions);
+    const createdUser = await User.create({
+      username,
+      email,
+      passwordHash,
+      role: finalRole,
+      academyId: academy._id,
+    });
 
-    // Remove passwordHash from response
+    const token = jwt.sign(
+      { id: createdUser._id.toString() },
+      process.env.JWT_SECRET!,
+      { expiresIn: process.env.TOKEN_EXPIRY || "7d" } as jwt.SignOptions
+    );
+
     const userObj = createdUser.toObject() as unknown as Record<string, unknown>;
     delete userObj.passwordHash;
 

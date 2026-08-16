@@ -1,4 +1,4 @@
-import mongoose, {Schema, Document} from "mongoose";
+import mongoose, { Schema, Document } from "mongoose";
 import { ILesson } from "../types/models/lesson.js";
 
 export interface ILessonDocument extends ILesson, Document {}
@@ -25,11 +25,22 @@ const LessonSchema = new Schema<ILessonDocument>({
   xpReward: {
     type: Number,
     required: true,
-    default: function() {
-    if (this.type === "challenge") return 25;
-    if (this.type === "quiz") return 15;
-    return 10;
-  }
+    default: function () {
+      if (this.type === "challenge") return 25;
+      if (this.type === "quiz") return 15;
+      return 10;
+    },
+  },
+  academyId: {
+    type: Schema.Types.ObjectId,
+    ref: "Academy",
+    required: true,
+    index: true,
+  },
+  createdBy: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
   },
   house: {
     type: String,
@@ -42,22 +53,24 @@ const LessonSchema = new Schema<ILessonDocument>({
       "nextjs",
     ],
   },
- challenge: {
-  prompt: { type: String },
-  testCases: [
-    {
-      input: { type: String },
-      expectedOutput: { type: String},
-    }
-  ],
+  challenge: {
+    prompt: { type: String },
+    testCases: [
+      {
+        input: { type: String },
+        expectedOutput: { type: String },
+      },
+    ],
   },
   mdxSlug: {
     type: String,
     required: true,
-    unique: true,
-    // example: "floor-0/01-what-is-a-pc"
+    // removed field-level unique — see compound index below
   },
-  }, { timestamps: true });
+}, { timestamps: true });
+
+// Each academy can have its own lesson slugs — no global collision
+LessonSchema.index({ academyId: 1, mdxSlug: 1 }, { unique: true });
 
 const Lesson = mongoose.model<ILessonDocument>("Lesson", LessonSchema);
 

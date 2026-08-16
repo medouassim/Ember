@@ -18,6 +18,13 @@ export const registerSchema = z.object({
     .regex(/[a-z]/, "Password must contain at least one lowercase letter")
     .regex(/\d/, "Password must contain at least one number")
     .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/, "Password must contain at least one symbol"),
+  academySlug: z
+    .string()
+    .min(2, "Academy slug is required"),
+  role: z
+    .enum(["student", "instructor"])
+    .optional()
+    .default("student"),
 });
 
 export const loginSchema = z.object({

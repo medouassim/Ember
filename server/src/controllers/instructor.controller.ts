@@ -72,3 +72,20 @@ export async function deleteLesson(
     next(error);
   }
 }
+
+export async function getMyLessons(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const lessons = await Lesson.find({
+      academyId: req.user?.academyId,
+      createdBy: req.user?._id,
+    }).sort({ floor: 1, order: 1 });
+
+    successResponse(res, lessons, "Lessons retrieved");
+  } catch (error) {
+    next(error);
+  }
+}

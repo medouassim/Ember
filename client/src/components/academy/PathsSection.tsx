@@ -1,15 +1,88 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import api from "@/lib/api";
+import { useAuthOptional } from "@/lib/auth-context";
+import { usePaths, type Path as ApiPath } from "@/lib/hooks/usePaths";
 import { IconWand, IconBolt, IconWing, IconFist, IconEye, IconRocket } from "./UniverseIcons";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-type Path = {
+type IconComponent = (props: { size?: string }) => JSX.Element;
+
+type PathFlavor = {
+  universe: string;
+  tags: string[];
+  totalFloors: number;
+  locked: boolean;
+  Icon: IconComponent;
+};
+
+// Presentational flavor that isn't (and doesn't need to be) stored on the
+// Path document itself — keyed by slug so COOD's 6 seeded paths render
+// pixel-identical to the old hardcoded version. Any path outside this map
+// (e.g. a brand-new instructor-created one) falls back to DEFAULT_FLAVOR.
+const PATH_FLAVOR: Record<string, PathFlavor> = {
+  "intro-computers": {
+    universe: "Harry Potter universe",
+    tags: ["Hardware", "Files", "Terminal", "The internet"],
+    totalFloors: 3,
+    locked: false,
+    Icon: IconWand,
+  },
+  frontend: {
+    universe: "Naruto universe",
+    tags: ["HTML", "CSS", "JavaScript", "React"],
+    totalFloors: 7,
+    locked: false,
+    Icon: IconBolt,
+  },
+  backend: {
+    universe: "Attack on Titan universe",
+    tags: ["Node.js", "APIs", "SQL", "Auth"],
+    totalFloors: 6,
+    locked: true,
+    Icon: IconWing,
+  },
+  fullstack: {
+    universe: "One Punch Man universe",
+    tags: ["Frontend", "Backend", "Deploy", "Testing"],
+    totalFloors: 8,
+    locked: true,
+    Icon: IconFist,
+  },
+  "cs-fundamentals": {
+    universe: "Death Note universe",
+    tags: ["Algorithms", "Data structures", "Big O", "Logic"],
+    totalFloors: 4,
+    locked: true,
+    Icon: IconEye,
+  },
+  nextjs: {
+    universe: "My Hero Academia universe",
+    tags: ["App router", "Server components", "API routes", "Deploy"],
+    totalFloors: 4,
+    locked: true,
+    Icon: IconRocket,
+  },
+};
+
+const DEFAULT_FLAVOR: PathFlavor = {
+  universe: "",
+  tags: [],
+  totalFloors: 1,
+  locked: false,
+  Icon: IconWand,
+};
+
+type CardModel = {
+  id: string;
   slug: string;
   badge: string;
   universe: string;
@@ -22,115 +95,73 @@ type Path = {
   border: string;
   text: string;
   textMuted: string;
-  Icon: (props: { size?: string }) => JSX.Element;
+  Icon: IconComponent;
 };
 
-// Colors pulled from each show's own palette. Slugs match the real
-// path identifiers used across the app.
-const PATHS: Path[] = [
-  {
-    slug: "intro-computers",
-    badge: "Intro to computers",
-    universe: "Harry Potter universe",
-    title: "The muggle world",
-    tags: ["Hardware", "Files", "Terminal", "The internet"],
-    totalFloors: 3,
-    completedFloors: 0,
-    locked: false,
-    bg: "#E8B92F",
-    border: "#1A1400",
-    text: "#1A1400",
-    textMuted: "#4A3D00",
-    Icon: IconWand,
-  },
-  {
-    slug: "frontend",
-    badge: "Frontend dev",
-    universe: "Naruto universe",
-    title: "The hidden leaf of the web",
-    tags: ["HTML", "CSS", "JavaScript", "React"],
-    totalFloors: 7,
-    completedFloors: 0,
-    locked: false,
-    bg: "#FF7A1A",
-    border: "#2E0F00",
-    text: "#2E0F00",
-    textMuted: "#3D1400",
-    Icon: IconBolt,
-  },
-  {
-    slug: "backend",
-    badge: "Backend dev",
-    universe: "Attack on Titan universe",
-    title: "Beyond the walls",
-    tags: ["Node.js", "APIs", "SQL", "Auth"],
-    totalFloors: 6,
-    completedFloors: 0,
-    locked: true,
-    bg: "#7A8B3C",
-    border: "#131A08",
-    text: "#131A08",
-    textMuted: "#1F2A0F",
-    Icon: IconWing,
-  },
-  {
-    slug: "fullstack",
-    badge: "Full stack",
-    universe: "One Punch Man universe",
-    title: "One dev, every layer",
-    tags: ["Frontend", "Backend", "Deploy", "Testing"],
-    totalFloors: 8,
-    completedFloors: 0,
-    locked: true,
-    bg: "#E63946",
-    border: "#2E0508",
-    text: "#2E0508",
-    textMuted: "#440A0F",
-    Icon: IconFist,
-  },
-  {
-    slug: "cs-fundamentals",
-    badge: "CS fundamentals",
-    universe: "Death Note universe",
-    title: "The rules of the notebook",
-    tags: ["Algorithms", "Data structures", "Big O", "Logic"],
-    totalFloors: 4,
-    completedFloors: 0,
-    locked: true,
-    bg: "#EDE8DC",
-    border: "#1C1710",
-    text: "#1C1710",
-    textMuted: "#3A2F22",
-    Icon: IconEye,
-  },
-  {
-    slug: "nextjs",
-    badge: "Next.js",
-    universe: "My Hero Academia universe",
-    title: "Go beyond, ship it",
-    tags: ["App router", "Server components", "API routes", "Deploy"],
-    totalFloors: 4,
-    completedFloors: 0,
-    locked: true,
-    bg: "#1FAE6B",
-    border: "#062818",
-    text: "#062818",
-    textMuted: "#0F4A34",
-    Icon: IconRocket,
-  },
-];
+function toCardModel(path: ApiPath): CardModel {
+  const flavor = PATH_FLAVOR[path.slug] ?? DEFAULT_FLAVOR;
 
-function PathCard({ path, compact }: { path: Path; compact: boolean }) {
+  return {
+    id: path._id,
+    slug: path.slug,
+    badge: path.name,
+    universe: flavor.universe,
+    title: path.description,
+    tags: flavor.tags,
+    totalFloors: flavor.totalFloors,
+    completedFloors: 0,
+    locked: flavor.locked,
+    bg: path.accentColor,
+    border: path.goldColor,
+    text: path.goldColor,
+    textMuted: path.lightColor,
+    Icon: flavor.Icon,
+  };
+}
+
+function PathCard({
+  path,
+  compact,
+  mode,
+  selecting,
+  enrolled,
+  onSelect,
+}: {
+  path: CardModel;
+  compact: boolean;
+  mode: "browse" | "select";
+  selecting: boolean;
+  enrolled: boolean;
+  onSelect: (id: string) => void;
+}) {
   const progressPct = Math.round((path.completedFloors / path.totalFloors) * 100);
+  // In select mode every path is freely choosable — "locked" only means
+  // something in browse mode (the public landing page's path previews).
+  const showLocked = mode === "browse" && path.locked;
+  const clickable = mode === "select";
 
   return (
     <div
-      className={`path-card relative overflow-hidden rounded-xl h-full flex flex-col transition-transform duration-300 hover:-translate-y-1 ${compact ? "p-3" : "p-5"}`}
+      className={`path-card relative overflow-hidden rounded-xl h-full flex flex-col transition-transform duration-300 hover:-translate-y-1 ${compact ? "p-3" : "p-5"} ${clickable ? "cursor-pointer" : ""}`}
       style={{
         background: path.bg,
-        border: `2px solid ${path.border}`,
-        opacity: path.locked ? 0.88 : 1,
+        border: mode === "select" && enrolled ? `2px solid ${path.text}` : `2px solid ${path.border}`,
+        opacity: showLocked ? 0.88 : 1,
+        boxShadow: mode === "select" && enrolled ? `0 0 0 2px ${path.bg}, 0 0 0 4px ${path.text}` : "none",
       }}
+      onClick={clickable ? () => onSelect(path.id) : undefined}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={
+        clickable
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(path.id);
+              }
+            }
+          : undefined
+      }
     >
       {/* Faint watermark glyph — quiet texture, doesn't compete with content */}
       <div
@@ -147,10 +178,19 @@ function PathCard({ path, compact }: { path: Path; compact: boolean }) {
         >
           {path.badge}
         </span>
-        {!compact && (
-          <span className="text-[11px] font-medium" style={{ color: path.textMuted }}>
-            {path.universe}
+        {mode === "select" && enrolled ? (
+          <span
+            className={`font-semibold rounded-full ${compact ? "text-[10px] px-2 py-0.5" : "text-xs px-3 py-1"}`}
+            style={{ background: path.text, color: path.bg }}
+          >
+            Enrolled
           </span>
+        ) : (
+          !compact && path.universe && (
+            <span className="text-[11px] font-medium" style={{ color: path.textMuted }}>
+              {path.universe}
+            </span>
+          )
         )}
       </div>
 
@@ -161,7 +201,7 @@ function PathCard({ path, compact }: { path: Path; compact: boolean }) {
         {path.title}
       </p>
 
-      {!compact && (
+      {!compact && path.tags.length > 0 && (
         <div className="relative flex gap-1.5 flex-wrap mb-4">
           {path.tags.map((tag) => (
             <span
@@ -191,7 +231,7 @@ function PathCard({ path, compact }: { path: Path; compact: boolean }) {
             className={`flex items-center gap-1 ${compact ? "text-[10px]" : "text-xs"}`}
             style={{ color: path.textMuted }}
           >
-            {path.locked && (
+            {showLocked && (
               <svg width={compact ? "9" : "12"} height={compact ? "9" : "12"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="5" y="11" width="14" height="10" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
@@ -199,16 +239,34 @@ function PathCard({ path, compact }: { path: Path; compact: boolean }) {
             )}
             {compact ? `${path.completedFloors}/${path.totalFloors}` : `${path.completedFloors} of ${path.totalFloors} floors`}
           </span>
-          <Link
-            href={path.locked ? "#" : `/paths/${path.slug}`}
-            className={`font-semibold flex items-center gap-1 hover:gap-2 transition-all ${compact ? "text-[11px]" : "text-sm"}`}
-            style={{ color: path.text }}
-          >
-            {compact ? "" : "Explore path"}
-            <svg width={compact ? "11" : "14"} height={compact ? "11" : "14"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
+          {mode === "browse" ? (
+            <Link
+              href={path.locked ? "#" : `/paths/${path.slug}`}
+              className={`font-semibold flex items-center gap-1 hover:gap-2 transition-all ${compact ? "text-[11px]" : "text-sm"}`}
+              style={{ color: path.text }}
+            >
+              {compact ? "" : "Explore path"}
+              <svg width={compact ? "11" : "14"} height={compact ? "11" : "14"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+          ) : (
+            <span
+              className={`font-semibold flex items-center gap-1 transition-all ${compact ? "text-[11px]" : "text-sm"}`}
+              style={{ color: path.text }}
+            >
+              {compact
+                ? ""
+                : selecting
+                ? "Selecting..."
+                : enrolled
+                ? "Switch to this path"
+                : "Enroll in this path"}
+              <svg width={compact ? "11" : "14"} height={compact ? "11" : "14"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -218,11 +276,53 @@ function PathCard({ path, compact }: { path: Path; compact: boolean }) {
 export default function PathsSection({
   animate = true,
   compact = false,
+  mode = "browse",
+  onSelected,
 }: {
   animate?: boolean;
   compact?: boolean;
+  mode?: "browse" | "select";
+  onSelected?: (pathId: string) => void;
 }) {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
+  const auth = useAuthOptional();
+  const enrolledPathIds = auth?.user?.enrolledPaths ?? [];
+  const { data: paths, isLoading, error: fetchError } = usePaths();
+  const [selectingId, setSelectingId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function handleSelect(pathId: string) {
+    if (selectingId) return;
+    setError("");
+    setSelectingId(pathId);
+
+    try {
+      if (enrolledPathIds.includes(pathId)) {
+        // Already enrolled — just switch the dashboard's active path, no re-enrollment.
+        await api.put("/users/me/active-path", { activePathId: pathId });
+      } else {
+        // New path — enroll (adds to enrolledPaths) and make it active in one call.
+        await api.put("/users/me", { pathId });
+      }
+      await auth?.refreshUser();
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+      queryClient.invalidateQueries({ queryKey: ["progress"] });
+      onSelected?.(pathId);
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+            err.response?.data?.error ||
+            "Something went wrong. Try again."
+        );
+      } else {
+        setError("Something went wrong. Try again.");
+      }
+    } finally {
+      setSelectingId(null);
+    }
+  }
 
   useGSAP(() => {
     if (!animate) return;
@@ -250,7 +350,9 @@ export default function PathsSection({
         start: "top 70%",
       },
     });
-  }, { scope: sectionRef, dependencies: [animate] });
+  }, { scope: sectionRef, dependencies: [animate, paths] });
+
+  const cards = (paths ?? []).map(toCardModel);
 
   return (
     <section
@@ -269,11 +371,37 @@ export default function PathsSection({
         )}
       </div>
 
-      <div className={`grid grid-cols-2 lg:grid-cols-3 ${compact ? "gap-3" : "gap-4"}`}>
-        {PATHS.map((path) => (
-          <PathCard key={path.slug} path={path} compact={compact} />
-        ))}
-      </div>
+      {isLoading && <p className="text-[#737373]">Loading paths...</p>}
+
+      {fetchError && (
+        <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4">
+          {axios.isAxiosError(fetchError)
+            ? fetchError.response?.data?.message || "Failed to load paths."
+            : "Failed to load paths."}
+        </p>
+      )}
+
+      {mode === "select" && error && (
+        <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4">
+          {error}
+        </p>
+      )}
+
+      {cards.length > 0 && (
+        <div className={`grid grid-cols-2 lg:grid-cols-3 ${compact ? "gap-3" : "gap-4"}`}>
+          {cards.map((path) => (
+            <PathCard
+              key={path.id}
+              path={path}
+              compact={compact}
+              mode={mode}
+              selecting={selectingId === path.id}
+              enrolled={enrolledPathIds.includes(path.id)}
+              onSelect={handleSelect}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

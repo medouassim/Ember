@@ -42,17 +42,15 @@ const UserSchema = new Schema<IUserDocument>(
       index: true,
     },
 
-    // Sorting Hat / Learning path
-    house: {
-      type: String,
-      enum: [
-        "intro-computers",
-        "frontend",
-        "backend",
-        "fullstack",
-        "cs-fundamentals",
-        "nextjs",
-      ],
+    // Sorting Hat / Learning paths
+    enrolledPaths: {
+      type: [Schema.Types.ObjectId],
+      ref: "Path",
+      default: [],
+    },
+    activePathId: {
+      type: Schema.Types.ObjectId,
+      ref: "Path",
       default: null,
     },
 

@@ -4,7 +4,7 @@ import { useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import EmberSparks from "./EmberSparks.tsx";
+import EmberSparks from "./EmberSparks";
 
 export default function EmberHero() {
   const sectionRef = useRef<HTMLDivElement>(null);

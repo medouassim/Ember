@@ -4,7 +4,6 @@ import Lesson from "../models/Lesson.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Progress from "../models/Progress.js";
 import User from "../models/User.js";
-import { ILesson } from "../types/models/lesson.js";
 
 function getReviewInterval(
   score: number,
@@ -162,8 +161,8 @@ export async function getPathProgress(
 ) {
   try {
     const userId = req.user?._id;
-    const { house } = req.params as { house: string };
-    const lessons = await Lesson.find({house: house as ILesson["house"]}).sort({floor: 1, order: 1})
+    const { pathId } = req.params as { pathId: string };
+    const lessons = await Lesson.find({ pathId, academyId: req.user?.academyId }).sort({floor: 1, order: 1})
     const lessonIds = lessons.map(lesson => lesson._id)
     const progressRecords = await Progress.find({ userId, lessonId: { $in: lessonIds } });
     const progressMap = new Map(
@@ -201,7 +200,7 @@ export async function getPathProgress(
       };
     });
     
-    successResponse(res, { house, floors }, "Path progress retrieved");
+    successResponse(res, { pathId, floors }, "Path progress retrieved");
 }
   catch (error) {
     next(error);

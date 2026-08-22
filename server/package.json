@@ -8,7 +8,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "seed:lessons": "tsx src/scripts/seedLessons.ts",
-    "seed:academy": "tsx src/scripts/seedAcademy.ts"
+    "seed:academy": "tsx src/scripts/seedAcademy.ts",
+    "seed:paths": "tsx src/scripts/seedPaths.ts"
   },
   "keywords": [],
   "author": "",

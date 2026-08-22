@@ -41,13 +41,21 @@ export default function InstructorDashboard({ user }: { user: User }) {
         </div>
       </div>
 
-      <Link
-        href={`/academies/${academySlug}/app/instructor/lessons/new`}
-        className="inline-block px-5 py-2.5 rounded-lg font-semibold text-white"
-        style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
-      >
-        + Create a Lesson
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link
+          href={`/academies/${academySlug}/app/instructor/lessons/new`}
+          className="inline-block px-5 py-2.5 rounded-lg font-semibold text-white"
+          style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+        >
+          + Create a Lesson
+        </Link>
+        <Link
+          href={`/academies/${academySlug}/app/instructor/paths/new`}
+          className="inline-block px-5 py-2.5 rounded-lg font-semibold text-white border border-[#2E2E2E] hover:border-[#7C3AED] transition-colors"
+        >
+          + Create New Path
+        </Link>
+      </div>
     </div>
   );
 }

@@ -36,13 +36,12 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     next(error);
   }
 }
-
 export async function register(
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
-  const { username, email, password, academySlug, role } = req.body;
+  const { username, email, password, academySlug } = req.body;
 
   try {
     if (!username || !email || !password || !academySlug) {
@@ -54,7 +53,6 @@ export async function register(
       return;
     }
 
-    // Find the academy the user is registering into
     const academy = await Academy.findOne({ slug: academySlug });
     if (!academy) {
       errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
@@ -69,15 +67,13 @@ export async function register(
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Only allow "student" or "instructor" at registration —
-    // "owner" is assigned only via the academy seed/creation flow
-    const finalRole = role === "instructor" ? "instructor" : "student";
-
+    // Everyone who self-registers is a student.
+    // Instructors are promoted by the academy owner separately.
     const createdUser = await User.create({
       username,
       email,
       passwordHash,
-      role: finalRole,
+      role: "student",
       academyId: academy._id,
     });
 

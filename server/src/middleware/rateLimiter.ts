@@ -24,6 +24,18 @@ export const aiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Inquiry limiter — public unauthenticated form, keep spam down
+export const inquiryLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5, // 5 submissions per hour per IP
+  message: {
+    success: false,
+    message: "Too many submissions. Please try again later.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Auth limiter — prevent brute force
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes

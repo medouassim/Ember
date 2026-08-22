@@ -1,14 +1,9 @@
 import { z } from "zod/v4";
+import { objectIdSchema } from "./common.js";
 
 export const updateProfileSchema = z.object({
-  house: z.enum([
-    "intro-computers",
-    "frontend", 
-    "backend",
-    "fullstack",
-    "cs-fundamentals",
-    "nextjs",
-  ]).optional(),
+  // Enrolls in `pathId` (adds it to `enrolledPaths` if new) and makes it active.
+  pathId: objectIdSchema.optional(),
   avatarUrl: z.string().url("Invalid URL").optional(),
   username: z
     .string()
@@ -18,4 +13,9 @@ export const updateProfileSchema = z.object({
     .optional(),
 });
 
+export const setActivePathSchema = z.object({
+  activePathId: objectIdSchema,
+});
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type SetActivePathInput = z.infer<typeof setActivePathSchema>;

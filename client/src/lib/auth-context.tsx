@@ -19,13 +19,15 @@ type User = {
   academyId: string;
   rank: string;
   xp: number;
-  house: string | null;
+  enrolledPaths: string[];
+  activePathId: string | null;
 };
 
 type AuthContextType = {
   user: User | null;
   loading: boolean;
   logout: () => void;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -35,23 +37,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
+  async function refreshUser() {
+    const token = getToken();
+    if (!token) {
+      setUser(null);
+      return;
+    }
+
+    try {
+      const res = await api.get("/auth/");
+      setUser(res.data.data);
+    } catch {
+      removeToken();
+      setUser(null);
+    }
+  }
+
   useEffect(() => {
     async function loadUser() {
-      const token = getToken();
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const res = await api.get("/auth/");
-        setUser(res.data.data);
-      } catch {
-        removeToken();
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
+      await refreshUser();
+      setLoading(false);
     }
 
     loadUser();
@@ -64,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, logout }}>
+    <AuthContext.Provider value={{ user, loading, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -76,4 +81,10 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
+}
+
+// For components (like PathsSection) that render both inside and outside
+// AuthProvider — returns null instead of throwing when there's no provider.
+export function useAuthOptional() {
+  return useContext(AuthContext);
 }

@@ -12,6 +12,8 @@ import { globalLimiter } from './middleware/rateLimiter.js';
 import pomodoroRouter from './routes/pomodoro.route.js';
 import instructorRouter from './routes/instructor.route.js';
 import academiesRouter from './routes/academies.route.js';
+import pathsRouter from './routes/paths.route.js';
+import inquiriesRouter from './routes/inquiries.route.js';
 
 const app = express()
 
@@ -51,6 +53,8 @@ app.use("/ai", aiRouter)
 app.use("/code", codeRouter)
 app.use("/pomodoro", pomodoroRouter)
 app.use("/instructor", instructorRouter)
+app.use("/paths", pathsRouter)
+app.use("/inquiries", inquiriesRouter)
 
 // global error handler 
 app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {

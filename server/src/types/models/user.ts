@@ -13,14 +13,10 @@ export interface IUser {
   role: "student" | "instructor" | "owner";
   academyId: Types.ObjectId;
 
-  // Sorting Hat / Learning path
-  house:
-    | "intro-computers"
-    | "frontend"
-    | "backend"
-    | "fullstack"
-    | "cs-fundamentals"
-    | "nextjs";
+  // Sorting Hat / Learning paths — every Path the student has ever
+  // enrolled in, and which one the dashboard is currently showing
+  enrolledPaths: Types.ObjectId[];
+  activePathId: Types.ObjectId | null;
 
   // Rank system
   rank: "crasher" | "glitcher" | "debugger" | "builder" | "architect";

@@ -21,10 +21,6 @@ export const registerSchema = z.object({
   academySlug: z
     .string()
     .min(2, "Academy slug is required"),
-  role: z
-    .enum(["student", "instructor"])
-    .optional()
-    .default("student"),
 });
 
 export const loginSchema = z.object({

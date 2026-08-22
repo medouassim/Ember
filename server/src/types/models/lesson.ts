@@ -8,7 +8,8 @@ export interface ILesson {
   xpReward: number;
   academyId: Types.ObjectId;
   createdBy: Types.ObjectId;
-  house: "intro-computers" | "frontend" | "backend" | "fullstack" | "cs-fundamentals" | "nextjs";
+  pathId: Types.ObjectId;
+  content?: string;
   challenge?: {
     prompt: string;
     testCases: {

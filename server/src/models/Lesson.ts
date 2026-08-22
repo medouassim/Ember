@@ -42,16 +42,15 @@ const LessonSchema = new Schema<ILessonDocument>({
     ref: "User",
     required: true,
   },
-  house: {
+  pathId: {
+    type: Schema.Types.ObjectId,
+    ref: "Path",
+    required: true,
+    index: true,
+  },
+  content: {
     type: String,
-    enum: [
-      "intro-computers",
-      "frontend",
-      "backend",
-      "fullstack",
-      "cs-fundamentals",
-      "nextjs",
-    ],
+    default: "",
   },
   challenge: {
     prompt: { type: String },

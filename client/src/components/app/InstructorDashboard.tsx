@@ -1,24 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import api from "@/lib/api";
+import { useMyLessons } from "@/lib/hooks/useMyLessons";
 
 type User = {
   username: string;
   role: "instructor" | "owner";
 };
-
-function useMyLessons() {
-  return useQuery({
-    queryKey: ["my-lessons"],
-    queryFn: async () => {
-      const res = await api.get("/instructor/lessons");
-      return res.data.data;
-    },
-  });
-}
 
 export default function InstructorDashboard({ user }: { user: User }) {
   const params = useParams();

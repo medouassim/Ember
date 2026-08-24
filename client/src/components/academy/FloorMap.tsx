@@ -121,7 +121,7 @@ function FloorNode({ floor, isLast, theme }: { floor: Floor; isLast: boolean; th
               style={{ background: theme.primary, transform: "scale(1.8)" }}
             />
           )}
-
+e
           <div
             className="w-10 h-10 rounded-full flex items-center justify-center relative z-10 border-2"
             style={{
@@ -271,8 +271,8 @@ type FloorMapProps = {
 
 export default function FloorMap({
   floors = EXAMPLE_FLOORS,
-  title = "Your Climb Starts Here",
-  subtitle = "You don't just learn. You climb.",
+  title = "One floor. Then the next.",
+  subtitle = "You don't need to see the whole staircase to take the first step.",
   theme = DEFAULT_THEME,
 }: FloorMapProps) {
   const sectionRef = useRef<HTMLDivElement>(null);

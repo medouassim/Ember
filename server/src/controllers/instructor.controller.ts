@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Lesson from "../models/Lesson.js";
+import Path from "../models/Path.js";
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 
@@ -13,6 +14,30 @@ export async function createLesson(
   next: NextFunction
 ) {
   try {
+    // Scoping by academyId too means a pathId from another academy 404s
+    // the same way a nonexistent one does — no cross-academy enumeration.
+    const path = await Path.findOne({
+      _id: req.body.pathId,
+      academyId: req.user?.academyId,
+    });
+
+    if (!path) {
+      errorResponse(res, "Path not found", StatusCodes.NOT_FOUND);
+      return;
+    }
+
+    if (
+      req.user?.role !== "owner" &&
+      path.createdBy.toString() !== req.user?._id.toString()
+    ) {
+      errorResponse(
+        res,
+        "You can only add lessons to paths you created",
+        StatusCodes.FORBIDDEN
+      );
+      return;
+    }
+
     const lesson = await Lesson.create({
       ...req.body,
       academyId: req.user?.academyId,

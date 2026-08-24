@@ -9,7 +9,8 @@
     "build": "tsc",
     "seed:lessons": "tsx src/scripts/seedLessons.ts",
     "seed:academy": "tsx src/scripts/seedAcademy.ts",
-    "seed:paths": "tsx src/scripts/seedPaths.ts"
+    "seed:paths": "tsx src/scripts/seedPaths.ts",
+    "seed:admin": "tsx src/scripts/seedPlatformAdmin.ts"
   },
   "keywords": [],
   "author": "",

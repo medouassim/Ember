@@ -61,7 +61,11 @@ export default function PathForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-w-lg">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-5 max-w-lg rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] p-6"
+      style={{ boxShadow: "0 8px 30px rgba(0, 0, 0, 0.25)" }}
+    >
       <div>
         <label className="text-sm text-[#737373] block mb-1.5">
           Path Name
@@ -72,7 +76,7 @@ export default function PathForm() {
           onChange={(e) => handleChange("name", e.target.value)}
           required
           minLength={2}
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED]"
+          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
           placeholder="Mobile dev"
         />
       </div>
@@ -88,7 +92,7 @@ export default function PathForm() {
           required
           minLength={2}
           pattern="[a-z0-9\-]+"
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED]"
+          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
           placeholder="mobile-dev"
         />
         <p className="text-xs text-[#737373] mt-1">
@@ -105,7 +109,7 @@ export default function PathForm() {
           onChange={(e) => handleChange("description", e.target.value)}
           required
           rows={4}
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] resize-y"
+          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors resize-y"
           placeholder="Build apps for iOS and Android"
         />
       </div>
@@ -128,7 +132,7 @@ export default function PathForm() {
               onChange={(e) => handleChange("accentColor", e.target.value)}
               required
               pattern="^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-              className="w-full px-3 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
             />
           </div>
         </div>
@@ -150,7 +154,7 @@ export default function PathForm() {
               onChange={(e) => handleChange("goldColor", e.target.value)}
               required
               pattern="^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-              className="w-full px-3 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
             />
           </div>
         </div>
@@ -172,9 +176,35 @@ export default function PathForm() {
               onChange={(e) => handleChange("lightColor", e.target.value)}
               required
               pattern="^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-              className="w-full px-3 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
             />
           </div>
+        </div>
+      </div>
+
+      <div>
+        <label className="text-sm text-[#737373] block mb-1.5">
+          Preview
+        </label>
+        <div
+          className="relative overflow-hidden rounded-xl p-5 transition-colors"
+          style={{
+            background: formData.accentColor,
+            border: `2px solid ${formData.goldColor}`,
+          }}
+        >
+          <span
+            className="inline-block text-xs font-medium px-3 py-1 rounded-full mb-3"
+            style={{ background: formData.goldColor, color: formData.accentColor }}
+          >
+            {formData.name || "Path Name"}
+          </span>
+          <p
+            className="text-2xl font-bold"
+            style={{ color: formData.goldColor }}
+          >
+            {formData.description || "Path description goes here"}
+          </p>
         </div>
       </div>
 
@@ -187,8 +217,11 @@ export default function PathForm() {
       <button
         type="submit"
         disabled={loading}
-        className="px-6 py-2.5 rounded-lg font-semibold text-white transition-all hover:opacity-90 disabled:opacity-50"
-        style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+        className="px-6 py-2.5 rounded-lg font-semibold text-white transition-all hover:opacity-90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100"
+        style={{
+          background: "linear-gradient(135deg, #7C3AED, #E14011)",
+          boxShadow: "0 4px 20px rgba(124, 58, 237, 0.25)",
+        }}
       >
         {loading ? "Creating..." : "Create Path"}
       </button>

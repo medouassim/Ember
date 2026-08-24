@@ -22,6 +22,7 @@ import {
   EMBER_BORDER,
   EMBER_BORDER_STRONG,
 } from "./emberTheme";
+import BackgroundIcons from "./BackgoundIcons";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -286,7 +287,7 @@ function Hero() {
               Deploy your academy
             </a>
             <Link
-              href="/academies/cood"
+              href="/academies"
               className="group text-sm font-medium text-[#9C9186] hover:text-white transition-colors duration-300 inline-flex items-center gap-1.5"
             >
               Browse academies
@@ -585,7 +586,7 @@ function CTA() {
 
 export default function EmberLanding() {
   return (
-    <div className="min-h-screen bg-[#0D0805] text-white font-sans">
+    <div className="min-h-screen relative bg-[#0D0805] text-white font-sans">
       <EmberGrain />
       <EmberNav />
       <Hero />
@@ -594,6 +595,8 @@ export default function EmberLanding() {
       <ProofStrip />
       <CTA />
       <EmberFooter />
+      <BackgroundIcons />
+
     </div>
   );
 }

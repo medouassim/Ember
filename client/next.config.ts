@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Default bottom-left position overlaps the Pomodoro widget's floating button.
+  devIndicators: {
+    position: "top-right",
+  },
 };
 
 export default nextConfig;

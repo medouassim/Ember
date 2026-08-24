@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import axios from "axios";
+import platformAdminApi from "@/lib/platformAdminApi";
+import { savePlatformAdminToken } from "@/lib/platformAdminAuth";
+import {
+  EMBER_BG,
+  EMBER_BORDER,
+  EMBER_GRADIENT,
+  EMBER_SURFACE_DEEP,
+  EMBER_TEXT_FAINT,
+  EMBER_TEXT_MUTED,
+} from "@/app/components/landing/emberTheme";
+
+const FIELD_CLASS =
+  "w-full px-4 py-2.5 rounded-lg bg-[#171310] border border-[#2E2620] text-white placeholder:text-[#6B6259] focus:outline-none focus:border-[#FF8A3D] transition-colors";
+const LABEL_CLASS = "text-sm text-[#9C9186] block mb-1.5";
+
+export default function PlatformAdminLoginPage() {
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const res = await platformAdminApi.post("/admin/login", {
+        email,
+        password,
+      });
+      const { token } = res.data;
+
+      savePlatformAdminToken(token);
+      router.push("/admin");
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+            err.response?.data?.error ||
+            "Something went wrong. Try again."
+        );
+      } else {
+        setError("Something went wrong. Try again.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main
+      className="min-h-screen flex items-center justify-center px-6"
+      style={{ background: EMBER_BG }}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl border p-8"
+        style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}
+      >
+        <p
+          className="text-[10px] font-mono tracking-widest uppercase mb-3 text-center"
+          style={{ color: EMBER_TEXT_FAINT }}
+        >
+          Ember Platform
+        </p>
+        <h1 className="text-3xl font-bold text-white mb-2 text-center">
+          Admin login
+        </h1>
+        <p
+          className="text-center mb-8"
+          style={{ color: EMBER_TEXT_MUTED }}
+        >
+          Internal access only
+        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className={LABEL_CLASS}>Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className={FIELD_CLASS}
+              placeholder="admin@ember.dev"
+            />
+          </div>
+
+          <div>
+            <label className={LABEL_CLASS}>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className={FIELD_CLASS}
+              placeholder="••••••••"
+            />
+          </div>
+
+          {error && (
+            <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-2.5 rounded-lg font-semibold text-black transition-all hover:opacity-90 disabled:opacity-50"
+            style={{ background: EMBER_GRADIENT }}
+          >
+            {loading ? "Logging in..." : "Log in"}
+          </button>
+        </form>
+      </div>
+    </main>
+  );
+}

@@ -11,6 +11,7 @@ export type Path = {
   accentColor: string;
   goldColor: string;
   lightColor: string;
+  createdBy?: string;
 };
 
 export function usePaths() {

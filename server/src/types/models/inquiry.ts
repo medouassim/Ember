@@ -7,5 +7,9 @@ export interface IInquiry {
   phone?: string;
   academyName: string;
   message?: string;
+  status: "new" | "accepted" | "rejected" | "archived";
+  // Set once acceptInquiry creates the academy — doubles as the
+  // idempotency guard against double-accepting the same inquiry.
+  createdAcademyId?: Types.ObjectId;
   createdAt: Date;
 }

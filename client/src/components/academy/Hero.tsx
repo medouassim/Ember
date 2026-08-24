@@ -5,6 +5,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import HeroAtmosphere from "./HeroAtmosphere";
+import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
+import { usePaths } from "@/lib/hooks/usePaths";
+import { useProgress, toFloorMapFloors } from "@/lib/hooks/useProgress";
+import { getRankProgress } from "@/lib/rank";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -14,6 +18,30 @@ export default function Hero() {
   const pathsRef = useRef<HTMLDivElement>(null);
   const orbRef = useRef<HTMLDivElement>(null);
   const atmosRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
+
+  // Logged out (or not yet resolved): the exact example data the terminal
+  // has always shown. Logged in: swapped for the real thing once it loads —
+  // this never gates or delays the entrance timeline below.
+  const { isLoggedIn, user } = useOptionalUser();
+  const { data: paths } = usePaths();
+  const { data: progress } = useProgress(isLoggedIn ? user?.activePathId : null);
+
+  const showReal = isLoggedIn && !!user;
+  const activePath = paths?.find((p) => p._id === user?.activePathId);
+  const rankInfo = user ? getRankProgress(user.xp) : null;
+  const currentFloor = progress
+    ? toFloorMapFloors(progress.floors).find((f) => f.status === "current")?.number
+    : undefined;
+
+  const terminalRank = showReal ? user!.rank : "crasher";
+  const terminalXp = showReal
+    ? `${user!.xp} / ${rankInfo?.nextMinXp ?? user!.xp}`
+    : "0 / 100";
+  const terminalFloor = showReal ? currentFloor ?? 0 : 0;
+  const terminalHouse = showReal
+    ? activePath?.name ?? "Not enrolled yet"
+    : "Undeclared";
 
   useGSAP(() => {
 
@@ -74,6 +102,13 @@ export default function Hero() {
       { opacity: 0 },
       { opacity: 1, duration: 0.6, ease: "power2.out" },
       "-=0.4"
+    )
+
+    // 10. Terminal card appears
+    .fromTo(terminalRef.current,
+      { opacity: 0, y: 20, filter: "blur(8px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.8, ease: "power2.out" },
+      "-=0.2"
     );
 
     // ── Scroll: pin + swap hero → paths ───────────────────────────
@@ -110,6 +145,15 @@ export default function Hero() {
     swapTl.to(atmosRef.current, {
       opacity: 0,
       duration: 0.3,
+      ease: "power1.in",
+    }, "<");
+
+    // Terminal card clears out with the text
+    swapTl.to(terminalRef.current, {
+      opacity: 0,
+      y: -40,
+      scale: 0.95,
+      duration: 0.4,
       ease: "power1.in",
     }, "<");
 
@@ -207,7 +251,31 @@ export default function Hero() {
         </p>
       </div>
 
-      
+      {/* Terminal card */}
+      <div
+        ref={terminalRef}
+        className="absolute bottom-8 left-8 w-64 rounded-xl border border-[#2E2E2E] bg-[#111111]/90 p-4 font-mono text-xs opacity-0"
+        style={{ boxShadow: "0 0 30px rgba(124, 58, 237, 0.15)" }}
+      >
+        <div className="flex items-center gap-1.5 mb-3">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#E14011]/70" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#F5C518]/70" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]/70" />
+          <span className="ml-2 text-[#525252]">student@cood</span>
+        </div>
+        <p className="text-[#737373] mb-1">
+          RANK: <span className="text-white capitalize">{terminalRank}</span>
+        </p>
+        <p className="text-[#737373] mb-1">
+          XP: <span className="text-white">{terminalXp}</span>
+        </p>
+        <p className="text-[#737373] mb-1">
+          FLOOR: <span className="text-white">{terminalFloor}</span>
+        </p>
+        <p className="text-[#737373]">
+          HOUSE: <span className="text-white">{terminalHouse}</span>
+        </p>
+      </div>
 
     </section>
   );

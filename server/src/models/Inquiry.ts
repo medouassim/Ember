@@ -28,6 +28,15 @@ const InquirySchema = new Schema<IInquiryDocument>({
     type: String,
     trim: true,
   },
+  status: {
+    type: String,
+    enum: ["new", "accepted", "rejected", "archived"],
+    default: "new",
+  },
+  createdAcademyId: {
+    type: Schema.Types.ObjectId,
+    ref: "Academy",
+  },
   createdAt: {
     type: Date,
     default: Date.now,

@@ -1,0 +1,83 @@
+"use client";
+
+import { useInquiries } from "@/lib/hooks/useInquiries";
+import { useAcademies } from "@/lib/hooks/useAcademies";
+import { ACCEPTED_GREEN, REJECTED_RED } from "./inquiryStatusMeta";
+import {
+  EMBER_AMBER,
+  EMBER_BORDER,
+  EMBER_SURFACE_DEEP,
+  EMBER_TEXT_FAINT,
+  EMBER_TEXT_MUTED,
+} from "@/app/components/landing/emberTheme";
+
+function StatTile({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string | number;
+  accent?: string;
+}) {
+  return (
+    <div
+      className="rounded-xl border px-5 py-4"
+      style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}
+    >
+      <p className="text-2xl font-bold" style={{ color: accent || "#FFFFFF" }}>
+        {value}
+      </p>
+      <p className="text-xs mt-1" style={{ color: EMBER_TEXT_FAINT }}>
+        {label}
+      </p>
+    </div>
+  );
+}
+
+export default function StatsOverview() {
+  // No filters = fetch every inquiry, unfiltered — shares its cache entry
+  // with DirectorySection's identical unfiltered call.
+  const { data: inquiries, isLoading: inquiriesLoading } = useInquiries();
+  const { data: academies, isLoading: academiesLoading } = useAcademies();
+
+  const total = inquiries?.length ?? 0;
+  const newCount = inquiries?.filter((i) => i.status === "new").length ?? 0;
+  const acceptedCount =
+    inquiries?.filter((i) => i.status === "accepted").length ?? 0;
+  const rejectedCount =
+    inquiries?.filter((i) => i.status === "rejected").length ?? 0;
+  const archivedCount =
+    inquiries?.filter((i) => i.status === "archived").length ?? 0;
+
+  return (
+    <section className="mb-10">
+      <h2 className="text-sm font-semibold mb-3" style={{ color: EMBER_TEXT_MUTED }}>
+        Overview
+      </h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <StatTile label="Total inquiries" value={inquiriesLoading ? "…" : total} />
+        <StatTile
+          label="New"
+          value={inquiriesLoading ? "…" : newCount}
+          accent={EMBER_AMBER}
+        />
+        <StatTile
+          label="Accepted"
+          value={inquiriesLoading ? "…" : acceptedCount}
+          accent={ACCEPTED_GREEN}
+        />
+        <StatTile
+          label="Rejected"
+          value={inquiriesLoading ? "…" : rejectedCount}
+          accent={REJECTED_RED}
+        />
+        <StatTile label="Archived" value={inquiriesLoading ? "…" : archivedCount} />
+        <StatTile
+          label="Academies on Ember"
+          value={academiesLoading ? "…" : academies?.length ?? 0}
+        />
+      </div>
+    </section>
+  );
+}

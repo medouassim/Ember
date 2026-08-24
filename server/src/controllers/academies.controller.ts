@@ -9,7 +9,11 @@ export async function getAcademies(
   next: NextFunction
 ) {
   try {
-    const academies = await Academy.find().select("name slug pathName plan");
+    // Only the owner's username is populated (never email) — this is a
+    // public, unauthenticated endpoint.
+    const academies = await Academy.find()
+      .select("name slug pathName plan createdAt ownerId")
+      .populate("ownerId", "username");
     successResponse(res, academies, "Academies retrieved");
   } catch (error) {
     next(error);

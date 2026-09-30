@@ -11,7 +11,7 @@ import api from "@/lib/api";
 import { useAuthOptional } from "@/lib/auth-context";
 import { usePaths, type Path as ApiPath } from "@/lib/hooks/usePaths";
 import { IconWand, IconBolt, IconWing, IconFist, IconEye, IconRocket } from "./UniverseIcons";
-
+import { JSX } from "react";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 type IconComponent = (props: { size?: string }) => JSX.Element;

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-
+import { JSX } from "react";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 // Feature icons — generic product-mechanic glyphs, distinct from the

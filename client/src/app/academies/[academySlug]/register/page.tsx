@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { saveToken } from "@/lib/auth";
+import { isAxiosError} from "axios";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -34,16 +35,16 @@ export default function RegisterPage() {
       saveToken(token);
       router.push(`/academies/${academySlug}/app/dashboard`);
     } catch (err) {
-      if (api.isAxiosError?.(err) || (err as unknown)?.isAxiosError) {
-        setError(
-          (err as unknown).response?.data?.message ||
-            (err as unknown).response?.data?.error ||
-            "Something went wrong. Try again."
-        );
-      } else {
-        setError("Something went wrong. Try again.");
-      }
-    } finally {
+  if (isAxiosError(err)) {
+    setError(
+      err.response?.data?.message ||
+        err.response?.data?.error ||
+        "Something went wrong. Try again."
+    );
+  } else {
+    setError("Something went wrong. Try again.");
+  }
+} finally {
       setLoading(false);
     }
   }

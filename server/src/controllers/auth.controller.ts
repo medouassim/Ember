@@ -6,7 +6,7 @@ import { getStudentProfileFor } from "../lib/studentProfile.js";
 import jwt from "jsonwebtoken";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { StatusCodes } from "http-status-codes";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 export async function login(req: Request, res: Response, next: NextFunction) {
   const { password, email, academySlug } = req.body;

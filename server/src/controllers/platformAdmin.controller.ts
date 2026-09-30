@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { StatusCodes } from "http-status-codes";
 import PlatformAdmin from "../models/PlatformAdmin.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";

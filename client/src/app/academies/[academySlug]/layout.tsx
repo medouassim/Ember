@@ -4,15 +4,17 @@ import { AcademyProvider } from "@/lib/academy-context";
 import { Academy } from "@/types/Academy";
 
 async function getAcademy(slug: string): Promise<Academy | null> {
+  const url = `${process.env.NEXT_PUBLIC_API_URL}/academies/${slug}`;
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/academies/${slug}`,
-      { cache: "no-store" }
-    );
-    if (!res.ok) return null;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      console.error("getAcademy failed:", res.status, url);
+      return null;
+    }
     const data = await res.json();
     return data.data;
-  } catch {
+  } catch (err) {
+    console.error("getAcademy error:", url, err);
     return null;
   }
 }

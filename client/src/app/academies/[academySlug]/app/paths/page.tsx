@@ -8,7 +8,9 @@ import { useAuth } from "@/lib/auth-context";
 import { usePaths } from "@/lib/hooks/usePaths";
 import { useProgress, toFloorMapFloors } from "@/lib/hooks/useProgress";
 import PathsSection from "@/components/academy/PathsSection";
-import FloorMap, { PATH_THEMES } from "@/components/academy/FloorMap";
+import FloorMap from "@/components/academy/FloorMap";
+import { pathTheme } from "@/lib/pathTheme";
+
 
 function PathsPageContent() {
   const { user, refreshUser } = useAuth();
@@ -96,7 +98,7 @@ function PathsPageContent() {
         pathId={activePathId ?? undefined}
         title={`Your ${activePath?.name ?? "Learning"} Journey`}
         subtitle="You don't just learn. You climb."
-        theme={activePath ? PATH_THEMES[activePath.slug] : undefined}
+        theme={pathTheme(activePath)}
       />
     </div>
   );

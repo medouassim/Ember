@@ -3,7 +3,8 @@
 import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
 import { usePaths } from "@/lib/hooks/usePaths";
 import { useProgress, toFloorMapFloors } from "@/lib/hooks/useProgress";
-import FloorMap, { PATH_THEMES } from "@/components/academy/FloorMap";
+import FloorMap from "@/components/academy/FloorMap";
+import { pathTheme } from "@/lib/pathTheme";
 
 export default function AcademyFloorMapSection() {
   const { isLoggedIn, user } = useOptionalUser();
@@ -27,7 +28,7 @@ export default function AcademyFloorMapSection() {
       pathId={activePathId}
       title={`Your ${activePath?.name ?? "Learning"} Journey`}
       subtitle="You don't just learn. You climb."
-      theme={activePath ? PATH_THEMES[activePath.slug] : undefined}
+      theme={pathTheme(activePath)}
     />
   );
 }

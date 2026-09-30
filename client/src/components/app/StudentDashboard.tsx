@@ -12,7 +12,7 @@ import {
 import { usePomodoroStreak } from "@/lib/hooks/usePomodoroStreak";
 import { getRankProgress } from "@/lib/rank";
 import PathsSection from "@/components/academy/PathsSection";
-import { PATH_THEMES } from "@/components/academy/FloorMap";
+import { pathTheme } from "@/lib/pathTheme";
 import type { User } from "@/lib/auth-context";
 
 function StatCard({
@@ -49,7 +49,7 @@ function EnrolledPathCard({
 }) {
   const { data: progress } = useProgress(path._id);
   const pct = progress ? computeCompletionPct(progress.floors) : 0;
-  const theme = PATH_THEMES[path.slug];
+  const theme = pathTheme(path);
 
   return (
     <Link

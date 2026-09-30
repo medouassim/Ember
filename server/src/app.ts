@@ -17,7 +17,7 @@ import inquiriesRouter from './routes/inquiries.route.js';
 import platformAdminRouter from './routes/platformAdmin.route.js';
 
 const app = express()
-
+app.set("trust proxy", 1);
 //middlewares 
 
 app.use(

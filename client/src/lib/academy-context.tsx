@@ -1,14 +1,9 @@
 "use client";
 
-import { createContext, useContext, ReactNode } from "react";
+import { Academy } from "@/types/Academy";
+import { createContext, useContext, ReactNode, useEffect } from "react";
 
-type Academy = {
-  _id: string;
-  name: string;
-  slug: string;
-  pathName: string;
-  plan: "free" | "premium";
-};
+
 
 const AcademyContext = createContext<Academy | null>(null);
 
@@ -19,6 +14,16 @@ export function AcademyProvider({
   academy: Academy;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--color-primary", academy.theme.primaryColor);
+    root.style.setProperty("--color-secondary", academy.theme.secondaryColor);
+    root.style.setProperty("--color-background", academy.theme.backgroundColor);
+    root.style.setProperty("--color-surface", academy.theme.surfaceColor);
+    root.style.setProperty("--color-text", academy.theme.textColor);
+    root.style.setProperty("--color-text-muted", academy.theme.textMutedColor);
+    root.style.setProperty("--color-border", academy.theme.borderColor);
+  }, [academy]);
   return (
     <AcademyContext.Provider value={academy}>
       {children}

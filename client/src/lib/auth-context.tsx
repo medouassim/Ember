@@ -10,17 +10,30 @@ import {
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { getToken, removeToken } from "@/lib/auth";
+import type { StudentProfile } from "@/types/StudentProfile";
 
-type User = {
+export type SocialLinks = {
+  instagram?: string;
+  linkedin?: string;
+  facebook?: string;
+  twitter?: string;
+  website?: string;
+};
+
+export type User = {
   _id: string;
   username: string;
   email: string;
   role: "student" | "instructor" | "owner";
   academyId: string;
-  rank: string;
-  xp: number;
-  enrolledPaths: string[];
-  activePathId: string | null;
+  avatarUrl?: string;
+  bio?: string;
+  interests?: string[];
+  socialLinks?: SocialLinks;
+  // Student learning state (xp, rank, paths, floors, duels, pomodoro) lives
+  // here, nested rather than merged, so identity and learning data stay
+  // distinct. Null for instructors and owners, who have no profile.
+  studentProfile?: StudentProfile | null;
 };
 
 type AuthContextType = {

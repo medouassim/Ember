@@ -1,5 +1,13 @@
 import { Types } from "mongoose";
 
+export interface ISocialLinks {
+  instagram?: string;
+  linkedin?: string;
+  facebook?: string;
+  twitter?: string;
+  website?: string;
+}
+
 export interface IUser {
   _id: Types.ObjectId;
 
@@ -8,39 +16,16 @@ export interface IUser {
   email: string;
   passwordHash: string;
   avatarUrl?: string;
+  bio?: string;
+  interests: string[];
+  socialLinks?: ISocialLinks;
 
   // Role & Academy
   role: "student" | "instructor" | "owner";
   academyId: Types.ObjectId;
 
-  // Sorting Hat / Learning paths — every Path the student has ever
-  // enrolled in, and which one the dashboard is currently showing
-  enrolledPaths: Types.ObjectId[];
-  activePathId: Types.ObjectId | null;
-
-  // Rank system
-  rank: "crasher" | "glitcher" | "debugger" | "builder" | "architect";
-
-  // XP & Progress
-  xp: number;
-  currentFloor: number;
-  completedFloors: number[];
-  completedLessons: Types.ObjectId[];
-
-  // Dueling Club
-  duelRecord: {
-    wins: number;
-    losses: number;
-    streak: number;
-  };
-
-  // Pomodoro
-  pomodoroStreak: number;
-  totalPomodoroSessions: number;
-  lastPomodoroDate?: Date;
-
-  // Memory refresher
-  lastReviewDate?: Date;
+  // Student learning state (xp, rank, paths, floors, duels, pomodoro) lives on
+  // IStudentProfile — see types/models/studentProfile.ts.
 
   // Timestamps
   createdAt: Date;

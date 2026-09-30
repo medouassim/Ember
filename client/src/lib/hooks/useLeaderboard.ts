@@ -3,13 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 
+// Flattened server-side from StudentProfile + its linked User. `_id` is the
+// user's id, so the page can highlight the logged-in student's own row.
 export type LeaderboardEntry = {
   _id: string;
   username: string;
   rank: string;
   xp: number;
-  enrolledPaths: string[];
-  activePathId: string | null;
   avatarUrl?: string;
   role: "student" | "instructor" | "owner";
 };

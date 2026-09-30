@@ -10,15 +10,19 @@
     "seed:lessons": "tsx src/scripts/seedLessons.ts",
     "seed:academy": "tsx src/scripts/seedAcademy.ts",
     "seed:paths": "tsx src/scripts/seedPaths.ts",
-    "seed:admin": "tsx src/scripts/seedPlatformAdmin.ts"
+    "seed:admin": "tsx src/scripts/seedPlatformAdmin.ts",
+    "migrate:user-indexes": "tsx src/scripts/migrateUserIndexes.ts",
+    "migrate:student-profiles": "tsx src/scripts/migrateStudentProfiles.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@types/multer": "^2.2.0",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -30,6 +34,8 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.7.4",
     "morgan": "^1.11.0",
+    "multer": "^2.3.0",
+    "resend": "^6.25.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

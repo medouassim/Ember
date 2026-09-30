@@ -24,14 +24,10 @@ export default function LessonForm() {
   const { user } = useAuth();
   const { data: paths } = usePaths();
 
-  // Instructors may only add lessons to paths they personally created; the
-  // owner can add lessons to any path in the academy. The backend enforces
-  // this too — filtering here is just so instructors aren't offered paths
-  // they'd immediately get a 403 trying to use.
-  const isOwner = user?.role === "owner";
-  const visiblePaths = isOwner
-    ? paths
-    : paths?.filter((path) => path.createdBy === user?._id);
+  // Instructors may only add lessons to paths they personally created. The
+  // backend enforces this too — filtering here is just so instructors
+  // aren't offered paths they'd immediately get a 403 trying to use.
+  const visiblePaths = paths?.filter((path) => path.createdBy === user?._id);
 
   const [formData, setFormData] = useState<LessonFormData>({
     title: "",
@@ -81,11 +77,11 @@ export default function LessonForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 max-w-lg rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] p-6"
+      className="space-y-5 max-w-lg rounded-xl border border-border bg-surface p-6"
       style={{ boxShadow: "0 8px 30px rgba(0, 0, 0, 0.25)" }}
     >
       <div>
-        <label className="text-sm text-[#737373] block mb-1.5">
+        <label className="text-sm text-text-muted block mb-1.5">
           Lesson Title
         </label>
         <input
@@ -94,14 +90,14 @@ export default function LessonForm() {
           onChange={(e) => handleChange("title", e.target.value)}
           required
           minLength={3}
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
           placeholder="What is HTML?"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="text-sm text-[#737373] block mb-1.5">
+          <label className="text-sm text-text-muted block mb-1.5">
             Floor
           </label>
           <input
@@ -110,12 +106,12 @@ export default function LessonForm() {
             onChange={(e) => handleChange("floor", parseInt(e.target.value))}
             required
             min={0}
-            className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
+            className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
           />
         </div>
 
         <div>
-          <label className="text-sm text-[#737373] block mb-1.5">
+          <label className="text-sm text-text-muted block mb-1.5">
             Order
           </label>
           <input
@@ -124,13 +120,13 @@ export default function LessonForm() {
             onChange={(e) => handleChange("order", parseInt(e.target.value))}
             required
             min={1}
-            className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
+            className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
           />
         </div>
       </div>
 
       <div>
-        <label className="text-sm text-[#737373] block mb-1.5">
+        <label className="text-sm text-text-muted block mb-1.5">
           Type
         </label>
         <div className="grid grid-cols-3 gap-2">
@@ -141,8 +137,8 @@ export default function LessonForm() {
               onClick={() => handleChange("type", t)}
               className={`py-2 rounded-lg text-sm font-medium border capitalize transition-colors ${
                 formData.type === t
-                  ? "bg-[#7C3AED]/20 border-[#7C3AED] text-white"
-                  : "bg-[#161616] border-[#2E2E2E] text-[#737373] hover:border-[#525252] hover:text-[#D4D4D4]"
+                  ? "bg-primary/20 border-primary text-white"
+                  : "bg-[#161616] border-border text-text-muted hover:border-[#525252] hover:text-[#D4D4D4]"
               }`}
             >
               {t}
@@ -152,14 +148,14 @@ export default function LessonForm() {
       </div>
 
       <div>
-        <label className="text-sm text-[#737373] block mb-1.5">
+        <label className="text-sm text-text-muted block mb-1.5">
           Path
         </label>
         <select
           value={selectedPathId}
           onChange={(e) => handleChange("pathId", e.target.value)}
           required
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
         >
           {!paths && <option value="">Loading paths...</option>}
           {paths && !visiblePaths?.length && (
@@ -172,14 +168,12 @@ export default function LessonForm() {
           ))}
         </select>
         <p className="text-xs text-[#525252] mt-1.5">
-          {isOwner
-            ? "Showing all paths — you're the academy owner."
-            : "Showing only paths you created."}
+          Showing only paths you created.
         </p>
       </div>
 
       <div>
-        <label className="text-sm text-[#737373] block mb-1.5">
+        <label className="text-sm text-text-muted block mb-1.5">
           MDX Slug
         </label>
         <input
@@ -187,13 +181,13 @@ export default function LessonForm() {
           value={formData.mdxSlug}
           onChange={(e) => handleChange("mdxSlug", e.target.value)}
           required
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors"
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
           placeholder="frontend/floor-0/04-my-new-lesson"
         />
       </div>
 
       <div>
-        <label className="text-sm text-[#737373] block mb-1.5">
+        <label className="text-sm text-text-muted block mb-1.5">
           Content
         </label>
         <textarea
@@ -201,7 +195,7 @@ export default function LessonForm() {
           onChange={(e) => handleChange("content", e.target.value)}
           required={formData.type === "theory"}
           rows={8}
-          className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-colors resize-y"
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y"
           placeholder="Write the lesson content here..."
         />
       </div>
@@ -217,8 +211,8 @@ export default function LessonForm() {
         disabled={loading}
         className="px-6 py-2.5 rounded-lg font-semibold text-white transition-all hover:opacity-90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100"
         style={{
-          background: "linear-gradient(135deg, #7C3AED, #E14011)",
-          boxShadow: "0 4px 20px rgba(124, 58, 237, 0.25)",
+          background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))",
+          boxShadow: "0 4px 20px color-mix(in srgb, var(--color-primary) 25%, transparent)",
         }}
       >
         {loading ? "Creating..." : "Create Lesson"}

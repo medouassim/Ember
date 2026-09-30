@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import Lesson from "../models/Lesson.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Progress from "../models/Progress.js";
-import User from "../models/User.js";
+import StudentProfile from "../models/StudentProfile.js";
 
 function getReviewInterval(
   score: number,
@@ -31,9 +31,6 @@ export async function completeLesson(
     try {
         const userId = req.user?._id
         const { lessonId, score, hintsUsed } = req.body
-console.log("userId:", userId);
-    console.log("req.user:", req.user);
-    console.log("body:", req.body);
         //validate input
         if(!lessonId!) {
             errorResponse(res, "lessonId is required", StatusCodes.BAD_REQUEST)
@@ -44,13 +41,41 @@ console.log("userId:", userId);
         const lesson = await Lesson.findById(lessonId)
         if(!lesson) {
             errorResponse(res, "Lesson not found", StatusCodes.NOT_FOUND)
-            return 
+            return
         }
+
+        const profile = await StudentProfile.findOne({ userId })
+        if(!profile) {
+            errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND)
+            return;
+        }
+
+        // Students may only complete lessons on paths they've actually joined.
+        // This also keeps lessons from other academies out of reach, since
+        // enrolledPaths only ever holds paths from the student's own academy.
+        const isEnrolled = profile.enrolledPaths.some(
+            (enrolledPathId) => enrolledPathId.toString() === lesson.pathId.toString()
+        );
+        if (!isEnrolled) {
+            errorResponse(
+                res,
+                "You must be enrolled in this path to complete lessons in it",
+                StatusCodes.FORBIDDEN
+            )
+            return;
+        }
+
         // calculate attempts
         const existingProgress = await Progress.findOne({ userId, lessonId });
         const attempts = existingProgress ? existingProgress.attempts + 1 : 1;
+        // Replaying a finished lesson is a review, not a new completion.
+        const alreadyCompleted = existingProgress?.completed === true;
 
-        // calculate final score
+        // KNOWN GAP: for quiz/challenge, `score` is whatever the client sends —
+        // there is nothing to validate it against yet (no quiz answer model, and
+        // challenge test cases are never executed). Theory is forced to 100 below,
+        // so it's unaffected. Revisit once the real quiz/challenge scoring systems
+        // exist; until then a student can self-report any score on those types.
         const finalScore = lesson.type === "theory" ? 100 : score
 
         // Check review need 
@@ -76,33 +101,52 @@ console.log("userId:", userId);
                     hintsUsed: hintsUsed || 0,
                     needsReview: needsReview,
                     reviewAt: reviewAt,
-                    completedAt: new Date(),
-                    lastReviewed: new Date(),
+                    // Only the first completion stamps completedAt; a replay is a
+                    // review and shouldn't rewrite when they originally finished.
+                    ...(alreadyCompleted ? {} : { completedAt: new Date() }),
                 },
                 $inc: { attempts: 1 },
             },
             { new: true, upsert: true }
         );
 
-        // Award XP to user
+        // Re-completing an already-finished lesson must not pay out again.
+        // The review fields above are still refreshed; only XP is withheld.
+        if (alreadyCompleted) {
+            successResponse(
+                res,
+                {
+                    progress,
+                    xpAwarded: 0,
+                    totalXp: profile.xp,
+                    rankUp: null,
+                    alreadyCompleted: true,
+                },
+                "Lesson already completed — no additional XP awarded",
+                StatusCodes.OK
+            );
+            return;
+        }
+
+        // Award XP on the student's profile — xp/rank/completedLessons live there now.
         const xpAwarded = Math.round(lesson.xpReward * (finalScore / 100));
-        const user = await User.findByIdAndUpdate(
-            userId,
-            { 
+        const updatedProfile = await StudentProfile.findOneAndUpdate(
+            { userId },
+            {
                 $inc: { xp: xpAwarded } ,
                 $addToSet: { completedLessons: lessonId }
-            }, 
+            },
             { new: true }
         );
 
-        if(!user) {
-            errorResponse(res, "User not found", StatusCodes.NOT_FOUND)
+        if(!updatedProfile) {
+            errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND)
             return;
         }
 
         // check if rank changed
-        const newXp = user.xp;
-        let newRank = user.rank;
+        const newXp = updatedProfile.xp;
+        let newRank = updatedProfile.rank;
         if (newXp >= 1500) newRank = "architect";
         else if (newXp >= 700) newRank = "builder";
         else if (newXp >= 300) newRank = "debugger";
@@ -110,18 +154,19 @@ console.log("userId:", userId);
         else newRank = "crasher";
 
         // Only update if rank changed
-        if (newRank !== user.rank) {
-        await User.findByIdAndUpdate(userId, { rank: newRank });
+        if (newRank !== updatedProfile.rank) {
+        await StudentProfile.findOneAndUpdate({ userId }, { rank: newRank });
         }
 
         // Send response
         successResponse(
             res,
-            { 
-                progress, 
-                xpAwarded, 
-                totalXp: user.xp,
-                rankUp: newRank !== user.rank ? newRank : null},
+            {
+                progress,
+                xpAwarded,
+                totalXp: updatedProfile.xp,
+                rankUp: newRank !== updatedProfile.rank ? newRank : null,
+                alreadyCompleted: false},
             "Lesson completed successfully",
             StatusCodes.OK
         );

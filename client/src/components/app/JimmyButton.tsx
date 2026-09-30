@@ -12,13 +12,13 @@ export default function JimmyButton() {
         onClick={() => setIsOpen((v) => !v)}
         aria-label={isOpen ? "Close Jimmy" : "Ask Jimmy"}
         aria-expanded={isOpen}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center text-2xl leading-none text-white shadow-lg transition-transform hover:scale-105"
-        style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+        className="group fixed bottom-6 right-6 z-50 w-14 h-14 rounded-2xl flex items-center justify-center text-2xl leading-none text-white shadow-xl transition-all hover:-translate-y-1 hover:shadow-primary/30"
+        style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))", boxShadow: "0 10px 28px color-mix(in srgb, var(--color-primary) 28%, transparent)" }}
       >
         {!isOpen && (
           <span
-            className="absolute inset-0 rounded-full animate-ping"
-            style={{ background: "#7C3AED", opacity: 0.35 }}
+            className="absolute inset-0 rounded-2xl animate-ping"
+            style={{ background: "var(--color-primary)", opacity: 0.35 }}
           />
         )}
         {isOpen ? (
@@ -34,7 +34,7 @@ export default function JimmyButton() {
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
         ) : (
-          <span className="relative">🔥</span>
+          <span className="relative transition-transform group-hover:scale-110">🔥</span>
         )}
       </button>
 

@@ -70,18 +70,18 @@ export default function MyLessonsPage() {
           href={`/academies/${academySlug}/app/instructor/lessons/new`}
           className="px-5 py-2.5 rounded-lg font-semibold text-white transition-all hover:opacity-90 hover:scale-[1.02]"
           style={{
-            background: "linear-gradient(135deg, #7C3AED, #E14011)",
-            boxShadow: "0 4px 20px rgba(124, 58, 237, 0.2)",
+            background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))",
+            boxShadow: "0 4px 20px color-mix(in srgb, var(--color-primary) 20%, transparent)",
           }}
         >
           + Create a Lesson
         </Link>
       </div>
-      <p className="text-sm text-[#737373] mb-6">
+      <p className="text-sm text-text-muted mb-6">
         Manage the lessons you&apos;ve created.
       </p>
 
-      {isLoading && <p className="text-[#737373] animate-pulse">Loading lessons...</p>}
+      {isLoading && <p className="text-text-muted animate-pulse">Loading lessons...</p>}
 
       {error && (
         <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
@@ -92,13 +92,13 @@ export default function MyLessonsPage() {
       )}
 
       {!isLoading && lessons?.length === 0 && (
-        <div className="rounded-xl border border-dashed border-[#2E2E2E] px-6 py-10 text-center">
-          <p className="text-[#737373] mb-4">
+        <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+          <p className="text-text-muted mb-4">
             You haven&apos;t created any lessons yet.
           </p>
           <Link
             href={`/academies/${academySlug}/app/instructor/lessons/new`}
-            className="text-sm font-medium text-[#7C3AED] hover:text-[#A78BFA] hover:underline transition-colors"
+            className="text-sm font-medium text-primary hover:text-[#A78BFA] hover:underline transition-colors"
           >
             + Create your first lesson
           </Link>
@@ -106,7 +106,7 @@ export default function MyLessonsPage() {
       )}
 
       {lessons && lessons.length > 0 && (
-        <div className="rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] overflow-hidden">
+        <div className="rounded-xl border border-border bg-surface overflow-hidden">
           <table className="w-full text-left">
             <thead>
               <tr className="bg-[#161616] text-xs uppercase tracking-wide text-[#525252]">
@@ -123,7 +123,7 @@ export default function MyLessonsPage() {
               {lessons.map((lesson) => (
                 <tr
                   key={lesson._id}
-                  className="border-t border-[#2E2E2E] text-white transition-colors hover:bg-[#212121]"
+                  className="border-t border-border text-white transition-colors hover:bg-[#212121]"
                 >
                   <td className="px-4 py-3">
                     <Link
@@ -133,11 +133,11 @@ export default function MyLessonsPage() {
                       {lesson.title}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-[#737373]">
+                  <td className="px-4 py-3 text-text-muted">
                     {pathName(lesson.pathId)}
                   </td>
-                  <td className="px-4 py-3 text-[#737373] font-mono text-sm">{lesson.floor}</td>
-                  <td className="px-4 py-3 text-[#737373] font-mono text-sm">{lesson.order}</td>
+                  <td className="px-4 py-3 text-text-muted font-mono text-sm">{lesson.floor}</td>
+                  <td className="px-4 py-3 text-text-muted font-mono text-sm">{lesson.order}</td>
                   <td className="px-4 py-3">
                     <span
                       className="text-xs font-medium capitalize px-2.5 py-1 rounded-full"
@@ -156,7 +156,7 @@ export default function MyLessonsPage() {
                     <div className="flex items-center justify-end gap-3">
                       <Link
                         href={`/academies/${academySlug}/app/instructor/lessons/${lesson._id}/edit`}
-                        className="text-sm text-[#7C3AED] hover:text-[#A78BFA] hover:underline transition-colors"
+                        className="text-sm text-primary hover:text-[#A78BFA] hover:underline transition-colors"
                       >
                         Edit
                       </Link>

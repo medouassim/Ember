@@ -8,6 +8,8 @@ import User from "../models/User.js";
 import { getInquiriesQuerySchema } from "../validation/inquiries.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { generateUniqueSlug, slugify } from "../utils/slug.js";
+import { sendEmail } from "../config/resend.js";
+import { email } from "zod";
 
 // Escapes regex metacharacters so search input is matched literally —
 // otherwise a search term like "a(b" would throw an invalid-regex error.
@@ -153,24 +155,18 @@ export async function acceptInquiry(
       return;
     }
 
-    const existingUser = await User.findOne({ email: inquiry.email });
-    if (existingUser) {
-      errorResponse(
-        res,
-        "A user with this email already exists — cannot provision a new owner account",
-        StatusCodes.CONFLICT
-      );
-      return;
-    }
+    // No email-collision check: identity is per-academy now, and the academy
+    // provisioned below is brand new, so it has no users to collide with. The
+    // same person can legitimately own accounts on several academies.
 
     const slug = await generateUniqueSlug(
       slugify(inquiry.academyName),
       async (candidate) => !!(await Academy.findOne({ slug: candidate }))
     );
-    const username = await generateUniqueSlug(
-      usernameBaseFromName(inquiry.name),
-      async (candidate) => !!(await User.findOne({ username: candidate }))
-    );
+    // Academy slugs are still globally unique, so that lookup stays global.
+    // Usernames are not — and inside a brand-new academy every username is
+    // free, so the base needs no uniqueness suffix.
+    const username = usernameBaseFromName(inquiry.name);
 
     const temporaryPassword = generateTempPassword();
     const passwordHash = await bcrypt.hash(temporaryPassword, 10);
@@ -198,7 +194,17 @@ export async function acceptInquiry(
     inquiry.status = "accepted";
     inquiry.createdAcademyId = academy._id;
     await inquiry.save();
-
+    await sendEmail({
+      to: inquiry.email,
+      subject: "Your academy is accepted at Ember",
+      html: `
+        <h1>Welcome to Ember, ${username}!</h1>
+        <p>Your owner account has been created. Here are your login details:</p>
+        <p><strong>Email:</strong> ${inquiry.email}</p>
+        <p><strong>Password:</strong> ${temporaryPassword}</p>
+        <p>Log in here: <a href="http://localhost:3001/academies/cood/login">Ember Login</a></p>
+      `,
+    })
     successResponse(
       res,
       {

@@ -38,8 +38,6 @@ export async function runCode(
         files: [{ content: code }],
       }),
     });
-    console.log("Piston status:", response.status);
-    console.log("Piston ok:", response.ok); 
     if (!response.ok) {
       errorResponse(res, "Code execution failed", StatusCodes.INTERNAL_SERVER_ERROR);
       return;
@@ -53,7 +51,6 @@ export async function runCode(
         signal: string | null;
       }
     };
-    console.log("Piston result:", JSON.stringify(result, null, 2));
     const output = result.run.stdout;
     const error = result.run.stderr;
     const exitCode = result.run.code;

@@ -31,7 +31,58 @@ const academySchema = new Schema<IAcademyDocument>({
         enum: ["free", "premium"],
         default: "free"
     },
-}, { timestamps: true }
+    theme: {
+        primaryColor: { type: String, default: "#7C3AED" },
+        secondaryColor: { type: String, default: "#E14011" },
+        backgroundColor: { type: String, default: "#0D0D0D" },
+        surfaceColor: { type: String, default: "#1A1A1A" },
+        textColor: { type: String, default: "#F5F5F5" },
+        textMutedColor: { type: String, default: "#737373" },
+        borderColor: { type: String, default: "#2E2E2E" }
+    },
+    tagline: {
+        prefix: { type: String, default: "It's All" },
+        highlight: { type: String, default: "Cood" },
+        suffix: { type: String, default: "Man!" }
+    },
+    heroSubtitle: {
+        type: String,
+        default: "Learn at your own pace, earn XP, and grow with every lesson.",
+    },
+
+    // AI tutor personality — defaults give every academy a usable generic
+    // tutor until the owner configures one.
+    aiTutorName: {
+        type: String,
+        trim: true,
+        default: "Tutor"
+    },
+    aiTutorTone: {
+        type: String,
+        enum: ["formal", "casual", "funny", "strict", "encouraging"],
+        default: "encouraging"
+    },
+    aiTutorFormality: {
+        type: String,
+        enum: ["professional", "friendly", "very_casual"],
+        default: "friendly"
+    },
+    aiTutorHumor: {
+        type: String,
+        enum: ["none", "occasional", "frequent"],
+        default: "occasional"
+    },
+    aiTutorCustomDescription: {
+        type: String,
+        trim: true,
+        maxlength: 500
+    },
+    aiTutorConfigured: {
+        type: Boolean,
+        default: false
+    },
+},
+    { timestamps: true }
 )
 export default mongoose.model<IAcademyDocument>("Academy", academySchema);
 

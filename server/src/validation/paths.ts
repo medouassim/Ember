@@ -18,6 +18,10 @@ export const createPathSchema = z.object({
   accentColor: hexColor,
   goldColor: hexColor,
   lightColor: hexColor,
+  tags: z
+    .array(z.string().trim().min(1).max(30, "Tag is too long"))
+    .max(8, "You can add up to 8 tags")
+    .optional(),
 });
 
 export type CreatePathInput = z.infer<typeof createPathSchema>;

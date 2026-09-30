@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ExternalLink,
   Mail,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -444,13 +445,14 @@ export default function DirectorySection() {
   }, [combined, tab, search, sortOrder]);
 
   return (
-    <section>
+    <section className="rounded-3xl border p-5 md:p-6" style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}>
       <h2 className="text-xl font-bold text-white mb-1">Directory</h2>
-      <p className="text-sm mb-4" style={{ color: EMBER_TEXT_MUTED }}>
+      <p className="text-sm mb-5" style={{ color: EMBER_TEXT_MUTED }}>
         Every academy running on Ember, and every inquiry on its way to becoming one.
       </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div className="rounded-2xl border p-3 md:p-4 mb-5" style={{ borderColor: EMBER_BORDER, background: "rgba(255,255,255,0.02)" }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1.5 flex-wrap">
           {TABS.map((t) => {
             const active = tab === t.key;
@@ -458,7 +460,7 @@ export default function DirectorySection() {
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors"
+                className="text-xs font-semibold px-3 py-2 rounded-xl border transition-all hover:bg-white/5"
                 style={{
                   borderColor: active ? EMBER_DEEP : EMBER_BORDER,
                   background: active ? "rgba(255,94,26,0.14)" : "transparent",
@@ -472,17 +474,18 @@ export default function DirectorySection() {
         </div>
 
         <div className="flex items-center gap-2">
-          <input
+          <div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: EMBER_TEXT_FAINT }} /><input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, email, academy..."
-            className="text-sm px-3 py-1.5 rounded-lg border bg-transparent text-white placeholder:text-[#6B6259] focus:outline-none focus:border-[#FF8A3D] transition-colors w-56"
+            className="text-sm pl-9 pr-3 py-2 rounded-xl border bg-transparent text-white placeholder:text-[#6B6259] focus:outline-none transition-colors w-56"
             style={{ borderColor: EMBER_BORDER }}
           />
+          </div>
           <button
             onClick={() => setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors hover:bg-white/5 shrink-0"
+            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border transition-colors hover:bg-white/5 shrink-0"
             style={{ borderColor: EMBER_BORDER, color: EMBER_TEXT_MUTED }}
             title="Toggle sort order"
           >
@@ -490,6 +493,7 @@ export default function DirectorySection() {
             {sortOrder === "newest" ? "Newest" : "Oldest"}
           </button>
         </div>
+      </div>
       </div>
 
       {isLoading && <p style={{ color: EMBER_TEXT_MUTED }}>Loading...</p>}
@@ -506,12 +510,12 @@ export default function DirectorySection() {
 
       {!isLoading && !isError && visible.length > 0 && (
         <div
-          className="rounded-xl border overflow-x-auto"
-          style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}
+          className="rounded-2xl border overflow-x-auto"
+          style={{ borderColor: EMBER_BORDER, background: "rgba(0,0,0,0.12)" }}
         >
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b" style={{ borderColor: EMBER_BORDER }}>
+              <tr className="border-b" style={{ borderColor: EMBER_BORDER, background: "rgba(255,255,255,0.02)" }}>
                 {HEADERS.map((h, i) => (
                   <th
                     key={h || i}

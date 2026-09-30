@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
-import User from "../models/User.js";
+import StudentProfile from "../models/StudentProfile.js";
 import PomodoroSession from "../models/Pomodoro.js";
 
 const POMODORO_XP = 5; // XP awarded for completing a session
@@ -37,8 +37,6 @@ export async function completeSession(
   try {
     const userId = req.user?._id;
     const { sessionId } = req.body;
-console.log("userId:", userId);
-    console.log("sessionId:", sessionId);
     if (!sessionId) {
       errorResponse(res, "sessionId is required", StatusCodes.BAD_REQUEST);
       return;
@@ -46,7 +44,6 @@ console.log("userId:", userId);
 
     // Find the session
     const session = await PomodoroSession.findOne({ _id: sessionId, userId });
-        console.log("session found:", session);
     if (!session) {
       errorResponse(res, "Session not found", StatusCodes.NOT_FOUND);
       return;
@@ -62,26 +59,32 @@ console.log("userId:", userId);
     session.xpAwarded = POMODORO_XP;
     await session.save();
 
-    // Update user XP + pomodoro stats
-    const user = await User.findByIdAndUpdate(
-      userId,
+    // XP and pomodoro stats live on the student's profile now.
+    const profile = await StudentProfile.findOneAndUpdate(
+      { userId },
       {
         $inc: {
           xp: POMODORO_XP,
           pomodoroStreak: 1,
           totalPomodoroSessions: 1,
         },
+        $set: { lastPomodoroDate: new Date() },
       },
       { new: true }
     );
+
+    if (!profile) {
+      errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND);
+      return;
+    }
 
     successResponse(
       res,
       {
         session,
         xpAwarded: POMODORO_XP,
-        totalXp: user?.xp,
-        pomodoroStreak: user?.pomodoroStreak,
+        totalXp: profile.xp,
+        pomodoroStreak: profile.pomodoroStreak,
       },
       "Pomodoro session completed"
     );
@@ -98,20 +101,20 @@ export async function getStreak(
   try {
     const userId = req.user?._id;
 
-    const user = await User.findById(userId).select(
+    const profile = await StudentProfile.findOne({ userId }).select(
       "pomodoroStreak totalPomodoroSessions"
     );
 
-    if (!user) {
-      errorResponse(res, "User not found", StatusCodes.NOT_FOUND);
+    if (!profile) {
+      errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND);
       return;
     }
 
     successResponse(
       res,
       {
-        pomodoroStreak: user.pomodoroStreak,
-        totalPomodoroSessions: user.totalPomodoroSessions,
+        pomodoroStreak: profile.pomodoroStreak,
+        totalPomodoroSessions: profile.totalPomodoroSessions,
       },
       "Pomodoro streak retrieved"
     );

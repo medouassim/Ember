@@ -1,16 +1,26 @@
 import { NextFunction, Request, Response } from "express";
-import User from "../models/User.js";
+import User, { type IUserDocument } from "../models/User.js";
+import StudentProfile from "../models/StudentProfile.js";
 import Academy from "../models/Academy.js";
+import { getStudentProfileFor } from "../lib/studentProfile.js";
 import jwt from "jsonwebtoken";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { StatusCodes } from "http-status-codes";
 import bcrypt from "bcrypt";
 
 export async function login(req: Request, res: Response, next: NextFunction) {
-  const { password, email } = req.body;
+  const { password, email, academySlug } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    // Email alone is no longer a unique identifier — the same address can hold
+    // separate accounts on different academies, so the login has to say which.
+    const academy = await Academy.findOne({ slug: academySlug });
+    if (!academy) {
+      errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
+      return;
+    }
+
+    const user = await User.findOne({ academyId: academy._id, email });
     if (!user) {
       errorResponse(res, "Invalid email or password", StatusCodes.UNAUTHORIZED);
       return;
@@ -59,9 +69,18 @@ export async function register(
       return;
     }
 
-    const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+    // Scoped to this academy — the same email/username is free to exist as a
+    // separate account on a different academy.
+    const existingUser = await User.findOne({
+      academyId: academy._id,
+      $or: [{ email }, { username }],
+    });
     if (existingUser) {
-      errorResponse(res, "username or email already in use", StatusCodes.CONFLICT);
+      errorResponse(
+        res,
+        "username or email already in use for this academy",
+        StatusCodes.CONFLICT
+      );
       return;
     }
 
@@ -74,6 +93,14 @@ export async function register(
       email,
       passwordHash,
       role: "student",
+      academyId: academy._id,
+    });
+
+    // Self-registration always produces a student, so every registration also
+    // gets the learning-state record. Instructor/owner flows deliberately
+    // create only a User — they have no StudentProfile.
+    await StudentProfile.create({
+      userId: createdUser._id,
       academyId: academy._id,
     });
 
@@ -108,7 +135,20 @@ export async function checkUser(
     if (!user) {
       throw new Error("User not found");
     }
-    successResponse(res, user, "User is authenticated");
+
+    // Students carry their learning state in a linked StudentProfile. Attaching
+    // it here keeps the frontend to a single call for the full picture, while
+    // still keeping identity and learning data as separate objects.
+    // `req.user` is a hydrated document at runtime, typed as IUser.
+    const userObj = (user as unknown as IUserDocument).toObject();
+    delete (userObj as Record<string, unknown>).passwordHash;
+    const studentProfile = await getStudentProfileFor(user);
+
+    successResponse(
+      res,
+      { ...userObj, studentProfile },
+      "User is authenticated"
+    );
   } catch (error) {
     next(error);
   }

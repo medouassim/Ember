@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import api from "@/lib/api";
@@ -17,32 +17,40 @@ function PathsPageContent() {
   const requestedPathId = searchParams.get("path");
   const [switchingPath, setSwitchingPath] = useState(false);
 
+  // Learning state now lives on the nested StudentProfile. enrolledPaths is
+  // memoized because it's a useEffect dependency — a fresh `?? []` each render
+  // would give the array a new identity and re-fire the effect every time.
+  const profile = user?.studentProfile;
+  const activePathId = profile?.activePathId ?? null;
+  const enrolledPaths = useMemo(
+    () => profile?.enrolledPaths ?? [],
+    [profile?.enrolledPaths]
+  );
+
   // A "Continue"/enrolled-path card elsewhere can link here with ?path=<id>
   // to make that path active before the floor map renders.
   useEffect(() => {
     if (!user || !requestedPathId) return;
-    if (requestedPathId === user.activePathId) return;
-    if (!user.enrolledPaths.includes(requestedPathId)) return;
+    if (requestedPathId === activePathId) return;
+    if (!enrolledPaths.includes(requestedPathId)) return;
 
     api.put("/users/me/active-path", { activePathId: requestedPathId }).then(() => {
       refreshUser();
       queryClient.invalidateQueries({ queryKey: ["progress"] });
     });
-  }, [requestedPathId, user, refreshUser, queryClient]);
+  }, [requestedPathId, user, activePathId, enrolledPaths, refreshUser, queryClient]);
 
   const { data: paths } = usePaths();
-  const { data: progress, isLoading: progressLoading } = useProgress(
-    user?.activePathId
-  );
-  const activePath = paths?.find((p) => p._id === user?.activePathId);
+  const { data: progress, isLoading: progressLoading } = useProgress(activePathId);
+  const activePath = paths?.find((p) => p._id === activePathId);
 
   if (!user) return null;
 
-  if (user.enrolledPaths.length === 0) {
+  if (enrolledPaths.length === 0) {
     return (
       <div className="p-8">
         <h1 className="text-3xl font-bold text-white mb-2">Choose a path</h1>
-        <p className="text-[#737373] mb-6">
+        <p className="text-text-muted mb-6">
           Pick a universe to start your journey.
         </p>
         <PathsSection mode="select" />
@@ -57,7 +65,7 @@ function PathsPageContent() {
           <h1 className="text-3xl font-bold text-white">Explore Other Paths</h1>
           <button
             onClick={() => setSwitchingPath(false)}
-            className="text-sm text-[#7C3AED] hover:underline"
+            className="text-sm text-primary hover:underline"
           >
             ← Back
           </button>
@@ -68,7 +76,7 @@ function PathsPageContent() {
   }
 
   if (progressLoading) {
-    return <p className="p-8 text-[#737373]">Loading your progress...</p>;
+    return <p className="p-8 text-text-muted">Loading your progress...</p>;
   }
 
   return (
@@ -77,7 +85,7 @@ function PathsPageContent() {
         <h1 className="text-2xl font-bold text-white">Your Paths</h1>
         <button
           onClick={() => setSwitchingPath(true)}
-          className="text-sm text-[#7C3AED] hover:underline"
+          className="text-sm text-primary hover:underline"
         >
           Switch Path
         </button>
@@ -85,6 +93,7 @@ function PathsPageContent() {
 
       <FloorMap
         floors={progress?.floors ? toFloorMapFloors(progress.floors) : []}
+        pathId={activePathId ?? undefined}
         title={`Your ${activePath?.name ?? "Learning"} Journey`}
         subtitle="You don't just learn. You climb."
         theme={activePath ? PATH_THEMES[activePath.slug] : undefined}
@@ -95,7 +104,7 @@ function PathsPageContent() {
 
 export default function PathsPage() {
   return (
-    <Suspense fallback={<p className="p-8 text-[#737373]">Loading...</p>}>
+    <Suspense fallback={<p className="p-8 text-text-muted">Loading...</p>}>
       <PathsPageContent />
     </Suspense>
   );

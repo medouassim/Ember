@@ -8,10 +8,10 @@ import {
   removePlatformAdminToken,
 } from "@/lib/platformAdminAuth";
 import {
-  EMBER_AMBER,
   EMBER_BG,
   EMBER_BORDER,
   EMBER_DEEP,
+  EMBER_GRADIENT,
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_MUTED,
 } from "@/app/components/landing/emberTheme";
@@ -44,13 +44,13 @@ function Header({
 }) {
   return (
     <header
-      className="flex items-center justify-between px-8 py-5 border-b"
+      className="sticky top-0 z-30 flex items-center justify-between px-6 md:px-8 py-4 border-b backdrop-blur-xl"
       style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}
     >
       <div className="flex items-center gap-3">
         <div
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-black font-bold text-sm"
-          style={{ background: `linear-gradient(135deg, ${EMBER_DEEP}, ${EMBER_AMBER})` }}
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-black font-bold text-sm shadow-lg"
+          style={{ background: EMBER_GRADIENT, boxShadow: `0 8px 20px color-mix(in srgb, ${EMBER_DEEP} 30%, transparent)` }}
         >
           E
         </div>
@@ -58,12 +58,10 @@ function Header({
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="text-sm" style={{ color: EMBER_TEXT_MUTED }}>
-          {admin.username}
-        </span>
+        <span className="hidden sm:inline text-sm" style={{ color: EMBER_TEXT_MUTED }}>{admin.username}</span>
         <button
           onClick={onLogout}
-          className="text-sm font-medium px-3 py-1.5 rounded-lg border transition-colors hover:bg-white/5"
+          className="text-sm font-medium px-3 py-2 rounded-lg border transition-colors hover:bg-white/5"
           style={{ borderColor: EMBER_BORDER, color: "#C9BDAE" }}
         >
           Log out
@@ -119,9 +117,10 @@ export default function PlatformAdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: EMBER_BG }}>
+    <div className="min-h-screen relative overflow-hidden" style={{ background: EMBER_BG }}>
+      <div className="pointer-events-none absolute -top-48 right-0 h-96 w-96 rounded-full opacity-20 blur-3xl" style={{ background: `radial-gradient(circle, ${EMBER_DEEP}, transparent 70%)` }} />
       <Header admin={admin} onLogout={handleLogout} />
-      <main className="px-8 py-8 max-w-6xl mx-auto">
+      <main className="relative px-6 md:px-8 py-8 md:py-10 max-w-6xl mx-auto">
         <StatsOverview />
         <DirectorySection />
       </main>

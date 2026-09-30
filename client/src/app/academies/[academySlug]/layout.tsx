@@ -1,14 +1,7 @@
 import { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { AcademyProvider } from "@/lib/academy-context";
-
-type Academy = {
-  _id: string;
-  name: string;
-  slug: string;
-  pathName: string;
-  plan: "free" | "premium";
-};
+import { Academy } from "@/types/Academy";
 
 async function getAcademy(slug: string): Promise<Academy | null> {
   try {

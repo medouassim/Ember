@@ -30,6 +30,11 @@ export const loginSchema = z.object({
   password: z
     .string()
     .min(1, "Password is required"),
+  // Required because identity is per-academy: the same email can belong to
+  // different accounts on different academies.
+  academySlug: z
+    .string()
+    .min(2, "Academy slug is required"),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

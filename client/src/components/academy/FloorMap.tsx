@@ -1,9 +1,17 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import {
+  floorLessonsQuery,
+  useFloorLessons,
+  type FloorLesson,
+} from "@/lib/hooks/useFloorLessons";
+import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -24,87 +32,174 @@ type Theme = {
   secondary: string;
 };
 
-// Default theme (used if no path-specific theme is passed in)
-const DEFAULT_THEME: Theme = { primary: "#7C3AED", secondary: "#E14011" };
-
-// Per-universe accent themes, keyed by the same slugs used in
-// PathsSection.tsx. Import this wherever a path page needs to render
-// FloorMap with the right colors: <FloorMap theme={PATH_THEMES[slug]} ... />
-export const PATH_THEMES: Record<string, Theme> = {
-  "intro-computers": { primary: "#E8B92F", secondary: "#B8791F" }, // Harry Potter — gold
-  "frontend": { primary: "#FF7A1A", secondary: "#E14011" },        // Naruto — orange
-  "backend": { primary: "#7A8B3C", secondary: "#4A5322" },         // Attack on Titan — olive
-  "fullstack": { primary: "#E63946", secondary: "#8B1E27" },       // One Punch Man — red
-  "cs-fundamentals": { primary: "#EDE8DC", secondary: "#B8A87E" }, // Death Note — ivory
-  "nextjs": { primary: "#1FAE6B", secondary: "#0C6B40" },          // My Hero Academia — teal
-};
+// Used when no path-specific theme is passed in — falls back to the academy's
+// own theme tokens. Per-path colours come from the Path document itself via
+// pathTheme() in @/lib/pathTheme, not from any slug-keyed map.
+const DEFAULT_THEME: Theme = { primary: "var(--color-primary)", secondary: "var(--color-secondary)" };
 
 // Converts a hex color to an rgba() string so we can get translucent
 // tints/glows from a single theme color without needing separate
 // pre-computed variants for every universe.
-function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace("#", "");
-  const bigint = parseInt(clean, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+function hexToRgba(color: string, alpha: number): string {
+  return `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
 }
 
-// Example data — Frontend/Naruto path
-const EXAMPLE_FLOORS: Floor[] = [
-  {
-    number: 0,
-    title: "The Academy",
-    lessons: 5,
-    completedLessons: 5,
-    xp: 50,
-    earnedXp: 50,
-    status: "completed",
-  },
-  {
-    number: 1,
-    title: "Genin Exam",
-    lessons: 5,
-    completedLessons: 2,
-    xp: 50,
-    earnedXp: 20,
-    status: "current",
-  },
-  {
-    number: 2,
-    title: "First Mission",
-    lessons: 6,
-    completedLessons: 0,
-    xp: 60,
-    earnedXp: 0,
-    status: "locked",
-  },
-  {
-    number: 3,
-    title: "Chunin Exam",
-    lessons: 7,
-    completedLessons: 0,
-    xp: 70,
-    earnedXp: 0,
-    status: "locked",
-  },
-  {
-    number: 4,
-    title: "Jonin Trial",
-    lessons: 6,
-    completedLessons: 0,
-    xp: 80,
-    earnedXp: 0,
-    status: "locked",
-  },
-];
+const TYPE_LABELS: Record<FloorLesson["type"], string> = {
+  theory: "Theory",
+  quiz: "Quiz",
+  challenge: "Challenge",
+};
 
-function FloorNode({ floor, isLast, theme }: { floor: Floor; isLast: boolean; theme: Theme }) {
+// Inline lesson list revealed when a floor is expanded.
+function FloorLessonList({
+  pathId,
+  floor,
+  isExpanded,
+  theme,
+  completedLessonIds,
+  onOpenLesson,
+}: {
+  pathId?: string;
+  floor: number;
+  isExpanded: boolean;
+  theme: Theme;
+  completedLessonIds: Set<string>;
+  onOpenLesson: (lessonId: string) => void;
+}) {
+  const { data: lessons, isLoading, isError } = useFloorLessons(
+    pathId,
+    floor,
+    isExpanded
+  );
+
+  return (
+    // grid-rows 0fr -> 1fr animates to the list's natural height, which a
+    // fixed max-height can't do for a variable number of lessons.
+    <div
+      className={`grid transition-all duration-300 ease-out ${
+        isExpanded ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"
+      }`}
+      aria-hidden={!isExpanded}
+    >
+      <div className="overflow-hidden">
+        <div className="border-t pt-4 space-y-2" style={{ borderColor: "var(--color-border)" }}>
+          {isLoading && (
+            <p className="text-xs text-text-muted">Loading lessons...</p>
+          )}
+          {isError && (
+            <p className="text-xs text-red-400">Couldn&apos;t load this floor&apos;s lessons.</p>
+          )}
+          {lessons?.length === 0 && (
+            <p className="text-xs text-text-muted italic">
+              No lessons have been added to this floor yet.
+            </p>
+          )}
+          {lessons?.map((lesson) => {
+            const done = completedLessonIds.has(lesson._id);
+            return (
+              <button
+                key={lesson._id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenLesson(lesson._id);
+                }}
+                className="w-full flex items-center gap-3 rounded-lg border p-3 text-left transition-all hover:-translate-y-0.5"
+                style={{
+                  background: "var(--color-background)",
+                  borderColor: "var(--color-border)",
+                }}
+              >
+                <span
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full border"
+                  style={{
+                    background: done ? theme.primary : "transparent",
+                    borderColor: done ? theme.primary : "var(--color-border)",
+                  }}
+                >
+                  {done && (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
+                      <path d="M20 6L9 17l-5-5" />
+                    </svg>
+                  )}
+                </span>
+
+                <span className="min-w-0 flex-1 text-sm font-medium text-white truncate">
+                  {lesson.title}
+                </span>
+
+                <span
+                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                  style={{
+                    background: hexToRgba(theme.primary, 0.15),
+                    color: theme.primary,
+                  }}
+                >
+                  {TYPE_LABELS[lesson.type]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FloorNode({
+  floor,
+  isLast,
+  theme,
+  pathId,
+  academySlug,
+  isExpanded,
+  onToggle,
+  completedLessonIds,
+}: {
+  floor: Floor;
+  isLast: boolean;
+  theme: Theme;
+  pathId?: string;
+  academySlug: string;
+  isExpanded: boolean;
+  onToggle: (floorNumber: number) => void;
+  completedLessonIds: Set<string>;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [continuing, setContinuing] = useState(false);
+
   const isCompleted = floor.status === "completed";
   const isCurrent = floor.status === "current";
   const isLocked = floor.status === "locked";
   const progressPct = Math.round((floor.completedLessons / floor.lessons) * 100);
+
+  function openLesson(lessonId: string) {
+    router.push(`/academies/${academySlug}/app/lessons/${lessonId}`);
+  }
+
+  // Jumps straight to the first lesson on this floor the student hasn't
+  // finished. fetchQuery reuses the cache when the floor is already open, so
+  // this is instant in the common case.
+  async function handleContinue() {
+    if (!pathId || continuing) return;
+    setContinuing(true);
+    try {
+      const lessons = await queryClient.fetchQuery(
+        floorLessonsQuery(pathId, floor.number)
+      );
+      const next = lessons.find((l) => !completedLessonIds.has(l._id));
+
+      if (next) {
+        openLesson(next._id);
+        return;
+      }
+      // Everything here is already done — show the list rather than dead-ending.
+      if (!isExpanded) onToggle(floor.number);
+    } finally {
+      setContinuing(false);
+    }
+  }
 
   return (
     <div className={`floor-node flex gap-6 ${isLast ? "" : "pb-2"}`}>
@@ -121,7 +216,6 @@ function FloorNode({ floor, isLast, theme }: { floor: Floor; isLast: boolean; th
               style={{ background: theme.primary, transform: "scale(1.8)" }}
             />
           )}
-e
           <div
             className="w-10 h-10 rounded-full flex items-center justify-center relative z-10 border-2"
             style={{
@@ -129,8 +223,8 @@ e
                 ? theme.primary
                 : isCurrent
                 ? `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`
-                : "#1A1A1A",
-              borderColor: isLocked ? "#2E2E2E" : theme.primary,
+                : "var(--color-surface)",
+              borderColor: isLocked ? "var(--color-border)" : theme.primary,
               boxShadow: isCurrent
                 ? `0 0 20px ${hexToRgba(theme.primary, 0.5)}`
                 : isCompleted
@@ -164,20 +258,35 @@ e
               minHeight: "60px",
               background: isCompleted
                 ? `linear-gradient(to bottom, ${theme.primary}, ${theme.secondary})`
-                : "#2E2E2E",
+                : "var(--color-border)",
             }}
           />
         )}
       </div>
 
-      {/* Right — floor card */}
+      {/* Right — floor card. Clicking anywhere on an unlocked card toggles
+          its lesson list; locked floors stay inert. */}
       <div
+        role={isLocked ? undefined : "button"}
+        tabIndex={isLocked ? undefined : 0}
+        aria-expanded={isLocked ? undefined : isExpanded}
+        onClick={isLocked ? undefined : () => onToggle(floor.number)}
+        onKeyDown={
+          isLocked
+            ? undefined
+            : (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onToggle(floor.number);
+                }
+              }
+        }
         className={`flex-1 mb-8 rounded-xl p-5 border transition-all duration-300 ${
-          isLocked ? "opacity-50" : ""
+          isLocked ? "opacity-50" : "cursor-pointer hover:-translate-y-0.5"
         }`}
         style={{
-          background: isCurrent ? hexToRgba(theme.primary, 0.08) : "#1A1A1A",
-          borderColor: isCurrent ? theme.primary : "#2E2E2E",
+          background: isCurrent ? hexToRgba(theme.primary, 0.08) : "var(--color-surface)",
+          borderColor: isCurrent || isExpanded ? theme.primary : "var(--color-border)",
           boxShadow: isCurrent ? `0 0 30px ${hexToRgba(theme.primary, 0.1)}` : "none",
         }}
       >
@@ -186,7 +295,7 @@ e
           <span
             className="text-xs font-mono px-2 py-1 rounded-md"
             style={{
-              background: isLocked ? "#2E2E2E" : hexToRgba(theme.primary, 0.2),
+              background: isLocked ? "var(--color-border)" : hexToRgba(theme.primary, 0.2),
               color: isLocked ? "#525252" : theme.primary,
             }}
           >
@@ -204,7 +313,7 @@ e
 
         <h3
           className="text-lg font-bold mb-3"
-          style={{ color: isLocked ? "#525252" : "#F5F5F5" }}
+          style={{ color: isLocked ? "#525252" : "var(--color-text)" }}
         >
           {floor.title}
         </h3>
@@ -214,7 +323,7 @@ e
           <>
             <div
               className="h-1.5 rounded-full mb-2"
-              style={{ background: "#2E2E2E" }}
+              style={{ background: "var(--color-border)" }}
             >
               <div
                 className="h-full rounded-full transition-all duration-500"
@@ -225,7 +334,7 @@ e
               />
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#737373]">
+              <span className="text-xs text-text-muted">
                 {floor.completedLessons}/{floor.lessons} lessons ·{" "}
                 <span style={{ color: theme.primary }}>
                   {floor.earnedXp} XP
@@ -234,20 +343,43 @@ e
 
               {isCurrent && (
                 <button
-                  className="text-sm font-semibold px-4 py-1.5 rounded-lg text-white transition-all hover:opacity-90 hover:scale-105"
+                  type="button"
+                  disabled={continuing}
+                  onClick={(e) => {
+                    // Don't let the card's toggle also fire.
+                    e.stopPropagation();
+                    handleContinue();
+                  }}
+                  className="text-sm font-semibold px-4 py-1.5 rounded-lg text-white transition-all hover:opacity-90 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
                   style={{
                     background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
                   }}
                 >
-                  Continue →
+                  {continuing ? "Opening..." : "Continue →"}
                 </button>
               )}
               {isCompleted && (
-                <button className="text-sm text-[#737373] border border-[#2E2E2E] px-4 py-1.5 rounded-lg hover:text-white hover:border-[#525252] transition-all">
-                  Review →
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggle(floor.number);
+                  }}
+                  className="text-sm text-text-muted border border-border px-4 py-1.5 rounded-lg hover:text-white hover:border-[#525252] transition-all"
+                >
+                  {isExpanded ? "Hide ↑" : "Review →"}
                 </button>
               )}
             </div>
+
+            <FloorLessonList
+              pathId={pathId}
+              floor={floor.number}
+              isExpanded={isExpanded}
+              theme={theme}
+              completedLessonIds={completedLessonIds}
+              onOpenLesson={openLesson}
+            />
           </>
         )}
 
@@ -263,21 +395,41 @@ e
 }
 
 type FloorMapProps = {
-  floors?: Floor[];
+  floors: Floor[];
+  // Needed to fetch a floor's lessons and to deep-link into them. Without it
+  // the map still renders, just without expansion.
+  pathId?: string;
   title?: string;
   subtitle?: string;
   theme?: Theme;
 };
 
 export default function FloorMap({
-  floors = EXAMPLE_FLOORS,
+  floors,
+  pathId,
   title = "One floor. Then the next.",
   subtitle = "You don't need to see the whole staircase to take the first step.",
   theme = DEFAULT_THEME,
 }: FloorMapProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const params = useParams();
+  const academySlug = params.academySlug as string;
+
+  // One floor open at a time — opening another closes the previous.
+  const [expandedFloor, setExpandedFloor] = useState<number | null>(null);
+
+  // Drives the per-lesson checkmarks. Read via useOptionalUser because this
+  // component also renders on the public academy page, outside AuthProvider.
+  const { user } = useOptionalUser();
+  const completedLessonIds = new Set(user?.studentProfile?.completedLessons ?? []);
+
+  function toggleFloor(floorNumber: number) {
+    setExpandedFloor((current) => (current === floorNumber ? null : floorNumber));
+  }
 
   useGSAP(() => {
+    if (floors.length === 0) return;
+
     gsap.from(".floor-map-header > *", {
       opacity: 0,
       y: 20,
@@ -303,6 +455,8 @@ export default function FloorMap({
     });
   }, { scope: sectionRef });
 
+  if (floors.length === 0) return null;
+
   return (
     <section
       ref={sectionRef}
@@ -311,7 +465,7 @@ export default function FloorMap({
       {/* Header */}
       <div className="floor-map-header mb-16 text-center">
         <h2 className="text-5xl font-black text-white mb-4">{title}</h2>
-        <p className="text-lg text-[#737373]">{subtitle}</p>
+        <p className="text-lg text-text-muted">{subtitle}</p>
       </div>
 
       {/* Floor nodes */}
@@ -322,6 +476,11 @@ export default function FloorMap({
             floor={floor}
             isLast={i === floors.length - 1}
             theme={theme}
+            pathId={pathId}
+            academySlug={academySlug}
+            isExpanded={expandedFloor === floor.number}
+            onToggle={toggleFloor}
+            completedLessonIds={completedLessonIds}
           />
         ))}
       </div>

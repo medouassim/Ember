@@ -136,7 +136,7 @@ export default function PricingPage() {
           <div className="grid md:grid-cols-2 gap-6 items-start">
             {/* Free */}
             <div
-              className="pricing-card rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1"
+              className="pricing-card group rounded-3xl border p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
               style={{
                 borderColor: EMBER_BORDER,
                 background: EMBER_SURFACE_DEEP,
@@ -162,18 +162,18 @@ export default function PricingPage() {
                 ))}
               </ul>
 
-              <a
+              <Link
                 href="/#book"
                 className="block text-center text-sm font-semibold px-6 py-3 rounded-lg border transition-all duration-300 hover:bg-white/5"
                 style={{ borderColor: EMBER_BORDER_STRONG, color: "#C9BDAE" }}
               >
                 Get started
-              </a>
+              </Link>
             </div>
 
             {/* Premium — elevated */}
             <div
-              className="pricing-card relative rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1"
+              className="pricing-card group relative rounded-3xl border p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
               style={{
                 borderColor: EMBER_BORDER_STRONG,
                 background: `linear-gradient(160deg, ${EMBER_SURFACE}, ${EMBER_BG})`,
@@ -229,13 +229,13 @@ export default function PricingPage() {
                   ))}
                 </ul>
 
-                <a
+                <Link
                   href="/#book"
                   className="block text-center text-sm font-bold px-6 py-3 rounded-lg text-black transition-all duration-300 hover:scale-[1.03] shadow-[0_0_20px_2px_rgba(255,94,26,0.3)] hover:shadow-[0_0_40px_8px_rgba(255,94,26,0.5)]"
                   style={{ background: EMBER_GRADIENT }}
                 >
                   Get in touch
-                </a>
+                </Link>
               </div>
             </div>
           </div>

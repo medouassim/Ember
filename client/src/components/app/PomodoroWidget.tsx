@@ -105,8 +105,8 @@ export default function PomodoroWidget() {
         onClick={() => setIsOpen((v) => !v)}
         aria-label={isOpen ? "Close Pomodoro timer" : "Open Pomodoro timer"}
         aria-expanded={isOpen}
-        className="fixed bottom-6 left-28 z-50 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg transition-transform hover:scale-105"
-        style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+        className="fixed bottom-6 left-24 xl:left-72 z-50 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg transition-transform hover:scale-105"
+        style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
       >
         {isOpen ? (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -116,7 +116,7 @@ export default function PomodoroWidget() {
           <>
             <Timer size={22} />
             {!!streak?.pomodoroStreak && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0D0D0D] border border-[#2E2E2E] text-[10px] font-bold text-white flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-background border border-border text-[10px] font-bold text-white flex items-center justify-center">
                 {streak.pomodoroStreak}
               </span>
             )}
@@ -128,7 +128,7 @@ export default function PomodoroWidget() {
         role="dialog"
         aria-label="Pomodoro timer"
         aria-hidden={!isOpen}
-        className={`fixed bottom-24 left-28 z-50 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#2E2E2E] bg-[#1A1A1A] shadow-2xl overflow-hidden transition-all duration-300 origin-bottom-left ${
+        className={`fixed bottom-24 left-24 xl:left-72 z-50 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden transition-all duration-300 origin-bottom-left ${
           isOpen
             ? "opacity-100 translate-y-0 scale-100"
             : "opacity-0 translate-y-4 scale-95 pointer-events-none"
@@ -136,7 +136,7 @@ export default function PomodoroWidget() {
       >
         <div
           className="flex items-center justify-between px-4 py-3"
-          style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+          style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
         >
           <div className="flex items-center gap-2">
             <Timer size={18} className="text-white" />
@@ -157,12 +157,12 @@ export default function PomodoroWidget() {
           <p className="text-4xl font-bold text-white font-mono tracking-wider mb-1">
             {formatTime(secondsLeft)}
           </p>
-          <p className="text-xs text-[#737373] mb-4">
+          <p className="text-xs text-text-muted mb-4">
             {streak?.pomodoroStreak ?? 0} session streak
           </p>
 
           {result && (
-            <p className="text-xs text-[#A78BFA] bg-[#7C3AED]/10 border border-[#7C3AED]/30 rounded-lg px-3 py-2 mb-4 w-full text-center">
+            <p className="text-xs text-[#A78BFA] bg-primary/10 border border-primary/30 rounded-lg px-3 py-2 mb-4 w-full text-center">
               Session complete! +{result.xpAwarded} XP
             </p>
           )}
@@ -178,21 +178,21 @@ export default function PomodoroWidget() {
               <button
                 onClick={handleStart}
                 className="flex-1 py-2 rounded-lg font-semibold text-white text-sm hover:opacity-90 transition-all"
-                style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+                style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
               >
                 {sessionId ? "Resume" : "Start"}
               </button>
             ) : (
               <button
                 onClick={handlePause}
-                className="flex-1 py-2 rounded-lg font-semibold text-white text-sm border border-[#2E2E2E] hover:border-[#7C3AED] transition-colors"
+                className="flex-1 py-2 rounded-lg font-semibold text-white text-sm border border-border hover:border-primary transition-colors"
               >
                 Pause
               </button>
             )}
             <button
               onClick={handleReset}
-              className="flex-1 py-2 rounded-lg font-semibold text-sm text-[#737373] border border-[#2E2E2E] hover:text-white hover:border-[#525252] transition-colors"
+              className="flex-1 py-2 rounded-lg font-semibold text-sm text-text-muted border border-border hover:text-white hover:border-[#525252] transition-colors"
             >
               Reset
             </button>

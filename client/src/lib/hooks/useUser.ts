@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
+import type { StudentProfile } from "@/types/StudentProfile";
 
 export type CurrentUser = {
   _id: string;
@@ -9,10 +10,9 @@ export type CurrentUser = {
   email: string;
   role: "student" | "instructor" | "owner";
   academyId: string;
-  rank: string;
-  xp: number;
-  enrolledPaths: string[];
-  activePathId: string | null;
+  avatarUrl?: string;
+  // Learning state arrives nested from /users/me — null for instructors/owners.
+  studentProfile?: StudentProfile | null;
 };
 
 export function useUser(enabled = true) {

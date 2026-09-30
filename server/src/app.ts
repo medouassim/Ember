@@ -23,7 +23,7 @@ const app = express()
 app.use(
   cors({
     credentials: true,
-    origin: new RegExp(process.env.CORS_ORIGIN || "http://localhost:5173"),
+    origin: new RegExp(process.env.CORS_ORIGIN || "http://localhost:3000"),
   }),
 );
 

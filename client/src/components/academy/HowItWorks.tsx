@@ -66,14 +66,10 @@ function IconTimer() {
   );
 }
 
-// Converts a hex color to an rgba() string for translucent tints/glows.
-function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace("#", "");
-  const bigint = parseInt(clean, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+// Converts a CSS color (hex literal or var(--color-x)) into a translucent
+// color-mix() string for tints/glows.
+function hexToRgba(color: string, alpha: number): string {
+  return `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
 }
 
 type WatermarkPos = "top-right" | "bottom-right" | "bottom-left" | "top-left";
@@ -94,7 +90,7 @@ const FEATURES: Feature[] = [
     description: "Every path is a different anime world with its own floors and vibe — pick the one that feels like you, or run them all. Same destination either way: developer.",
     Icon: IconCompass,
     span: "lg:col-span-3",
-    accent: "#7C3AED",
+    accent: "var(--color-primary)",
     wm: { pos: "bottom-right", rotate: -8, scale: 4.5 },
   },
   {
@@ -136,7 +132,7 @@ const FEATURES: Feature[] = [
     description: "Each path is broken into floors, and each floor into bite-sized lessons you actually finish in one sitting — climb one floor at a time.",
     Icon: IconStairs,
     span: "lg:col-span-3",
-    accent: "#7C3AED",
+    accent: "var(--color-primary)",
     wm: { pos: "bottom-left", rotate: 10, scale: 4 },
   },
   {
@@ -184,7 +180,7 @@ export default function HowItWorks() {
     >
       <div className="how-it-works-header mb-12">
         <h2 className="text-5xl font-black text-white mb-3">This is Cood</h2>
-        <p className="text-lg text-[#737373]">
+        <p className="text-lg text-text-muted">
           Six worlds, real code, an AI tutor, duels, a leaderboard, and a timer to keep you locked in.
         </p>
       </div>
@@ -198,7 +194,7 @@ export default function HowItWorks() {
               className={`feature-card group relative overflow-hidden rounded-xl p-6 cursor-pointer transition-all duration-300 ${feature.span}`}
               style={{
                 background: feature.highlight ? hexToRgba(feature.accent, 0.09) : "#141414",
-                border: `1px solid ${feature.highlight ? hexToRgba(feature.accent, 0.35) : "#2E2E2E"}`,
+                border: `1px solid ${feature.highlight ? hexToRgba(feature.accent, 0.35) : "var(--color-border)"}`,
                 boxShadow: feature.highlight ? `0 12px 40px ${hexToRgba(feature.accent, 0.18)}` : "none",
               }}
               tabIndex={0}

@@ -6,10 +6,10 @@ export interface IUserDocument extends IUser, Document {}
 const UserSchema = new Schema<IUserDocument>(
   {
     // Basic info
+    // Uniqueness is per-academy, not global — see the compound indexes below.
     username: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
       minlength: 3,
       maxlength: 20,
@@ -17,7 +17,6 @@ const UserSchema = new Schema<IUserDocument>(
     email: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
       lowercase: true,
     },
@@ -27,6 +26,22 @@ const UserSchema = new Schema<IUserDocument>(
     },
     avatarUrl: {
       type: String,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+    },
+    interests: {
+      type: [String],
+      default: [],
+    },
+    socialLinks: {
+      instagram: { type: String, trim: true },
+      linkedin: { type: String, trim: true },
+      facebook: { type: String, trim: true },
+      twitter: { type: String, trim: true },
+      website: { type: String, trim: true },
     },
 
     // Role & Academy
@@ -42,72 +57,24 @@ const UserSchema = new Schema<IUserDocument>(
       index: true,
     },
 
-    // Sorting Hat / Learning paths
-    enrolledPaths: {
-      type: [Schema.Types.ObjectId],
-      ref: "Path",
-      default: [],
-    },
-    activePathId: {
-      type: Schema.Types.ObjectId,
-      ref: "Path",
-      default: null,
-    },
-
-    // Rank system
-    rank: {
-      type: String,
-      enum: ["crasher", "glitcher", "debugger", "builder", "architect"],
-      default: "crasher",
-    },
-
-    // XP & Progress
-    xp: {
-      type: Number,
-      default: 0,
-    },
-    currentFloor: {
-      type: Number,
-      default: 0,
-    },
-    completedFloors: {
-      type: [Number],
-      default: [],
-    },
-    completedLessons: {
-      type: [Schema.Types.ObjectId],
-      default: [],
-    },
-
-    // Dueling Club
-    duelRecord: {
-      wins: { type: Number, default: 0 },
-      losses: { type: Number, default: 0 },
-      streak: { type: Number, default: 0 },
-    },
-
-    // Pomodoro
-    pomodoroStreak: {
-      type: Number,
-      default: 0,
-    },
-    totalPomodoroSessions: {
-      type: Number,
-      default: 0,
-    },
-    lastPomodoroDate: {
-      type: Date,
-    },
-
-    // Memory refresher
-    lastReviewDate: {
-      type: Date,
-    },
+    // Student learning state (xp, rank, paths, floors, duels, pomodoro) lives
+    // on StudentProfile, keyed by userId — instructors and owners never had a
+    // use for those fields.
   },
   {
     timestamps: true,
   }
 );
+
+// Users belong to exactly one academy and never cross over, so identity is
+// scoped per-tenant: the same person can hold separate accounts on different
+// academies with the same email/username. Mirrors Lesson's { academyId, mdxSlug }.
+//
+// NOTE: switching to these does NOT remove the old global `email_1` /
+// `username_1` unique indexes from an existing database — Mongoose only adds.
+// Run `npm run migrate:user-indexes` once per environment to drop them.
+UserSchema.index({ academyId: 1, email: 1 }, { unique: true });
+UserSchema.index({ academyId: 1, username: 1 }, { unique: true });
 
 const User = mongoose.model<IUserDocument>("User", UserSchema);
 export default User;

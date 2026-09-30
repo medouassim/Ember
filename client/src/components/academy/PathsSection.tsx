@@ -287,7 +287,8 @@ export default function PathsSection({
   const sectionRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const auth = useAuthOptional();
-  const enrolledPathIds = auth?.user?.enrolledPaths ?? [];
+  // Enrollment lives on the student's nested StudentProfile now.
+  const enrolledPathIds = auth?.user?.studentProfile?.enrolledPaths ?? [];
   const { data: paths, isLoading, error: fetchError } = usePaths();
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -365,13 +366,13 @@ export default function PathsSection({
           Choose your universe
         </h2>
         {!compact && (
-          <p className="text-lg text-[#737373]">
+          <p className="text-lg text-text-muted">
             Each path is a different world. Same destination: developer.
           </p>
         )}
       </div>
 
-      {isLoading && <p className="text-[#737373]">Loading paths...</p>}
+      {isLoading && <p className="text-text-muted">Loading paths...</p>}
 
       {fetchError && (
         <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4">

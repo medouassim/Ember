@@ -55,7 +55,7 @@ export function isInstructor(
   res: Response,
   next: NextFunction,
 ): void {
-  if (req.user?.role === "instructor" || req.user?.role === "owner") {
+  if (req.user?.role === "instructor") {
     next();
   } else {
     errorResponse(

@@ -8,6 +8,7 @@ import { savePlatformAdminToken } from "@/lib/platformAdminAuth";
 import {
   EMBER_BG,
   EMBER_BORDER,
+  EMBER_DEEP,
   EMBER_GRADIENT,
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_FAINT,
@@ -57,30 +58,33 @@ export default function PlatformAdminLoginPage() {
 
   return (
     <main
-      className="min-h-screen flex items-center justify-center px-6"
+      className="relative min-h-screen overflow-hidden flex items-center justify-center px-6 py-10"
       style={{ background: EMBER_BG }}
     >
+      <div className="absolute -top-32 -left-24 h-80 w-80 rounded-full opacity-25 blur-3xl pointer-events-none" style={{ background: `radial-gradient(circle, ${EMBER_DEEP}, transparent 70%)` }} />
+      <div className="absolute -bottom-32 -right-24 h-80 w-80 rounded-full opacity-15 blur-3xl pointer-events-none" style={{ background: `radial-gradient(circle, ${EMBER_DEEP}, transparent 70%)` }} />
       <div
-        className="w-full max-w-sm rounded-2xl border p-8"
-        style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}
+        className="relative w-full max-w-md rounded-3xl border p-6 md:p-8 shadow-2xl backdrop-blur-xl"
+        style={{ borderColor: EMBER_BORDER, background: `${EMBER_SURFACE_DEEP}ed` }}
       >
+        <div className="grid w-11 h-11 place-items-center rounded-2xl text-black font-black mb-6" style={{ background: EMBER_GRADIENT }}>E</div>
         <p
-          className="text-[10px] font-mono tracking-widest uppercase mb-3 text-center"
+          className="text-[10px] font-mono tracking-widest uppercase mb-3"
           style={{ color: EMBER_TEXT_FAINT }}
         >
           Ember Platform
         </p>
-        <h1 className="text-3xl font-bold text-white mb-2 text-center">
+        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">
           Admin login
         </h1>
         <p
-          className="text-center mb-8"
+          className="mb-8"
           style={{ color: EMBER_TEXT_MUTED }}
         >
           Internal access only
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className={LABEL_CLASS}>Email</label>
             <input
@@ -114,7 +118,7 @@ export default function PlatformAdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg font-semibold text-black transition-all hover:opacity-90 disabled:opacity-50"
+            className="w-full py-3 rounded-xl font-semibold text-black transition-all hover:-translate-y-0.5 hover:opacity-90 disabled:opacity-50 disabled:hover:translate-y-0"
             style={{ background: EMBER_GRADIENT }}
           >
             {loading ? "Logging in..." : "Log in"}

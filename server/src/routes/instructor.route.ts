@@ -12,12 +12,15 @@ import { createLessonSchema, updateLessonSchema, createInstructorSchema } from "
 
 const instructorRouter = Router();
 
+// Owner-only — registered ahead of the instructor-only gate below so it
+// isn't also required to pass isInstructor (an owner is never an instructor).
+instructorRouter.post("/create-instructor", CheckAuth, isOwner, validateBodySchema(createInstructorSchema), createInstructor);
+
 instructorRouter.use(CheckAuth, isInstructor);
 
 instructorRouter.get("/lessons", getMyLessons);
 instructorRouter.post("/lessons", validateBodySchema(createLessonSchema), createLesson);
 instructorRouter.put("/lessons/:id", validateBodySchema(updateLessonSchema), updateLesson);
 instructorRouter.delete("/lessons/:id", deleteLesson);
-instructorRouter.post("/create-instructor", isOwner, validateBodySchema(createInstructorSchema), createInstructor);
 
 export default instructorRouter;

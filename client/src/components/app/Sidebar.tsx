@@ -10,15 +10,11 @@ import {
   BookOpen,
   Compass,
   LogOut,
+  UserPlus,
+  ChevronRight,
+  Flame,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth-context";
-
-type User = {
-  username: string;
-  role: "student" | "instructor" | "owner";
-  rank: string;
-  xp: number;
-};
+import { useAuth, type User } from "@/lib/auth-context";
 
 export default function Sidebar({
   user,
@@ -35,35 +31,45 @@ export default function Sidebar({
     { href: `${base}/dashboard`, label: "Dashboard", icon: LayoutDashboard, show: true },
     { href: `${base}/paths`, label: "Paths", icon: Map, show: user.role === "student" },
     { href: `${base}/leaderboard`, label: "Leaderboard", icon: Trophy, show: user.role === "student" },
-    { href: `${base}/instructor/lessons`, label: "My Lessons", icon: BookOpen, show: user.role === "instructor" || user.role === "owner" },
-    { href: `${base}/instructor/paths/new`, label: "Create Path", icon: Compass, show: user.role === "instructor" || user.role === "owner" },
+    { href: `${base}/instructor/lessons`, label: "My Lessons", icon: BookOpen, show: user.role === "instructor" },
+    { href: `${base}/instructor/paths/new`, label: "Create Path", icon: Compass, show: user.role === "instructor" },
+    { href: `${base}/instructor/team/new`, label: "Invite Instructor", icon: UserPlus, show: user.role === "owner" },
     { href: `${base}/profile`, label: "Profile", icon: UserIcon, show: true },
   ];
 
   return (
-    <aside className="w-24 shrink-0 bg-[#1A1A1A] border-r border-[#2E2E2E] flex flex-col items-center py-6">
-      <div
-        className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm mb-6"
-        style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
-      >
-        C
+    <aside className="w-20 xl:w-64 shrink-0 bg-surface/90 backdrop-blur-xl border-r border-border flex flex-col p-3 xl:p-4 transition-[width] duration-300">
+      <div className="flex items-center gap-3 px-1.5 py-2.5 mb-5">
+        <div
+          className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-lg"
+          style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
+        >
+          E
+        </div>
+        <div className="hidden xl:block min-w-0">
+          <p className="font-bold tracking-tight text-white leading-none">Ember</p>
+          <p className="text-[10px] uppercase tracking-[0.16em] text-text-muted mt-1">Learning space</p>
+        </div>
       </div>
 
-      <div className="flex flex-col items-center gap-2 mb-8 px-2 text-center">
-        <div className="w-10 h-10 rounded-full bg-[#2E2E2E] flex items-center justify-center text-[#D4D4D4] font-semibold text-sm uppercase">
+      <div className="flex xl:flex-row flex-col items-center xl:items-start gap-2.5 mb-6 px-1.5 xl:py-3 xl:px-3 rounded-2xl xl:bg-background/45 xl:border xl:border-border">
+        <div className="w-10 h-10 shrink-0 rounded-xl bg-border flex items-center justify-center text-[#D4D4D4] font-semibold text-sm uppercase">
           {user.username.slice(0, 2)}
         </div>
-        <div>
-          <p className="text-white text-xs font-semibold truncate max-w-[80px]" title={user.username}>
+        <div className="hidden xl:block min-w-0">
+          <p className="text-white text-sm font-semibold truncate" title={user.username}>
             {user.username}
           </p>
-          <p className="text-[10px] text-[#737373] capitalize">
-            {user.role === "student" ? user.rank : user.role}
+          <p className="text-xs text-text-muted capitalize flex items-center gap-1 mt-0.5">
+            {user.role === "student" && <Flame size={12} className="text-primary" />}
+            {user.role === "student"
+              ? user.studentProfile?.rank ?? "crasher"
+              : user.role}
           </p>
         </div>
       </div>
 
-      <nav className="flex-1 flex flex-col items-center gap-3">
+      <nav className="flex-1 flex flex-col gap-1.5">
         {navItems
           .filter((item) => item.show)
           .map((item) => {
@@ -73,14 +79,15 @@ export default function Sidebar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center gap-1 w-[76px] py-2.5 rounded-xl text-[11px] font-medium transition-colors ${
+                className={`group flex items-center justify-center xl:justify-start gap-3 w-full px-2.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? "bg-[#7C3AED]/15 text-[#A78BFA]"
-                    : "text-[#737373] hover:bg-[#242424] hover:text-[#D4D4D4]"
+                    ? "bg-primary/15 text-primary ring-1 ring-primary/25"
+                    : "text-text-muted hover:bg-background hover:text-[#D4D4D4]"
                 }`}
               >
-                <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
-                <span>{item.label}</span>
+                <Icon className="shrink-0" size={19} strokeWidth={isActive ? 2.5 : 2} />
+                <span className="hidden xl:inline flex-1">{item.label}</span>
+                <ChevronRight className={`hidden xl:block shrink-0 transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-60"}`} size={15} />
               </Link>
             );
           })}
@@ -88,10 +95,10 @@ export default function Sidebar({
 
       <button
         onClick={logout}
-        className="flex flex-col items-center gap-1 w-[76px] py-2.5 mt-4 rounded-xl text-[11px] text-[#737373] hover:text-white hover:bg-[#242424] transition-colors"
+        className="flex items-center justify-center xl:justify-start gap-3 w-full px-2.5 py-2.5 mt-4 rounded-xl text-sm text-text-muted hover:text-white hover:bg-background transition-colors"
       >
-        <LogOut size={18} />
-        <span>Log out</span>
+        <LogOut className="shrink-0" size={18} />
+        <span className="hidden xl:inline">Log out</span>
       </button>
     </aside>
   );

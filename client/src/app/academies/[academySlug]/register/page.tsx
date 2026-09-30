@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
 import api from "@/lib/api";
 import { saveToken } from "@/lib/auth";
 
@@ -13,7 +14,6 @@ export default function RegisterPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"student" | "instructor">("student");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -28,7 +28,6 @@ export default function RegisterPage() {
         email,
         password,
         academySlug,
-        role,
       });
 
       const { token } = res.data;
@@ -50,18 +49,20 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0D0D0D] flex items-center justify-center px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-bold text-white mb-2 text-center">
-          Join the journey
-        </h1>
-        <p className="text-[#737373] text-center mb-8">
+    <main className="relative min-h-screen overflow-hidden bg-background flex items-center justify-center px-6 py-10">
+      <div className="absolute -top-32 -right-24 h-80 w-80 rounded-full bg-primary/15 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+      <div className="relative w-full max-w-md rounded-3xl border border-border bg-surface/85 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
+        <div className="grid h-11 w-11 place-items-center rounded-2xl text-white font-bold mb-6" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>E</div>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary mb-3">Start your journey</p>
+        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Join the academy.</h1>
+        <p className="text-text-muted mb-8">
           Create your account to get started
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="text-sm text-[#737373] block mb-1.5">
+            <label className="text-sm font-medium text-text-muted block mb-2">
               Username
             </label>
             <input
@@ -70,13 +71,13 @@ export default function RegisterPage() {
               onChange={(e) => setUsername(e.target.value)}
               required
               minLength={3}
-              className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] transition-colors"
+              className="w-full px-4 py-3 rounded-xl bg-background border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow"
               placeholder="wassim"
             />
           </div>
 
           <div>
-            <label className="text-sm text-[#737373] block mb-1.5">
+            <label className="text-sm font-medium text-text-muted block mb-2">
               Email
             </label>
             <input
@@ -84,13 +85,13 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] transition-colors"
+              className="w-full px-4 py-3 rounded-xl bg-background border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow"
               placeholder="you@example.com"
             />
           </div>
 
           <div>
-            <label className="text-sm text-[#737373] block mb-1.5">
+            <label className="text-sm font-medium text-text-muted block mb-2">
               Password
             </label>
             <input
@@ -99,42 +100,12 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={8}
-              className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-white focus:outline-none focus:border-[#7C3AED] transition-colors"
+              className="w-full px-4 py-3 rounded-xl bg-background border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow"
               placeholder="••••••••"
             />
-            <p className="text-xs text-[#525252] mt-1">
+            <p className="text-xs text-text-muted mt-2">
               Min 8 characters, with uppercase, lowercase, number & symbol
             </p>
-          </div>
-
-          <div>
-            <label className="text-sm text-[#737373] block mb-2">
-              I am a...
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setRole("student")}
-                className={`py-2.5 rounded-lg text-sm font-medium border transition-colors ${
-                  role === "student"
-                    ? "bg-[#7C3AED]/20 border-[#7C3AED] text-white"
-                    : "bg-[#1A1A1A] border-[#2E2E2E] text-[#737373]"
-                }`}
-              >
-                Student
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole("instructor")}
-                className={`py-2.5 rounded-lg text-sm font-medium border transition-colors ${
-                  role === "instructor"
-                    ? "bg-[#7C3AED]/20 border-[#7C3AED] text-white"
-                    : "bg-[#1A1A1A] border-[#2E2E2E] text-[#737373]"
-                }`}
-              >
-                Instructor
-              </button>
-            </div>
           </div>
 
           {error && (
@@ -146,21 +117,16 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg font-semibold text-white transition-all hover:opacity-90 disabled:opacity-50"
-            style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+            className="w-full py-3 rounded-xl font-semibold text-white transition-all hover:-translate-y-0.5 hover:opacity-90 disabled:opacity-50 disabled:hover:translate-y-0"
+            style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
           >
             {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
-        <p className="text-center text-sm text-[#737373] mt-6">
+        <p className="text-center text-sm text-text-muted mt-7">
           Already have an account?{" "}
-          
-           <a href={`/academies/${academySlug}/login`}
-            className="text-[#A78BFA] hover:underline"
-          >
-            Log in
-          </a>
+          <Link href={`/academies/${academySlug}/login`} className="font-semibold text-primary hover:text-white transition-colors">Log in</Link>
         </p>
       </div>
     </main>

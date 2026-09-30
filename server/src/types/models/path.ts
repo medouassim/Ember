@@ -9,6 +9,8 @@ export interface IPath {
   accentColor: string;
   goldColor: string;
   lightColor: string;
+  // Topic tags shown on the path card, e.g. ["HTML", "CSS", "JavaScript"].
+  tags: string[];
   createdBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;

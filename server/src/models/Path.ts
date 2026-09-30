@@ -39,6 +39,12 @@ const PathSchema = new Schema<IPathDocument>(
       type: String,
       required: true,
     },
+    // Topic tags rendered on the path card. Replaces the old hardcoded
+    // per-slug flavor map, so every academy's paths carry their own.
+    tags: {
+      type: [String],
+      default: [],
+    },
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

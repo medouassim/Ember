@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Bot, Send, Sparkles, X } from "lucide-react";
 import axios from "axios";
 import api from "@/lib/api";
 import { useJimmyContext } from "@/lib/jimmy-context";
@@ -72,7 +73,7 @@ export default function JimmyPanel({
       role="dialog"
       aria-label="Jimmy AI tutor chat"
       aria-hidden={!isOpen}
-      className={`fixed bottom-24 right-6 z-50 w-[380px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-8rem)] rounded-2xl border border-[#2E2E2E] bg-[#1A1A1A] shadow-2xl flex flex-col overflow-hidden transition-all duration-300 origin-bottom-right ${
+      className={`fixed bottom-24 right-6 z-50 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-8rem)] rounded-3xl border border-border bg-surface shadow-2xl flex flex-col overflow-hidden transition-all duration-300 origin-bottom-right ${
         isOpen
           ? "opacity-100 translate-y-0 scale-100"
           : "opacity-0 translate-y-4 scale-95 pointer-events-none"
@@ -80,30 +81,33 @@ export default function JimmyPanel({
     >
       {/* Header */}
       <div
-        className="flex items-center justify-between px-4 py-3 shrink-0"
-        style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+        className="relative flex items-center justify-between px-5 py-4 shrink-0 overflow-hidden"
+        style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
       >
-        <div className="flex items-center gap-2">
-          <span className="text-lg leading-none">🔥</span>
-          <span className="font-semibold text-white">Jimmy</span>
+        <div className="relative flex items-center gap-3">
+          <div className="grid w-9 h-9 place-items-center rounded-xl bg-white/15 border border-white/20"><Bot size={19} className="text-white" /></div>
+          <div>
+            <span className="font-bold text-white block leading-none">Jimmy</span>
+            <span className="text-[11px] text-white/75">Your learning companion</span>
+          </div>
         </div>
         <button
           onClick={onClose}
           aria-label="Close Jimmy"
-          className="text-white/80 hover:text-white transition-colors"
+          className="relative grid w-8 h-8 place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 6L6 18M6 6l12 12" />
-          </svg>
+          <X size={18} />
         </button>
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 space-y-4 bg-background/35">
         {messages.length === 0 && !loading && (
-          <p className="text-sm text-[#737373] text-center mt-8">
-            Ask Jimmy anything.
-          </p>
+          <div className="mt-8 mx-auto max-w-[260px] text-center">
+            <div className="mx-auto mb-4 grid w-12 h-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Sparkles size={21} /></div>
+            <p className="font-semibold text-white">What are you working on?</p>
+            <p className="mt-2 text-sm leading-relaxed text-text-muted">Ask about this lesson, unpack a tricky concept, or plan your next step.</p>
+          </div>
         )}
 
         {messages.map((m, i) => (
@@ -112,14 +116,14 @@ export default function JimmyPanel({
             className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[80%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
+              className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap shadow-sm ${
                 m.role === "user"
                   ? "text-white"
-                  : "bg-[#0D0D0D] border border-[#2E2E2E] text-[#F5F5F5]"
+                  : "bg-surface border border-border text-text rounded-tl-md"
               }`}
               style={
                 m.role === "user"
-                  ? { background: "linear-gradient(135deg, #7C3AED, #E14011)" }
+                  ? { background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }
                   : undefined
               }
             >
@@ -130,10 +134,13 @@ export default function JimmyPanel({
 
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-[#0D0D0D] border border-[#2E2E2E] rounded-lg px-3 py-2.5 flex gap-1 items-center">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.3s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.15s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce" />
+            <div className="bg-surface border border-border rounded-2xl rounded-tl-md px-4 py-3 flex items-center gap-2">
+              <Bot size={15} className="text-primary" />
+              <span className="flex gap-1 items-center">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" />
+              </span>
             </div>
           </div>
         )}
@@ -146,25 +153,23 @@ export default function JimmyPanel({
       )}
 
       {/* Input */}
-      <form onSubmit={handleSend} className="flex items-center gap-2 p-3 border-t border-[#2E2E2E] shrink-0">
+      <form onSubmit={handleSend} className="flex items-center gap-2 p-3 border-t border-border shrink-0 bg-surface">
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Jimmy..."
           disabled={loading}
-          className="flex-1 px-3 py-2 rounded-lg bg-[#0D0D0D] border border-[#2E2E2E] text-white text-sm focus:outline-none focus:border-[#7C3AED] disabled:opacity-50"
+          className="flex-1 px-4 py-2.5 rounded-xl bg-background border border-border text-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50 transition-shadow"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
           aria-label="Send message"
-          className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-white disabled:opacity-40 transition-opacity"
-          style={{ background: "linear-gradient(135deg, #7C3AED, #E14011)" }}
+          className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-white disabled:opacity-40 transition-all hover:scale-105"
+          style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
-          </svg>
+          <Send size={17} />
         </button>
       </form>
     </div>

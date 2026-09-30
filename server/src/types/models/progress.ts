@@ -7,7 +7,6 @@ export interface IProgress {
   hintsUsed: number;
   attempts: number;
   score: number;
-  lastReviewed?: Date;
   completedAt?: Date;
   needsReview?: boolean;
   reviewAt?: Date;

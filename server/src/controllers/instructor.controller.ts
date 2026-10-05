@@ -6,6 +6,18 @@ import Path from "../models/Path.js";
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import { sendEmail } from "../config/resend.js";
+import { buildLessonSlug } from "../lib/lessonSlug.js";
+import type { ILessonDocument } from "../models/Lesson.js";
+
+const MAX_SLUG_ATTEMPTS = 10;
+
+// Mongo duplicate-key error (E11000), optionally narrowed to one indexed field.
+function isDuplicateKeyError(err: unknown, field?: string): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const { code, keyPattern } = err as { code?: unknown; keyPattern?: Record<string, unknown> };
+  if (code !== 11000) return false;
+  return field === undefined || keyPattern?.[field] !== undefined;
+}
 
 // ── Lesson Management ─────────────────────────────────────────────
 
@@ -36,11 +48,43 @@ export async function createLesson(
       return;
     }
 
-    const lesson = await Lesson.create({
-      ...req.body,
-      academyId: req.user?.academyId,
-      createdBy: req.user?._id,
+    // No pre-check-then-insert (racy): try the slug and let the
+    // { academyId, mdxSlug } unique index decide, suffixing -2, -3, ... on
+    // collision.
+    const baseSlug = buildLessonSlug({
+      pathSlug: path.slug,
+      floor: req.body.floor,
+      order: req.body.order,
+      title: req.body.title,
     });
+
+    let lesson: ILessonDocument | null = null;
+    for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS && !lesson; attempt++) {
+      try {
+        lesson = await Lesson.create({
+          ...req.body,
+          mdxSlug: attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`,
+          academyId: req.user?.academyId,
+          createdBy: req.user?._id,
+        });
+      } catch (err) {
+        if (isDuplicateKeyError(err, "mdxSlug")) continue;
+        if (isDuplicateKeyError(err)) {
+          errorResponse(res, "A lesson like this already exists", StatusCodes.CONFLICT);
+          return;
+        }
+        throw err;
+      }
+    }
+
+    if (!lesson) {
+      errorResponse(
+        res,
+        "Too many similar lessons on this floor — try a different title or order",
+        StatusCodes.CONFLICT
+      );
+      return;
+    }
 
     successResponse(res, lesson, "Lesson created", StatusCodes.CREATED);
   } catch (error) {

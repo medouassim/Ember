@@ -85,6 +85,9 @@ const LessonSchema = new Schema<ILessonDocument>({
   quiz: {
     type: QuizSchema,
   },
+  // Internal unique key, not MDX-related despite the name. Generated
+  // server-side in createLesson from path slug + floor + order + title and
+  // never changed afterwards.
   mdxSlug: {
     type: String,
     required: true,

@@ -35,7 +35,8 @@ const lessonBaseSchema = z.object({
   order: z.number().min(1),
   type: z.enum(["theory", "quiz"]),
   pathId: objectIdSchema,
-  mdxSlug: z.string().min(3),
+  // No mdxSlug: it's generated server-side, and since Zod strips unknown keys
+  // a client-supplied value never reaches create or update.
   xpReward: z.number().min(1).optional(),
   content: z.string().optional(),
   quiz: quizSchema.optional(),

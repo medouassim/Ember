@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 // Global limiter — all routes
 export const globalLimiter = rateLimit({
@@ -43,6 +43,20 @@ export const authLimiter = rateLimit({
   message: {
     success: false,
     message: "Too many attempts. Please wait 15 minutes.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Written-lesson submit — each request can fan out into many model calls.
+// Keyed per user (mount after CheckAuth); falls back to IP just in case.
+export const writtenSubmitLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 5, // 5 submissions per minute per user
+  keyGenerator: (req) => req.user?._id.toString() ?? ipKeyGenerator(req.ip ?? ""),
+  message: {
+    success: false,
+    message: "Too many submissions. Please wait a minute and try again.",
   },
   standardHeaders: true,
   legacyHeaders: false,

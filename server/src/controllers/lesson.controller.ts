@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { StatusCodes } from "http-status-codes";
 import Lesson from "../models/Lesson.js";
-import { lessonForViewer } from "../lib/sanitizeLesson.js";
+import { ANSWER_KEY_FIELDS, lessonForViewer } from "../lib/sanitizeLesson.js";
 import { gradeQuiz } from "../lib/gradeQuiz.js";
 import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonCompletion.js";
 import type { SubmitQuizInput } from "../validation/lesson.js";
@@ -26,8 +26,8 @@ export async function getLessonsByfloor(
       pathId,
       floor: floorNum,
     })
-      // The list only needs metadata — never send quizzes from here.
-      .select("-quiz")
+      // The list only needs metadata — never send answer keys or rubrics.
+      .select(ANSWER_KEY_FIELDS)
       .sort({ order: 1 });
 
     successResponse(res, lessons, "Lessons retrieved successfully", StatusCodes.OK);

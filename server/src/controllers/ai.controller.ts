@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
-import groq from "../config/groq.js";
+import groq, { TUTOR_MODEL } from "../config/groq.js";
 import Academy from "../models/Academy.js";
 import { buildTutorPrompt } from "../lib/buildTutorPrompt.js";
 
@@ -46,7 +46,7 @@ CURRENT LESSON CONTEXT:
 `;
 
     const response = await groq.chat.completions.create({
-      model: "openai/gpt-oss-120b",
+      model: TUTOR_MODEL,
       messages: [
         { role: "system", content: systemPrompt },
         ...(history || []),

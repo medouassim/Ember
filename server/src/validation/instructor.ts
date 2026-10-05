@@ -28,24 +28,50 @@ export const quizSchema = z.object({
     .max(MAX_QUIZ_QUESTIONS, `A checkpoint can have at most ${MAX_QUIZ_QUESTIONS} questions`),
 });
 
+export const MAX_WRITTEN_QUESTIONS = 15;
+
+// keyPoints are the rubric the AI evaluator grades against; referenceAnswer
+// is shown to the student only after their scored attempt.
+const writtenQuestionSchema = z.object({
+  prompt: z.string().trim().min(1).max(500),
+  keyPoints: z
+    .array(z.string().trim().min(1).max(200))
+    .min(1, "Each written question needs at least 1 key point")
+    .max(8, "Each written question can have at most 8 key points"),
+  referenceAnswer: z.string().trim().max(1500).optional(),
+});
+
+export const writtenSchema = z.object({
+  questions: z
+    .array(writtenQuestionSchema)
+    .min(1, "A written lesson needs at least 1 question")
+    .max(MAX_WRITTEN_QUESTIONS, `A written lesson can have at most ${MAX_WRITTEN_QUESTIONS} questions`),
+});
+
 // Kept unrefined so updateLessonSchema can derive from it with .partial().
 const lessonBaseSchema = z.object({
   title: z.string().min(3).max(100),
   floor: z.number().min(0).max(20),
   order: z.number().min(1),
-  type: z.enum(["theory", "quiz"]),
+  type: z.enum(["theory", "quiz", "written"]),
   pathId: objectIdSchema,
   // No mdxSlug: it's generated server-side, and since Zod strips unknown keys
   // a client-supplied value never reaches create or update.
   xpReward: z.number().min(1).optional(),
   content: z.string().optional(),
   quiz: quizSchema.optional(),
+  written: writtenSchema.optional(),
 });
 
-export const createLessonSchema = lessonBaseSchema.refine(
-  (lesson) => lesson.type !== "quiz" || lesson.quiz !== undefined,
-  { message: "A checkpoint lesson requires questions", path: ["quiz"] }
-);
+export const createLessonSchema = lessonBaseSchema
+  .refine(
+    (lesson) => lesson.type !== "quiz" || lesson.quiz !== undefined,
+    { message: "A checkpoint lesson requires questions", path: ["quiz"] }
+  )
+  .refine(
+    (lesson) => lesson.type !== "written" || lesson.written !== undefined,
+    { message: "A written lesson requires questions", path: ["written"] }
+  );
 
 export const createInstructorSchema = z.object({
   username: z

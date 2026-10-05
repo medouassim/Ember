@@ -16,36 +16,64 @@ export interface IStudentQuizQuestion {
   choices: IStudentQuizChoice[];
 }
 
-export type StudentLesson = Omit<ILesson, "quiz"> & {
+// Students see only the prompt — keyPoints and referenceAnswer are the rubric.
+export interface IStudentWrittenQuestion {
+  _id: Types.ObjectId;
+  prompt: string;
+}
+
+export type StudentLesson = Omit<ILesson, "quiz" | "written"> & {
   _id: Types.ObjectId;
   quiz?: { questions: IStudentQuizQuestion[] };
+  written?: { questions: IStudentWrittenQuestion[] };
 };
 
 /**
- * Strips the answer key (isCorrect, explanation) from a lesson's quiz.
+ * Mongoose projection that drops every answer-key-bearing sub-document.
+ * Use it on any query whose lessons can reach a non-instructor and only need
+ * metadata (lists, progress, refreshers).
+ */
+export const ANSWER_KEY_FIELDS = "-quiz -written";
+
+/**
+ * Strips the answer key (isCorrect, explanation) from a lesson's quiz, and
+ * the rubric (keyPoints, referenceAnswer) from its written questions.
  *
  * Questions and choices are rebuilt from an allow-list rather than having
- * fields deleted, so anything added to the quiz schema later stays hidden
+ * fields deleted, so anything added to these schemas later stays hidden
  * from students until it's deliberately exposed here.
  */
 export function sanitizeLessonForStudent(lesson: ILessonDocument): StudentLesson {
   const obj = lesson.toObject() as ILesson & { _id: Types.ObjectId };
-  const { quiz, ...rest } = obj;
-  if (!quiz) return rest;
+  const { quiz, written, ...rest } = obj;
 
   return {
     ...rest,
-    quiz: {
-      questions: quiz.questions.map((question) => ({
-        _id: question._id,
-        prompt: question.prompt,
-        multiple: question.choices.filter((choice) => choice.isCorrect).length > 1,
-        choices: question.choices.map((choice) => ({
-          _id: choice._id,
-          text: choice.text,
-        })),
+    ...(written
+      ? {
+          written: {
+            questions: written.questions.map((question) => ({
+              _id: question._id,
+              prompt: question.prompt,
+            })),
+          },
+        }
+      : {}),
+    ...(quiz ? { quiz: sanitizeQuiz(quiz) } : {}),
+  };
+}
+
+function sanitizeQuiz(quiz: NonNullable<ILesson["quiz"]>): { questions: IStudentQuizQuestion[] } {
+  return {
+    questions: quiz.questions.map((question) => ({
+      _id: question._id,
+      prompt: question.prompt,
+      multiple: question.choices.filter((choice) => choice.isCorrect).length > 1,
+      choices: question.choices.map((choice) => ({
+        _id: choice._id,
+        text: choice.text,
       })),
-    },
+    })),
   };
 }
 

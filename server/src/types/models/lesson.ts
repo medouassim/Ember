@@ -19,11 +19,25 @@ export interface IQuiz {
   questions: IQuizQuestion[];
 }
 
+// Written questions are graded by an AI evaluator against keyPoints only.
+// keyPoints and referenceAnswer are the rubric — never sent to students
+// before their (single) scored attempt.
+export interface IWrittenQuestion {
+  _id: Types.ObjectId;
+  prompt: string;
+  keyPoints: string[];
+  referenceAnswer?: string;
+}
+
+export interface IWritten {
+  questions: IWrittenQuestion[];
+}
+
 export interface ILesson {
   floor: number;
   order: number;
   title: string;
-  type: "theory" | "challenge" | "quiz";
+  type: "theory" | "challenge" | "quiz" | "written";
   xpReward: number;
   academyId: Types.ObjectId;
   createdBy: Types.ObjectId;
@@ -37,6 +51,7 @@ export interface ILesson {
     }[];
   };
   quiz?: IQuiz;
+  written?: IWritten;
   mdxSlug: string;
   createdAt: Date;
   updatedAt: Date;

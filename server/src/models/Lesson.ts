@@ -23,6 +23,21 @@ const QuizSchema = new Schema(
   { _id: false }
 );
 
+// Question _ids are what students answer with on
+// POST /lessons/:id/written/submit.
+const WrittenQuestionSchema = new Schema({
+  prompt: { type: String, required: true },
+  keyPoints: { type: [String], required: true },
+  referenceAnswer: { type: String },
+});
+
+const WrittenSchema = new Schema(
+  {
+    questions: { type: [WrittenQuestionSchema], required: true },
+  },
+  { _id: false }
+);
+
 const LessonSchema = new Schema<ILessonDocument>({
   title: {
     type: String,
@@ -30,7 +45,7 @@ const LessonSchema = new Schema<ILessonDocument>({
   },
   type: {
     type: String,
-    enum: ["theory", "challenge", "quiz"],
+    enum: ["theory", "challenge", "quiz", "written"],
     required: true,
     default: "theory",
   },
@@ -47,6 +62,7 @@ const LessonSchema = new Schema<ILessonDocument>({
     required: true,
     default: function () {
       if (this.type === "challenge") return 25;
+      if (this.type === "written") return 25;
       if (this.type === "quiz") return 15;
       return 10;
     },
@@ -84,6 +100,9 @@ const LessonSchema = new Schema<ILessonDocument>({
   // Single-nested, so lessons without a quiz simply have no `quiz` key.
   quiz: {
     type: QuizSchema,
+  },
+  written: {
+    type: WrittenSchema,
   },
   // Internal unique key, not MDX-related despite the name. Generated
   // server-side in createLesson from path slug + floor + order + title and

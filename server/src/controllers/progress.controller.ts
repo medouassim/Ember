@@ -4,6 +4,7 @@ import Lesson from "../models/Lesson.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Progress from "../models/Progress.js";
 import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonCompletion.js";
+import { ANSWER_KEY_FIELDS } from "../lib/sanitizeLesson.js";
 
 export async function completeLesson(
     req: Request,
@@ -12,7 +13,7 @@ export async function completeLesson(
 ) {
     try {
         const userId = req.user!._id
-        const { lessonId, score, hintsUsed } = req.body
+        const { lessonId, hintsUsed } = req.body
 
         // find the lesson
         const lesson = await Lesson.findById(lessonId)
@@ -33,10 +34,17 @@ export async function completeLesson(
             return
         }
 
-        // Theory and legacy question-less quizzes have nothing to grade, so the
-        // score is fixed server-side. KNOWN GAP: challenge `score` is still
-        // whatever the client sends — test cases are never executed yet.
-        const finalScore = lesson.type === "challenge" ? (score ?? 0) : 100
+        // Written lessons are only ever completed by an AI-evaluated
+        // submission via POST /lessons/:id/written/submit.
+        if (lesson.type === "written") {
+            errorResponse(res, "Submit your written answers instead", StatusCodes.BAD_REQUEST)
+            return
+        }
+
+        // Theory, legacy question-less quizzes and legacy challenges have
+        // nothing to grade (challenge test cases are never executed), so the
+        // score is fixed server-side. A client-sent `score` is never read.
+        const finalScore = 100
 
         const result = await recordLessonCompletion({
             userId,
@@ -78,8 +86,8 @@ export async function getRefreshers(
       needsReview: true,
       reviewAt: { $lte: new Date() },
     })
-      // Metadata only — the quiz (with its answer key) never leaves here.
-      .populate("lessonId", "-quiz")
+      // Metadata only — no answer keys or rubrics leave here.
+      .populate("lessonId", ANSWER_KEY_FIELDS)
       .limit(10)
       .sort({ reviewAt: 1 });
 
@@ -97,9 +105,9 @@ export async function getPathProgress(
   try {
     const userId = req.user?._id;
     const { pathId } = req.params as { pathId: string };
-    // Metadata only — the quiz (with its answer key) never leaves here.
+    // Metadata only — no answer keys or rubrics leave here.
     const lessons = await Lesson.find({ pathId, academyId: req.user?.academyId })
-      .select("-quiz")
+      .select(ANSWER_KEY_FIELDS)
       .sort({floor: 1, order: 1})
     const lessonIds = lessons.map(lesson => lesson._id)
     const progressRecords = await Progress.find({ userId, lessonId: { $in: lessonIds } });

@@ -107,12 +107,20 @@ export async function updateLesson(
       createdBy: req.user?._id,
     };
 
-    // Turning a lesson into a quiz needs a quiz to go with it. Lessons that
-    // are already quizzes (incl. legacy ones without questions) stay editable.
-    if (req.body.type === "quiz" && req.body.quiz === undefined) {
+    // Turning a lesson into a quiz or written lesson needs its questions to
+    // go with it. Lessons already of that type (incl. legacy question-less
+    // quizzes) stay editable without resending them.
+    const switchRules = [
+      { type: "quiz", field: "quiz", message: "A checkpoint lesson requires questions" },
+      { type: "written", field: "written", message: "A written lesson requires questions" },
+    ] as const;
+    const rule = switchRules.find(
+      (r) => req.body.type === r.type && req.body[r.field] === undefined
+    );
+    if (rule) {
       const existing = await Lesson.findOne(scope).select("type");
-      if (existing && existing.type !== "quiz") {
-        errorResponse(res, "A checkpoint lesson requires questions", StatusCodes.BAD_REQUEST);
+      if (existing && existing.type !== rule.type) {
+        errorResponse(res, rule.message, StatusCodes.BAD_REQUEST);
         return;
       }
     }

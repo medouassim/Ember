@@ -148,7 +148,7 @@ export async function recordLessonCompletion(params: {
       $inc: { xp: xpAwarded },
       $addToSet: { completedLessons: lessonId },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updatedProfile) return null;
 

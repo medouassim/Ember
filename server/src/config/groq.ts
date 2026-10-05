@@ -7,3 +7,7 @@ const groq = new Groq({
 });
 
 export default groq;
+
+// Model used by the AI tutor; also the fallback for the written-answer
+// evaluator when EVAL_MODEL isn't set.
+export const TUTOR_MODEL = "openai/gpt-oss-120b";

@@ -7,12 +7,12 @@ import { useParams } from "next/navigation";
 import axios from "axios";
 import api from "@/lib/api";
 import { usePaths } from "@/lib/hooks/usePaths";
-import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
+import { LESSON_TYPE_LABELS, type LessonType } from "@/lib/lessonTypes";
 
 type Lesson = {
   _id: string;
   title: string;
-  type: "theory" | "quiz" | "challenge";
+  type: LessonType;
   pathId: string;
   floor: number;
   order: number;
@@ -61,6 +61,7 @@ export default function MyLessonsPage() {
     theory: "#3B82F6",
     quiz: "#F59E0B",
     challenge: "#E14011",
+    written: "#10B981",
   };
 
   return (

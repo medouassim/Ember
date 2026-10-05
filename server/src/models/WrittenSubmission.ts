@@ -20,6 +20,8 @@ const WrittenSubmissionSchema = new Schema<IWrittenSubmissionDocument>(
       {
         _id: false,
         questionId: { type: Schema.Types.ObjectId, required: true },
+        prompt: { type: String, required: true },
+        referenceAnswer: { type: String },
         score: { type: Number, required: true, min: 0, max: 1 },
         keyPoints: [
           {

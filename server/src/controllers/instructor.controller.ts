@@ -7,6 +7,7 @@ import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import { sendEmail } from "../config/resend.js";
 import { buildLessonSlug } from "../lib/lessonSlug.js";
+import { reconcileQuizIds, reconcileWrittenIds } from "../lib/subdocIds.js";
 import type { ILessonDocument } from "../models/Lesson.js";
 
 const MAX_SLUG_ATTEMPTS = 10;
@@ -51,6 +52,13 @@ export async function createLesson(
     // No pre-check-then-insert (racy): try the slug and let the
     // { academyId, mdxSlug } unique index decide, suffixing -2, -3, ... on
     // collision.
+    // New lesson: no existing items, so any client-sent _ids are replaced.
+    const body = {
+      ...req.body,
+      ...(req.body.quiz ? { quiz: reconcileQuizIds(req.body.quiz) } : {}),
+      ...(req.body.written ? { written: reconcileWrittenIds(req.body.written) } : {}),
+    };
+
     const baseSlug = buildLessonSlug({
       pathSlug: path.slug,
       floor: req.body.floor,
@@ -62,7 +70,7 @@ export async function createLesson(
     for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS && !lesson; attempt++) {
       try {
         lesson = await Lesson.create({
-          ...req.body,
+          ...body,
           mdxSlug: attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`,
           academyId: req.user?.academyId,
           createdBy: req.user?._id,
@@ -117,18 +125,32 @@ export async function updateLesson(
     const rule = switchRules.find(
       (r) => req.body.type === r.type && req.body[r.field] === undefined
     );
-    if (rule) {
-      const existing = await Lesson.findOne(scope).select("type");
-      if (existing && existing.type !== rule.type) {
-        errorResponse(res, rule.message, StatusCodes.BAD_REQUEST);
-        return;
-      }
+
+    // The stored lesson is needed for the type-switch rule and to keep
+    // question/choice IDs stable across edits.
+    const needsExisting = rule || req.body.quiz !== undefined || req.body.written !== undefined;
+    const existing = needsExisting
+      ? await Lesson.findOne(scope).select("type quiz written")
+      : null;
+    if (needsExisting && !existing) {
+      errorResponse(res, "Lesson not found", StatusCodes.NOT_FOUND);
+      return;
     }
+    if (rule && existing?.type !== rule.type) {
+      errorResponse(res, rule.message, StatusCodes.BAD_REQUEST);
+      return;
+    }
+
+    const update = {
+      ...req.body,
+      ...(req.body.quiz ? { quiz: reconcileQuizIds(req.body.quiz, existing?.quiz) } : {}),
+      ...(req.body.written ? { written: reconcileWrittenIds(req.body.written, existing?.written) } : {}),
+    };
 
     const lesson = await Lesson.findOneAndUpdate(
       scope,
-      { $set: req.body },
-      { new: true }
+      { $set: update },
+      { returnDocument: "after" }
     );
 
     if (!lesson) {

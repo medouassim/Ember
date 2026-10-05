@@ -1,0 +1,56 @@
+{
+  "id": "ar-http-https",
+  "language": "ar",
+  "reviewed": false,
+  "question": "ما الفرق بين HTTP و HTTPS؟",
+  "keyPoints": [
+    "HTTPS هو HTTP مع تشفير الاتصال باستخدام TLS/SSL",
+    "التشفير يحمي البيانات المرسلة من التنصت أو التعديل",
+    "HTTPS يتحقق من هوية الموقع باستخدام شهادة رقمية"
+  ],
+  "referenceAnswer": "HTTPS هو بروتوكول HTTP نفسه لكن الاتصال يكون مشفّراً باستخدام TLS. هذا التشفير يحمي البيانات من التنصت والتعديل أثناء نقلها، كما يقدّم الموقع شهادة رقمية تُثبت هويته للمتصفح.",
+  "answers": [
+    {
+      "label": "good",
+      "language": "ar",
+      "reviewed": false,
+      "text": "HTTPS هو نفس بروتوكول HTTP لكن مع تشفير الاتصال عبر TLS. هذا التشفير يمنع أي شخص من التنصت على البيانات أو تعديلها أثناء الإرسال، كما أن الموقع يقدّم شهادة رقمية تثبت هويته للمتصفح.",
+      "expected": { "min": 83, "max": 100 }
+    },
+    {
+      "label": "partial",
+      "language": "ar",
+      "reviewed": false,
+      "text": "HTTPS يستخدم التشفير فيكون أكثر أماناً من HTTP.",
+      "expected": { "min": 17, "max": 50 }
+    },
+    {
+      "label": "off-topic",
+      "language": "ar",
+      "reviewed": false,
+      "text": "أفضل وجبة عندي هي الكبسة مع الدجاج، وأطبخها كل يوم جمعة.",
+      "expected": { "min": 0, "max": 0 }
+    },
+    {
+      "label": "right idea, wrong wording",
+      "language": "ar",
+      "reviewed": false,
+      "text": "حرف S يعني أن الكلام بين جهازك والموقع يكون مقفولاً بقفل سري عن طريق TLS، فلا يستطيع أحد في الطريق أن يقرأه أو يغيّره، والموقع يُظهر ما يشبه بطاقة هوية موقّعة تثبت أنه هو فعلاً.",
+      "expected": { "min": 67, "max": 100 }
+    },
+    {
+      "label": "right words, wrong idea",
+      "language": "ar",
+      "reviewed": false,
+      "text": "HTTPS لا يستخدم التشفير، و TLS مجرد إضافة تجعل الموقع أسرع. البيانات المرسلة يمكن لأي أحد قراءتها، والشهادة الرقمية تُستخدم فقط لتسريع التحميل.",
+      "expected": { "min": 0, "max": 17 }
+    },
+    {
+      "label": "good, answered in English",
+      "language": "en",
+      "reviewed": true,
+      "text": "HTTPS is HTTP with the connection encrypted using TLS. That encryption stops anyone from eavesdropping on or tampering with the data in transit, and the site presents a digital certificate that proves its identity to the browser.",
+      "expected": { "min": 83, "max": 100 }
+    }
+  ]
+}

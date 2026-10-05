@@ -50,9 +50,12 @@ export type QuizSubmitResult = {
 
 // ── Editor drafts ───────────────────────────────────────────────────
 
-export type QuizChoiceDraft = { key: string; text: string; isCorrect: boolean };
+// `id` is the server _id of an existing question/choice. It's sent back on
+// update so the server keeps IDs stable; new drafts have none.
+export type QuizChoiceDraft = { key: string; id?: string; text: string; isCorrect: boolean };
 export type QuizQuestionDraft = {
   key: string;
+  id?: string;
   prompt: string;
   explanation: string;
   choices: QuizChoiceDraft[];
@@ -80,17 +83,23 @@ export function newQuestionDraft(): QuizQuestionDraft {
 export function toQuestionDrafts(quiz?: InstructorQuiz): QuizQuestionDraft[] {
   return (quiz?.questions ?? []).map((q) => ({
     key: newDraftKey(),
+    id: q._id,
     prompt: q.prompt,
     explanation: q.explanation ?? "",
-    choices: q.choices.map((c) => ({ key: newDraftKey(), text: c.text, isCorrect: c.isCorrect })),
+    choices: q.choices.map((c) => ({ key: newDraftKey(), id: c._id, text: c.text, isCorrect: c.isCorrect })),
   }));
 }
 
 export function toQuizPayload(drafts: QuizQuestionDraft[]) {
   return {
     questions: drafts.map((q) => ({
+      ...(q.id ? { _id: q.id } : {}),
       prompt: q.prompt.trim(),
-      choices: q.choices.map((c) => ({ text: c.text.trim(), isCorrect: c.isCorrect })),
+      choices: q.choices.map((c) => ({
+        ...(c.id ? { _id: c.id } : {}),
+        text: c.text.trim(),
+        isCorrect: c.isCorrect,
+      })),
       ...(q.explanation.trim() ? { explanation: q.explanation.trim() } : {}),
     })),
   };

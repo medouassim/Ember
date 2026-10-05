@@ -3,19 +3,23 @@ import { StatusCodes } from "http-status-codes";
 import type { Types } from "mongoose";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { logger } from "../config/logger.js";
-import Lesson, { ILessonDocument } from "../models/Lesson.js";
+import Lesson from "../models/Lesson.js";
 import WrittenSubmission, { IWrittenSubmissionDocument } from "../models/WrittenSubmission.js";
 import AiUsage from "../models/AiUsage.js";
 import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonCompletion.js";
-import { evaluateWritten, type ModelCallUsage } from "../lib/evaluateWritten.js";
+import { EVAL_DEADLINE_MS, evaluateWritten, type ModelCallUsage } from "../lib/evaluateWritten.js";
 import { scoreWritten } from "../lib/writtenScoring.js";
+import { reconcileWrittenCompletion } from "../lib/writtenCompletion.js";
 import type { SubmitWrittenInput } from "../validation/lesson.js";
 
-// A pending claim older than this is treated as a crashed attempt and may
-// be taken over. Evaluation can legitimately run longer than this (worst
-// case 15 questions × 2 attempts × 25s at concurrency 3), which is why the
-// final write is conditional on still holding the claim.
-const STALE_CLAIM_MS = 2 * 60 * 1000;
+// A pending claim older than this is treated as a crashed attempt and may be
+// taken over. It must stay above EVAL_DEADLINE_MS (60s) so a live evaluation
+// is never mistaken for a crashed one. The final write is still conditional
+// on holding the claim, as a second line of defence.
+const STALE_CLAIM_MS = 3 * 60 * 1000;
+if (STALE_CLAIM_MS <= EVAL_DEADLINE_MS) {
+  throw new Error("STALE_CLAIM_MS must be greater than EVAL_DEADLINE_MS");
+}
 
 function isDuplicateKeyError(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { code?: unknown }).code === 11000;
@@ -57,22 +61,21 @@ async function claimAttempt(doc: {
 }
 
 // Shared by submit and result — per-question review incl. reference answers.
-function buildReview(lesson: ILessonDocument, submission: IWrittenSubmissionDocument) {
-  const questions = lesson.written?.questions ?? [];
+// Built from the submission's own snapshots, not the lesson's current
+// questions, so instructor edits after grading don't rewrite the review.
+function buildReview(submission: IWrittenSubmissionDocument) {
   const answersById = new Map(submission.answers.map((a) => [a.questionId.toString(), a.text]));
-  const resultsById = new Map(submission.results.map((r) => [r.questionId.toString(), r]));
 
-  return questions.map((question) => {
-    const id = question._id.toString();
-    const result = resultsById.get(id);
+  return submission.results.map((result) => {
+    const id = result.questionId.toString();
     return {
       questionId: id,
-      prompt: question.prompt,
+      prompt: result.prompt,
       answer: answersById.get(id) ?? "",
-      score: result?.score ?? 0,
-      keyPoints: result?.keyPoints ?? [],
-      feedback: result?.feedback ?? "",
-      referenceAnswer: question.referenceAnswer ?? null,
+      score: result.score,
+      keyPoints: result.keyPoints,
+      feedback: result.feedback,
+      referenceAnswer: result.referenceAnswer ?? null,
     };
   });
 }
@@ -128,6 +131,10 @@ export async function submitWritten(req: Request, res: Response, next: NextFunct
 
     const claim = await claimAttempt({ userId, academyId, lessonId: lesson._id, answers });
     if (!claim) {
+      // Still one attempt only — but if that attempt was graded and its
+      // completion never landed, pay it out now.
+      const existing = await WrittenSubmission.findOne({ userId, lessonId: lesson._id, status: "evaluated" });
+      if (existing) await reconcileWrittenCompletion(existing);
       errorResponse(res, "You've already submitted this lesson", StatusCodes.CONFLICT);
       return;
     }
@@ -183,6 +190,8 @@ export async function submitWritten(req: Request, res: Response, next: NextFunct
     const { score, questionScores } = scoreWritten(evaluation.results);
     const results = evaluation.results.map((r, i) => ({
       ...r,
+      prompt: questions[i].prompt,
+      referenceAnswer: questions[i].referenceAnswer,
       score: Math.round(questionScores[i] * 100) / 100,
     }));
 
@@ -218,7 +227,7 @@ export async function submitWritten(req: Request, res: Response, next: NextFunct
         totalXp: completion.totalXp,
         rankUp: completion.rankUp,
         alreadyCompleted: completion.alreadyCompleted,
-        results: buildReview(lesson, evaluated),
+        results: buildReview(evaluated),
       },
       "Written answers evaluated",
       StatusCodes.OK
@@ -252,12 +261,18 @@ export async function getWrittenResult(req: Request, res: Response, next: NextFu
       return;
     }
 
+    // Opening the result is the natural moment to heal a missed completion.
+    const repair = await reconcileWrittenCompletion(submission);
+
     successResponse(
       res,
       {
         score: submission.score,
         submittedAt: submission.createdAt,
-        results: buildReview(lesson, submission),
+        results: buildReview(submission),
+        // Lets the client refresh XP when a missed completion was just paid.
+        completionRepaired: repair.repaired,
+        xpAwarded: repair.xpAwarded,
       },
       "Written result retrieved",
       StatusCodes.OK

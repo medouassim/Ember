@@ -11,6 +11,10 @@ export interface IWrittenKeyPointResult {
 
 export interface IWrittenQuestionResult {
   questionId: Types.ObjectId;
+  // Snapshots taken at grading time, so later edits to (or removal of) the
+  // question don't change what the student's review shows.
+  prompt: string;
+  referenceAnswer?: string;
   score: number; // 0–1
   keyPoints: IWrittenKeyPointResult[];
   feedback: string;

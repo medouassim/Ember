@@ -4,26 +4,31 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Award, BookOpen, BrainCircuit, CheckCircle2, ChevronLeft, Sparkles, Target } from "lucide-react";
+import { Award, BookOpen, BrainCircuit, CheckCircle2, ChevronLeft, MessageSquareText, Sparkles, Target } from "lucide-react";
 import axios from "axios";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { usePaths } from "@/lib/hooks/usePaths";
 import { useJimmyContext } from "@/lib/jimmy-context";
 import QuizRunner from "@/components/app/QuizRunner";
-import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
+import WrittenRunner from "@/components/app/WrittenRunner";
+import { useWrittenResult } from "@/lib/hooks/useWrittenResult";
+import type { StudentWrittenQuestion } from "@/lib/written";
+import { LESSON_TYPE_LABELS, type LessonType } from "@/lib/lessonTypes";
 import type { StudentQuizQuestion } from "@/lib/quiz";
 
 type Lesson = {
   _id: string;
   title: string;
-  type: "theory" | "quiz" | "challenge";
+  type: LessonType;
   floor: number;
   xpReward: number;
   content?: string;
   pathId: string;
   // Students get the sanitized quiz (no answer key). Legacy quizzes have none.
   quiz?: { questions: StudentQuizQuestion[] };
+  // One-to-one prompts (students never receive the rubric).
+  written?: { questions: StudentWrittenQuestion[] };
 };
 
 type CompleteResult = {
@@ -69,13 +74,20 @@ export default function LessonPage() {
   const quizQuestions = lesson?.type === "quiz" ? lesson.quiz?.questions ?? [] : [];
   const isGradedQuiz = quizQuestions.length > 0;
 
+  const isWrittenLesson = lesson?.type === "written";
+  const writtenQuestions = isWrittenLesson ? lesson?.written?.questions ?? [] : [];
+  // undefined while loading, null when the student hasn't submitted yet.
+  const { data: writtenResult } = useWrittenResult(lessonId, isStudent && isWrittenLesson);
+
   const pathName = paths?.find((p) => p._id === lesson?.pathId)?.name;
   const lessonMeta = lesson
     ? lesson.type === "theory"
       ? { label: LESSON_TYPE_LABELS.theory, icon: BookOpen, description: "Build a durable foundation before you move on." }
       : lesson.type === "quiz"
         ? { label: LESSON_TYPE_LABELS.quiz, icon: BrainCircuit, description: "Pause, think it through, and test what you know." }
-        : { label: LESSON_TYPE_LABELS.challenge, icon: Target, description: "Apply the idea and make it yours." }
+        : lesson.type === "written"
+          ? { label: LESSON_TYPE_LABELS.written, icon: MessageSquareText, description: "Explain it in your own words — AI feedback on every key idea." }
+          : { label: LESSON_TYPE_LABELS.challenge, icon: Target, description: "Apply the idea and make it yours." }
     : null;
 
   // Tell Jimmy about this lesson while it's open; clear on unmount so the
@@ -91,10 +103,11 @@ export default function LessonPage() {
     return () => clearContext();
   }, [lesson, pathName, setContext, clearContext]);
 
-  // No AI tutor during a graded quiz until the scored attempt is in.
-  // Errs on hiding while the user is still loading.
+  // No AI tutor during a graded quiz or one-to-one until the scored attempt
+  // is in. Errs on hiding while the user (or the one-to-one result) loads.
   const suspendTutor =
-    isGradedQuiz && (!user || (isStudent && !isAlreadyCompleted && !quizSubmitted));
+    (isGradedQuiz && (!user || (isStudent && !isAlreadyCompleted && !quizSubmitted))) ||
+    (isWrittenLesson && (!user || (isStudent && !writtenResult)));
   useEffect(() => {
     setSuspended(suspendTutor);
     return () => setSuspended(false);
@@ -160,8 +173,8 @@ export default function LessonPage() {
         <p className="max-w-2xl mt-3 text-text-muted">{lessonMeta?.description}</p>
       </header>
 
-      {/* A graded quiz's content is an optional intro — skip the empty card. */}
-      {(lesson.content || !isGradedQuiz) && (
+      {/* A graded quiz's or one-to-one's content is an optional intro — skip the empty card. */}
+      {(lesson.content || !(isGradedQuiz || isWrittenLesson)) && (
         <div className={`rounded-3xl border overflow-hidden mb-8 ${lesson.type === "theory" ? "border-border bg-surface" : "border-primary/30 bg-primary/5"}`}>
           <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border bg-background/35">
             {lessonMeta && <lessonMeta.icon size={17} className="text-primary" />}
@@ -182,7 +195,38 @@ export default function LessonPage() {
         </div>
       )}
 
-      {isStudent && isGradedQuiz ? (
+      {isStudent && isWrittenLesson ? (
+        writtenQuestions.length > 0 && user ? (
+          <WrittenRunner
+            lessonId={lessonId}
+            userId={user._id}
+            questions={writtenQuestions}
+            xpReward={lesson.xpReward}
+          />
+        ) : (
+          <p className="text-text-muted italic">This lesson has no questions yet.</p>
+        )
+      ) : !isStudent && isWrittenLesson ? (
+        // Instructors and owners see the prompts only — no form, no rubric.
+        <div className="space-y-4">
+          <div className="rounded-3xl border border-border bg-surface p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted mb-3">
+              Questions students answer
+            </p>
+            <ol className="space-y-3 list-decimal list-inside">
+              {writtenQuestions.map((q) => (
+                <li key={q._id} className="text-text whitespace-pre-wrap">{q.prompt}</li>
+              ))}
+            </ol>
+          </div>
+          <Link
+            href={`/academies/${academySlug}/app/instructor/lessons`}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-white transition-colors"
+          >
+            <ChevronLeft size={16} /> Back to My Lessons
+          </Link>
+        </div>
+      ) : isStudent && isGradedQuiz ? (
         <QuizRunner
           lessonId={lessonId}
           questions={quizQuestions}

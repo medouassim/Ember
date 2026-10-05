@@ -12,7 +12,8 @@
     "seed:paths": "tsx src/scripts/seedPaths.ts",
     "seed:admin": "tsx src/scripts/seedPlatformAdmin.ts",
     "migrate:user-indexes": "tsx src/scripts/migrateUserIndexes.ts",
-    "migrate:student-profiles": "tsx src/scripts/migrateStudentProfiles.ts"
+    "migrate:student-profiles": "tsx src/scripts/migrateStudentProfiles.ts",
+    "eval:written": "tsx scripts/evalWritten.ts"
   },
   "keywords": [],
   "author": "",

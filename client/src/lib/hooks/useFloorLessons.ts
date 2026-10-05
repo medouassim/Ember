@@ -2,11 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
+import type { LessonType } from "@/lib/lessonTypes";
 
 export type FloorLesson = {
   _id: string;
   title: string;
-  type: "theory" | "quiz" | "challenge";
+  type: LessonType;
   floor: number;
   order: number;
   xpReward: number;

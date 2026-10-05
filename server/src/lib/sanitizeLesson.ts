@@ -22,7 +22,9 @@ export interface IStudentWrittenQuestion {
   prompt: string;
 }
 
-export type StudentLesson = Omit<ILesson, "quiz" | "written"> & {
+// `challenge` (legacy: prompt, test cases, expected outputs) is never sent
+// to students at all.
+export type StudentLesson = Omit<ILesson, "quiz" | "written" | "challenge"> & {
   _id: Types.ObjectId;
   quiz?: { questions: IStudentQuizQuestion[] };
   written?: { questions: IStudentWrittenQuestion[] };
@@ -33,11 +35,12 @@ export type StudentLesson = Omit<ILesson, "quiz" | "written"> & {
  * Use it on any query whose lessons can reach a non-instructor and only need
  * metadata (lists, progress, refreshers).
  */
-export const ANSWER_KEY_FIELDS = "-quiz -written";
+export const ANSWER_KEY_FIELDS = "-quiz -written -challenge";
 
 /**
- * Strips the answer key (isCorrect, explanation) from a lesson's quiz, and
- * the rubric (keyPoints, referenceAnswer) from its written questions.
+ * Strips the answer key (isCorrect, explanation) from a lesson's quiz, the
+ * rubric (keyPoints, referenceAnswer) from its written questions, and the
+ * legacy challenge sub-document (incl. expected outputs) entirely.
  *
  * Questions and choices are rebuilt from an allow-list rather than having
  * fields deleted, so anything added to these schemas later stays hidden
@@ -45,7 +48,8 @@ export const ANSWER_KEY_FIELDS = "-quiz -written";
  */
 export function sanitizeLessonForStudent(lesson: ILessonDocument): StudentLesson {
   const obj = lesson.toObject() as ILesson & { _id: Types.ObjectId };
-  const { quiz, written, ...rest } = obj;
+  // `challenge` is pulled out and deliberately dropped.
+  const { quiz, written, challenge: _challenge, ...rest } = obj;
 
   return {
     ...rest,

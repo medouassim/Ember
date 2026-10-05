@@ -1,0 +1,56 @@
+{
+  "id": "fr-variables",
+  "language": "fr",
+  "reviewed": false,
+  "question": "Qu'est-ce qu'une variable en programmation ?",
+  "keyPoints": [
+    "Une variable est un nom (identifiant) qui désigne une valeur stockée en mémoire",
+    "La valeur d'une variable peut changer pendant l'exécution du programme",
+    "Les variables servent à réutiliser et manipuler des données dans le programme"
+  ],
+  "referenceAnswer": "Une variable est un nom qui désigne une valeur stockée en mémoire. Cette valeur peut être modifiée pendant l'exécution du programme, et la variable permet de réutiliser et de manipuler la donnée à plusieurs endroits du code.",
+  "answers": [
+    {
+      "label": "good",
+      "language": "fr",
+      "reviewed": false,
+      "text": "Une variable est un nom qui fait référence à une valeur stockée en mémoire. Sa valeur peut être modifiée pendant l'exécution du programme, et on s'en sert pour réutiliser et manipuler des données, par exemple le score d'un jeu.",
+      "expected": { "min": 83, "max": 100 }
+    },
+    {
+      "label": "partial",
+      "language": "fr",
+      "reviewed": false,
+      "text": "Une variable sert à stocker une donnée.",
+      "expected": { "min": 17, "max": 50 }
+    },
+    {
+      "label": "off-topic",
+      "language": "fr",
+      "reviewed": false,
+      "text": "La Révolution française a commencé en 1789 avec la prise de la Bastille.",
+      "expected": { "min": 0, "max": 0 }
+    },
+    {
+      "label": "right idea, wrong wording",
+      "language": "fr",
+      "reviewed": false,
+      "text": "C'est comme une boîte avec une étiquette dans l'ordinateur : on met quelque chose dedans, on le retrouve grâce à l'étiquette, on peut remplacer ce qu'il y a dedans pendant que le programme tourne, et on s'en sert à plusieurs endroits pour travailler avec cette info.",
+      "expected": { "min": 67, "max": 100 }
+    },
+    {
+      "label": "right words, wrong idea",
+      "language": "fr",
+      "reviewed": false,
+      "text": "Une variable est une valeur qui ne peut jamais changer pendant l'exécution du programme. Elle n'est pas stockée en mémoire et on ne peut pas la réutiliser ailleurs dans le programme.",
+      "expected": { "min": 0, "max": 17 }
+    },
+    {
+      "label": "good, answered in English",
+      "language": "en",
+      "reviewed": true,
+      "text": "A variable is a name that refers to a value stored in memory. Its value can change while the program runs, and you use it to reuse and work with that data in different parts of the program.",
+      "expected": { "min": 83, "max": 100 }
+    }
+  ]
+}

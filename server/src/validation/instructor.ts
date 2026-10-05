@@ -3,13 +3,17 @@ import { objectIdSchema } from "./common.js";
 
 export const MAX_QUIZ_QUESTIONS = 30;
 
+// Optional _id on questions/choices: on update, an ID matching an existing
+// item keeps it stable; anything else gets a new ID (see lib/subdocIds.ts).
 const quizChoiceSchema = z.object({
+  _id: objectIdSchema.optional(),
   text: z.string().trim().min(1).max(300),
   isCorrect: z.boolean(),
 });
 
 // Single vs. multi-answer is derived from the number of correct choices.
 const quizQuestionSchema = z.object({
+  _id: objectIdSchema.optional(),
   prompt: z.string().trim().min(1).max(1000),
   choices: z
     .array(quizChoiceSchema)
@@ -33,6 +37,7 @@ export const MAX_WRITTEN_QUESTIONS = 15;
 // keyPoints are the rubric the AI evaluator grades against; referenceAnswer
 // is shown to the student only after their scored attempt.
 const writtenQuestionSchema = z.object({
+  _id: objectIdSchema.optional(),
   prompt: z.string().trim().min(1).max(500),
   keyPoints: z
     .array(z.string().trim().min(1).max(200))

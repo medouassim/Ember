@@ -33,6 +33,13 @@ const ProgressSchema = new Schema<IProgressDocument>(
       min: 0,
       max: 100,
     },
+    // No default on purpose: an absent bestScore marks a record that predates
+    // it, so lessonCompletion can fall back to that record's score.
+    bestScore: {
+      type: Number,
+      min: 0,
+      max: 100,
+    },
     needsReview: {
       type: Boolean,
       default: false,

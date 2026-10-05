@@ -63,6 +63,16 @@ export async function updateLesson(
       createdBy: req.user?._id,
     };
 
+    // Turning a lesson into a quiz needs a quiz to go with it. Lessons that
+    // are already quizzes (incl. legacy ones without questions) stay editable.
+    if (req.body.type === "quiz" && req.body.quiz === undefined) {
+      const existing = await Lesson.findOne(scope).select("type");
+      if (existing && existing.type !== "quiz") {
+        errorResponse(res, "A checkpoint lesson requires questions", StatusCodes.BAD_REQUEST);
+        return;
+      }
+    }
+
     const lesson = await Lesson.findOneAndUpdate(
       scope,
       { $set: req.body },

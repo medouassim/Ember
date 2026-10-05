@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import axios from "axios";
 import api from "@/lib/api";
 import { usePaths } from "@/lib/hooks/usePaths";
+import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
 
 type Lesson = {
   _id: string;
@@ -140,13 +141,13 @@ export default function MyLessonsPage() {
                   <td className="px-4 py-3 text-text-muted font-mono text-sm">{lesson.order}</td>
                   <td className="px-4 py-3">
                     <span
-                      className="text-xs font-medium capitalize px-2.5 py-1 rounded-full"
+                      className="text-xs font-medium px-2.5 py-1 rounded-full"
                       style={{
                         color: TYPE_COLORS[lesson.type],
                         background: `${TYPE_COLORS[lesson.type]}1A`,
                       }}
                     >
-                      {lesson.type}
+                      {LESSON_TYPE_LABELS[lesson.type]}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-[#A78BFA] font-mono text-sm">

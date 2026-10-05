@@ -3,6 +3,26 @@ import { ILesson } from "../types/models/lesson.js";
 
 export interface ILessonDocument extends ILesson, Document {}
 
+// Questions and choices keep their auto _id — those are the IDs students
+// answer with on POST /lessons/:id/quiz/submit.
+const QuizChoiceSchema = new Schema({
+  text: { type: String, required: true },
+  isCorrect: { type: Boolean, required: true, default: false },
+});
+
+const QuizQuestionSchema = new Schema({
+  prompt: { type: String, required: true },
+  choices: { type: [QuizChoiceSchema], required: true },
+  explanation: { type: String },
+});
+
+const QuizSchema = new Schema(
+  {
+    questions: { type: [QuizQuestionSchema], required: true },
+  },
+  { _id: false }
+);
+
 const LessonSchema = new Schema<ILessonDocument>({
   title: {
     type: String,
@@ -60,6 +80,10 @@ const LessonSchema = new Schema<ILessonDocument>({
         expectedOutput: { type: String },
       },
     ],
+  },
+  // Single-nested, so lessons without a quiz simply have no `quiz` key.
+  quiz: {
+    type: QuizSchema,
   },
   mdxSlug: {
     type: String,

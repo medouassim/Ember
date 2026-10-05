@@ -29,13 +29,18 @@ export async function chat(
 
     const tutorName = academy.aiTutorName || "Tutor";
 
+    // The stored type "quiz" is called a "checkpoint" everywhere students
+    // see it — say the same to the model so the tutor uses that word too.
+    const lessonType =
+      context?.lessonType === "quiz" ? "checkpoint" : context?.lessonType;
+
     // Build context-aware system prompt
     const systemPrompt = `${buildTutorPrompt(academy)}
 CURRENT LESSON CONTEXT:
 - Path (House): ${context?.house || "unknown"}
 - Floor: ${context?.floor ?? "unknown"}
 - Lesson: ${context?.lessonTitle || "unknown"}
-- Lesson Type: ${context?.lessonType || "unknown"}
+- Lesson Type: ${lessonType || "unknown"}
 - Hints used: ${context?.hintsUsed ?? 0}
 - Attempts: ${context?.attempts ?? 0}
 `;

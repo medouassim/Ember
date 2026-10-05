@@ -10,6 +10,9 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { usePaths } from "@/lib/hooks/usePaths";
 import { useJimmyContext } from "@/lib/jimmy-context";
+import QuizRunner from "@/components/app/QuizRunner";
+import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
+import type { StudentQuizQuestion } from "@/lib/quiz";
 
 type Lesson = {
   _id: string;
@@ -19,6 +22,8 @@ type Lesson = {
   xpReward: number;
   content?: string;
   pathId: string;
+  // Students get the sanitized quiz (no answer key). Legacy quizzes have none.
+  quiz?: { questions: StudentQuizQuestion[] };
 };
 
 type CompleteResult = {
@@ -55,16 +60,22 @@ export default function LessonPage() {
 
   const { data: lesson, isLoading, error } = useLesson(lessonId);
   const { data: paths } = usePaths();
-  const { setContext, clearContext } = useJimmyContext();
+  const { setContext, clearContext, setSuspended } = useJimmyContext();
   const [result, setResult] = useState<CompleteResult | null>(null);
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+
+  // Quizzes with questions are graded on the server; legacy question-less
+  // quizzes keep the "Mark as Complete" flow below.
+  const quizQuestions = lesson?.type === "quiz" ? lesson.quiz?.questions ?? [] : [];
+  const isGradedQuiz = quizQuestions.length > 0;
 
   const pathName = paths?.find((p) => p._id === lesson?.pathId)?.name;
   const lessonMeta = lesson
     ? lesson.type === "theory"
-      ? { label: "Theory session", icon: BookOpen, description: "Build a durable foundation before you move on." }
+      ? { label: LESSON_TYPE_LABELS.theory, icon: BookOpen, description: "Build a durable foundation before you move on." }
       : lesson.type === "quiz"
-        ? { label: "Knowledge check", icon: BrainCircuit, description: "Pause, think it through, and test what you know." }
-        : { label: "Hands-on challenge", icon: Target, description: "Apply the idea and make it yours." }
+        ? { label: LESSON_TYPE_LABELS.quiz, icon: BrainCircuit, description: "Pause, think it through, and test what you know." }
+        : { label: LESSON_TYPE_LABELS.challenge, icon: Target, description: "Apply the idea and make it yours." }
     : null;
 
   // Tell Jimmy about this lesson while it's open; clear on unmount so the
@@ -79,6 +90,15 @@ export default function LessonPage() {
     });
     return () => clearContext();
   }, [lesson, pathName, setContext, clearContext]);
+
+  // No AI tutor during a graded quiz until the scored attempt is in.
+  // Errs on hiding while the user is still loading.
+  const suspendTutor =
+    isGradedQuiz && (!user || (isStudent && !isAlreadyCompleted && !quizSubmitted));
+  useEffect(() => {
+    setSuspended(suspendTutor);
+    return () => setSuspended(false);
+  }, [suspendTutor, setSuspended]);
 
   const completeMutation = useMutation({
     mutationFn: async () => {
@@ -140,26 +160,36 @@ export default function LessonPage() {
         <p className="max-w-2xl mt-3 text-text-muted">{lessonMeta?.description}</p>
       </header>
 
-      <div className={`rounded-3xl border overflow-hidden mb-8 ${lesson.type === "theory" ? "border-border bg-surface" : "border-primary/30 bg-primary/5"}`}>
-        <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border bg-background/35">
-          {lessonMeta && <lessonMeta.icon size={17} className="text-primary" />}
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">{lessonMeta?.label}</span>
-          <span className="ml-auto text-xs text-text-muted">{pathName}</span>
+      {/* A graded quiz's content is an optional intro — skip the empty card. */}
+      {(lesson.content || !isGradedQuiz) && (
+        <div className={`rounded-3xl border overflow-hidden mb-8 ${lesson.type === "theory" ? "border-border bg-surface" : "border-primary/30 bg-primary/5"}`}>
+          <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border bg-background/35">
+            {lessonMeta && <lessonMeta.icon size={17} className="text-primary" />}
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">{lessonMeta?.label}</span>
+            <span className="ml-auto text-xs text-text-muted">{pathName}</span>
+          </div>
+          <div className="p-6 md:p-8">
+            {lesson.content ? (
+              <p className="text-[1.05rem] text-text whitespace-pre-wrap leading-8">
+                {lesson.content}
+              </p>
+            ) : (
+              <p className="text-text-muted italic">
+                No content has been added for this lesson yet.
+              </p>
+            )}
+          </div>
         </div>
-        <div className="p-6 md:p-8">
-          {lesson.content ? (
-            <p className="text-[1.05rem] text-text whitespace-pre-wrap leading-8">
-              {lesson.content}
-            </p>
-          ) : (
-            <p className="text-text-muted italic">
-              No content has been added for this lesson yet.
-            </p>
-          )}
-        </div>
-      </div>
+      )}
 
-      {isStudent ? (
+      {isStudent && isGradedQuiz ? (
+        <QuizRunner
+          lessonId={lessonId}
+          questions={quizQuestions}
+          isPractice={isAlreadyCompleted || quizSubmitted}
+          onSubmitted={() => setQuizSubmitted(true)}
+        />
+      ) : isStudent ? (
         result ? (
           <div className="relative overflow-hidden rounded-3xl border border-primary/40 bg-primary/10 px-6 py-7" style={{ boxShadow: "0 0 30px color-mix(in srgb, var(--color-primary) 15%, transparent)" }}>
             <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-primary/20 blur-2xl" />

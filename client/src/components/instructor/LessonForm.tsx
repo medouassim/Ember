@@ -2,10 +2,21 @@
 
 import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import axios from "axios";
 import { usePaths } from "@/lib/hooks/usePaths";
 import { useAuth } from "@/lib/auth-context";
+import QuizEditor from "@/components/instructor/QuizEditor";
+import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
+import {
+  newQuestionDraft,
+  toQuestionDrafts,
+  toQuizPayload,
+  validateQuizDrafts,
+  type InstructorQuiz,
+  type QuizQuestionDraft,
+} from "@/lib/quiz";
 
 type LessonFormData = {
   title: string;
@@ -17,10 +28,26 @@ type LessonFormData = {
   content: string;
 };
 
-export default function LessonForm() {
+// Lesson as instructors receive it from GET /lessons/id/:id (full quiz).
+export type EditableLesson = {
+  _id: string;
+  title: string;
+  floor: number;
+  order: number;
+  type: "theory" | "quiz" | "challenge";
+  pathId: string;
+  mdxSlug: string;
+  content?: string;
+  quiz?: InstructorQuiz;
+};
+
+// Passing `lesson` switches the form to edit mode (PUT instead of POST).
+export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {}) {
   const router = useRouter();
   const params = useParams();
   const academySlug = params.academySlug as string;
+  const queryClient = useQueryClient();
+  const isEdit = lesson !== undefined;
   const { user } = useAuth();
   const { data: paths } = usePaths();
 
@@ -30,16 +57,35 @@ export default function LessonForm() {
   const visiblePaths = paths?.filter((path) => path.createdBy === user?._id);
 
   const [formData, setFormData] = useState<LessonFormData>({
-    title: "",
-    floor: 0,
-    order: 1,
-    type: "theory",
-    pathId: "",
-    mdxSlug: "",
-    content: "",
+    title: lesson?.title ?? "",
+    floor: lesson?.floor ?? 0,
+    order: lesson?.order ?? 1,
+    type: lesson?.type ?? "theory",
+    pathId: lesson?.pathId ?? "",
+    mdxSlug: lesson?.mdxSlug ?? "",
+    content: lesson?.content ?? "",
   });
+  // Legacy quiz lessons were seeded without questions and complete via
+  // "Mark as Complete". Editing one doesn't force questions onto it — it only
+  // becomes a graded quiz once the instructor actually adds some.
+  const isLegacyQuiz = lesson?.type === "quiz" && (lesson.quiz?.questions.length ?? 0) === 0;
+  const [questions, setQuestions] = useState<QuizQuestionDraft[]>(() =>
+    lesson?.quiz?.questions.length
+      ? toQuestionDrafts(lesson.quiz)
+      : isLegacyQuiz
+        ? []
+        : [newQuestionDraft()]
+  );
+  const [showQuizErrors, setShowQuizErrors] = useState(false);
+  // Quiz intro is collapsed by default. Collapsing only hides the textarea —
+  // `content` stays in formData and is always sent on save.
+  const [introOpen, setIntroOpen] = useState(Boolean(lesson?.content?.trim()));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const isQuiz = formData.type === "quiz";
+  const keepLegacyQuiz = isQuiz && isLegacyQuiz && questions.length === 0;
+  const quizValidation = validateQuizDrafts(questions);
 
   // Falls back to the first available path until the instructor picks one explicitly
   const selectedPathId = formData.pathId || visiblePaths?.[0]?._id || "";
@@ -54,16 +100,34 @@ export default function LessonForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
+    if (isQuiz && !keepLegacyQuiz && !quizValidation.valid) {
+      setShowQuizErrors(true);
+      setError("Fix the highlighted checkpoint questions before saving.");
+      return;
+    }
+
+    const payload = {
+      ...formData,
+      pathId: selectedPathId,
+      ...(isQuiz && !keepLegacyQuiz ? { quiz: toQuizPayload(questions) } : {}),
+    };
+
+    setLoading(true);
     try {
-      await api.post("/instructor/lessons", { ...formData, pathId: selectedPathId });
+      if (lesson) {
+        await api.put(`/instructor/lessons/${lesson._id}`, payload);
+        queryClient.invalidateQueries({ queryKey: ["lesson", lesson._id] });
+      } else {
+        await api.post("/instructor/lessons", payload);
+      }
+      queryClient.invalidateQueries({ queryKey: ["my-lessons"] });
       router.push(`/academies/${academySlug}/app/instructor/lessons`);
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(
-          err.response?.data?.message ||
-            err.response?.data?.error ||
+          err.response?.data?.error ||
+            err.response?.data?.message ||
             "Something went wrong. Try again."
         );
       } else {
@@ -77,7 +141,7 @@ export default function LessonForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 max-w-lg rounded-xl border border-border bg-surface p-6"
+      className={`space-y-5 rounded-xl border border-border bg-surface p-6 ${isQuiz ? "max-w-2xl" : "max-w-lg"}`}
       style={{ boxShadow: "0 8px 30px rgba(0, 0, 0, 0.25)" }}
     >
       <div>
@@ -141,7 +205,7 @@ export default function LessonForm() {
                   : "bg-[#161616] border-border text-text-muted hover:border-[#525252] hover:text-[#D4D4D4]"
               }`}
             >
-              {t}
+              {LESSON_TYPE_LABELS[t]}
             </button>
           ))}
         </div>
@@ -186,19 +250,62 @@ export default function LessonForm() {
         />
       </div>
 
-      <div>
-        <label className="text-sm text-text-muted block mb-1.5">
-          Content
-        </label>
-        <textarea
-          value={formData.content}
-          onChange={(e) => handleChange("content", e.target.value)}
-          required={formData.type === "theory"}
-          rows={8}
-          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y"
-          placeholder="Write the lesson content here..."
-        />
-      </div>
+      {isQuiz ? (
+        <div>
+          <button
+            type="button"
+            onClick={() => setIntroOpen((open) => !open)}
+            aria-expanded={introOpen}
+            className="text-sm font-medium text-primary hover:text-text transition-colors"
+          >
+            {introOpen
+              ? "− Hide intro"
+              : formData.content.trim()
+                ? "+ Show intro or instructions"
+                : "+ Add intro or instructions"}
+          </button>
+          {introOpen && (
+            <textarea
+              value={formData.content}
+              onChange={(e) => handleChange("content", e.target.value)}
+              rows={3}
+              className="mt-2 w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y"
+              placeholder="Optional intro shown above the questions..."
+            />
+          )}
+        </div>
+      ) : (
+        <div>
+          <label className="text-sm text-text-muted block mb-1.5">
+            Content
+          </label>
+          <textarea
+            value={formData.content}
+            onChange={(e) => handleChange("content", e.target.value)}
+            required={formData.type === "theory"}
+            rows={8}
+            className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y"
+            placeholder="Write the lesson content here..."
+          />
+        </div>
+      )}
+
+      {isQuiz && (
+        <>
+          {keepLegacyQuiz && (
+            <p className="text-xs text-text-muted bg-background/40 border border-border rounded-lg px-3 py-2">
+              This checkpoint has no questions yet, so students complete it with &quot;Mark as Complete&quot;.
+              Add questions to turn it into a graded checkpoint.
+            </p>
+          )}
+          <QuizEditor
+            questions={questions}
+            onChange={setQuestions}
+            validation={quizValidation}
+            showErrors={showQuizErrors}
+          />
+        </>
+      )}
 
       {error && (
         <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
@@ -215,7 +322,9 @@ export default function LessonForm() {
           boxShadow: "0 4px 20px color-mix(in srgb, var(--color-primary) 25%, transparent)",
         }}
       >
-        {loading ? "Creating..." : "Create Lesson"}
+        {isEdit
+          ? loading ? "Saving..." : "Save Changes"
+          : loading ? "Creating..." : "Create Lesson"}
       </button>
     </form>
   );

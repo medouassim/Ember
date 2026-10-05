@@ -1,7 +1,35 @@
 import { z } from "zod/v4";
 import { objectIdSchema } from "./common.js";
 
-export const createLessonSchema = z.object({
+export const MAX_QUIZ_QUESTIONS = 30;
+
+const quizChoiceSchema = z.object({
+  text: z.string().trim().min(1).max(300),
+  isCorrect: z.boolean(),
+});
+
+// Single vs. multi-answer is derived from the number of correct choices.
+const quizQuestionSchema = z.object({
+  prompt: z.string().trim().min(1).max(1000),
+  choices: z
+    .array(quizChoiceSchema)
+    .min(2, "Each question needs at least 2 choices")
+    .max(8, "Each question can have at most 8 choices")
+    .refine((choices) => choices.some((c) => c.isCorrect), {
+      message: "Each question needs at least one correct choice",
+    }),
+  explanation: z.string().trim().max(2000).optional(),
+});
+
+export const quizSchema = z.object({
+  questions: z
+    .array(quizQuestionSchema)
+    .min(1, "A checkpoint needs at least 1 question")
+    .max(MAX_QUIZ_QUESTIONS, `A checkpoint can have at most ${MAX_QUIZ_QUESTIONS} questions`),
+});
+
+// Kept unrefined so updateLessonSchema can derive from it with .partial().
+const lessonBaseSchema = z.object({
   title: z.string().min(3).max(100),
   floor: z.number().min(0).max(20),
   order: z.number().min(1),
@@ -10,7 +38,13 @@ export const createLessonSchema = z.object({
   mdxSlug: z.string().min(3),
   xpReward: z.number().min(1).optional(),
   content: z.string().optional(),
+  quiz: quizSchema.optional(),
 });
+
+export const createLessonSchema = lessonBaseSchema.refine(
+  (lesson) => lesson.type !== "quiz" || lesson.quiz !== undefined,
+  { message: "A checkpoint lesson requires questions", path: ["quiz"] }
+);
 
 export const createInstructorSchema = z.object({
   username: z
@@ -32,7 +66,9 @@ export const createInstructorSchema = z.object({
     .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/, "Password must contain at least one symbol"),
 });
 
-export const updateLessonSchema = createLessonSchema.partial();
+// Switching an existing lesson to type "quiz" without sending a quiz is
+// rejected in updateLesson, since that depends on the stored document.
+export const updateLessonSchema = lessonBaseSchema.partial();
 
 export type CreateLessonInput = z.infer<typeof createLessonSchema>;
 export type UpdateLessonInput = z.infer<typeof updateLessonSchema>;

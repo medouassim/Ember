@@ -9,6 +9,8 @@
   --color-text:           #F5F5F5;
   --color-text-muted:     #737373;
   --color-border:         #2E2E2E;
+  /* Not academy-overridable — correct-answer feedback in quizzes */
+  --color-success:        #22C55E;
 
   /* Typography */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;

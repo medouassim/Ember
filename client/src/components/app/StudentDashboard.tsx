@@ -14,6 +14,7 @@ import { getRankProgress } from "@/lib/rank";
 import PathsSection from "@/components/academy/PathsSection";
 import { pathTheme } from "@/lib/pathTheme";
 import type { User } from "@/lib/auth-context";
+import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
 
 function StatCard({
   label,
@@ -143,7 +144,7 @@ export default function StudentDashboard({ user }: { user: User }) {
 
               {continueLesson ? (
                 <>
-                  <p className="text-sm text-text-muted mb-5">Floor {continueLesson.floor} <span className="text-border mx-1">/</span> {continueLesson.title}</p>
+                  <p className="text-sm text-text-muted mb-5">Floor {continueLesson.floor} <span className="text-border mx-1">/</span> {LESSON_TYPE_LABELS[continueLesson.type]} <span className="text-border mx-1">/</span> {continueLesson.title}</p>
                   <Link href={`/academies/${academySlug}/app/lessons/${continueLesson._id}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-primary/20" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>
                     Continue lesson <ArrowRight size={17} />
                   </Link>

@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import JimmyPanel from "./JimmyPanel";
+import { useJimmyContext } from "@/lib/jimmy-context";
 
 export default function JimmyButton() {
   const [isOpen, setIsOpen] = useState(false);
+  const { suspended } = useJimmyContext();
+
+  if (suspended) return null;
 
   return (
     <>

@@ -40,23 +40,23 @@ const HOW_IT_WORKS = [
   {
     n: "03",
     title: "An Academy",
-    desc: "A full gamified learning experience — paths, floors, ranks, an AI tutor, spaced repetition.",
+    desc: "A full gamified learning experience — paths, floors, XP and ranks, an AI tutor, a Pomodoro timer.",
   },
   {
     n: "04",
     title: "Instructors",
-    desc: "Real educators create lessons and quizzes inside their academy — no code required.",
+    desc: "Real educators create lessons and checkpoints inside their academy — no code required.",
   },
 ];
 
 const FEATURES = [
   {
     title: "Instructor dashboard",
-    desc: "Create, edit, and manage lessons and quizzes. No code required, just content.",
+    desc: "Create, edit, and manage lessons and checkpoints. No code required, just content.",
   },
   {
     title: "Gamified student experience",
-    desc: "Visual roadmap, XP, ranks, an AI tutor, spaced repetition review — built in from day one.",
+    desc: "Visual roadmap, XP, ranks, an AI tutor, a Pomodoro timer — built in from day one.",
   },
   {
     title: "Academy-scoped leaderboard",
@@ -64,7 +64,7 @@ const FEATURES = [
   },
   {
     title: "Flexible plans",
-    desc: "Free and premium tiers per academy. Simple to configure, simple to change.",
+    desc: "Free and premium tiers per academy. Start free, and talk to us when you need more.",
   },
 ];
 

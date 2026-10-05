@@ -49,11 +49,12 @@ function IconCode() {
     </svg>
   );
 }
-function IconSwords() {
+function IconRank() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-      <path d="M4 20L18 6M14 6h4v4" />
-      <path d="M20 20L6 6M10 6H6v4" />
+      <path d="M6 20l6-5 6 5" />
+      <path d="M6 14l6-5 6 5" />
+      <path d="M6 8l6-5 6 5" />
     </svg>
   );
 }
@@ -94,25 +95,25 @@ const FEATURES: Feature[] = [
     wm: { pos: "bottom-right", rotate: -8, scale: 4.5 },
   },
   {
-    title: "Real code, real challenges",
-    description: "Lessons end with actual runnable challenges and quizzes — write real code, run it in the browser, and earn XP the moment it passes. No multiple-choice theater.",
+    title: "Learn it, then prove it",
+    description: "Floors mix bite-sized theory lessons with checkpoints — quick multiple-choice checks that show what you got right, explain what you missed, and pay out XP on your first attempt.",
     Icon: IconCode,
     span: "lg:col-span-3",
     accent: "#1FAE6B",
     wm: { pos: "top-right", rotate: 12, scale: 4 },
   },
   {
-    title: "AI tutor that adapts to you",
-    description: "Stuck on a concept? Your tutor explains it your way, not a one-size-fits-all script — ask it anything, as many times as you need.",
+    title: "AI tutor that knows your lesson",
+    description: "Stuck on a concept? Your tutor knows which lesson you're on and explains it in plain language — keep asking follow-ups until it clicks.",
     Icon: IconChat,
     span: "lg:col-span-2",
     accent: "#FF7A1A",
     wm: { pos: "bottom-left", rotate: -15, scale: 4 },
   },
   {
-    title: "Duels",
-    description: "Challenge another Cood to a live 1v1 — same problem, same clock. Fastest working solution wins bonus XP and bragging rights.",
-    Icon: IconSwords,
+    title: "XP and ranks",
+    description: "Every lesson and checkpoint pays XP, and XP moves you up the ranks — from Crasher to Glitcher, Debugger, Builder, and finally Architect.",
+    Icon: IconRank,
     span: "lg:col-span-2",
     accent: "#E63946",
     highlight: true,
@@ -120,7 +121,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Leaderboard",
-    description: "Ranked by total XP — earned from lessons, challenges, quizzes, and duel wins. Climb it, or just watch your friends fall behind.",
+    description: "Ranked by total XP — earned from lessons and checkpoints. Climb it, or just watch your friends fall behind.",
     Icon: IconTrophy,
     span: "lg:col-span-2",
     accent: "#E8B92F",
@@ -137,7 +138,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Built-in Pomodoro timer",
-    description: "A focus timer lives right alongside your lessons — locked-in sprints with breaks baked in, so you're learning in focused bursts instead of burning out.",
+    description: "A focus timer lives right alongside your lessons — 25-minute locked-in sprints that build a daily streak, so you're learning in focused bursts instead of burning out.",
     Icon: IconTimer,
     span: "lg:col-span-3",
     accent: "#1FAE6B",
@@ -181,7 +182,7 @@ export default function HowItWorks() {
       <div className="how-it-works-header mb-12">
         <h2 className="text-5xl font-black text-white mb-3">This is Cood</h2>
         <p className="text-lg text-text-muted">
-          Six worlds, real code, an AI tutor, duels, a leaderboard, and a timer to keep you locked in.
+          Six worlds, lessons and checkpoints, an AI tutor, XP and ranks, a leaderboard, and a timer to keep you locked in.
         </p>
       </div>
 

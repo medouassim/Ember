@@ -18,6 +18,10 @@ type JimmyContextValue = {
   context: JimmyContextData;
   setContext: (data: JimmyContextData) => void;
   clearContext: () => void;
+  // When true the tutor button is hidden entirely — e.g. on a quiz lesson
+  // before the student's scored attempt, so Jimmy can't be asked for answers.
+  suspended: boolean;
+  setSuspended: (suspended: boolean) => void;
 };
 
 const JimmyReactContext = createContext<JimmyContextValue | null>(null);
@@ -28,6 +32,7 @@ const JimmyReactContext = createContext<JimmyContextValue | null>(null);
 // clearContext() on unmount so the next page doesn't inherit a stale lesson.
 export function JimmyProvider({ children }: { children: ReactNode }) {
   const [context, setContextState] = useState<JimmyContextData>({});
+  const [suspended, setSuspended] = useState(false);
 
   const setContext = useCallback((data: JimmyContextData) => {
     setContextState(data);
@@ -38,7 +43,7 @@ export function JimmyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <JimmyReactContext.Provider value={{ context, setContext, clearContext }}>
+    <JimmyReactContext.Provider value={{ context, setContext, clearContext, suspended, setSuspended }}>
       {children}
     </JimmyReactContext.Provider>
   );

@@ -9,9 +9,9 @@ import { useGSAP } from "@gsap/react";
 import {
   floorLessonsQuery,
   useFloorLessons,
-  type FloorLesson,
 } from "@/lib/hooks/useFloorLessons";
 import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
+import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -43,12 +43,6 @@ const DEFAULT_THEME: Theme = { primary: "var(--color-primary)", secondary: "var(
 function hexToRgba(color: string, alpha: number): string {
   return `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
 }
-
-const TYPE_LABELS: Record<FloorLesson["type"], string> = {
-  theory: "Theory",
-  quiz: "Quiz",
-  challenge: "Challenge",
-};
 
 // Inline lesson list revealed when a floor is expanded.
 function FloorLessonList({
@@ -135,7 +129,7 @@ function FloorLessonList({
                     color: theme.primary,
                   }}
                 >
-                  {TYPE_LABELS[lesson.type]}
+                  {LESSON_TYPE_LABELS[lesson.type]}
                 </span>
               </button>
             );

@@ -86,6 +86,7 @@ export default function WrittenRunner({ lessonId, userId, questions, xpReward }:
         };
         queryClient.setQueryData(writtenResultKey(lessonId), submitted);
         queryClient.invalidateQueries({ queryKey: ["me"] });
+        queryClient.invalidateQueries({ queryKey: ["progress"] });
         refreshUser();
       }}
     />
@@ -139,6 +140,7 @@ function WrittenForm({
         clearAnswerDraft(userId, lessonId);
         queryClient.invalidateQueries({ queryKey: writtenResultKey(lessonId) });
         queryClient.invalidateQueries({ queryKey: ["me"] });
+        queryClient.invalidateQueries({ queryKey: ["progress"] });
         refreshUser();
       }
     },

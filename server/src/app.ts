@@ -1,4 +1,4 @@
-import express, { NextFunction, Request, Response } from 'express'
+import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -15,6 +15,7 @@ import academiesRouter from './routes/academies.route.js';
 import pathsRouter from './routes/paths.route.js';
 import inquiriesRouter from './routes/inquiries.route.js';
 import platformAdminRouter from './routes/platformAdmin.route.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express()
 app.set("trust proxy", 1);
@@ -58,13 +59,7 @@ app.use("/paths", pathsRouter)
 app.use("/inquiries", inquiriesRouter)
 app.use("/admin", platformAdminRouter)
 
-// global error handler 
-app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || "Internal Server Error",
-  });
-});
+// global error handler (5xx: generic message; 4xx: the error's own message)
+app.use(errorHandler);
 
 export default app

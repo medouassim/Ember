@@ -1,5 +1,13 @@
 import { Types } from "mongoose";
 
+// A floor's position in Path.floors is its order. Lessons point at a floor
+// by _id (Lesson.floorId), so floors can be renamed and reordered freely.
+export interface IFloor {
+  _id: Types.ObjectId;
+  name: string;
+  description?: string;
+}
+
 export interface IPath {
   _id: Types.ObjectId;
   name: string;
@@ -11,6 +19,10 @@ export interface IPath {
   lightColor: string;
   // Topic tags shown on the path card, e.g. ["HTML", "CSS", "JavaScript"].
   tags: string[];
+  floors: IFloor[];
+  // % of the previous floor a student must complete to unlock the next one:
+  // 100 strict, 70 flexible, 0 open. Gates between floors only.
+  unlockThreshold: number;
   createdBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;

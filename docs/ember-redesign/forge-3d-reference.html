@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ember forge prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#0B0806; --text:#EDE6DD; --muted:#B8AEA3; --line:#3A2E25; --hot:#FFD08A; --ink:#1A0E05;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B0806;--text:#EDE6DD;--muted:#B8AEA3}}
+:root[data-theme="dark"]{--bg:#0B0806;--text:#EDE6DD;--muted:#B8AEA3}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 20px);left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;pointer-events:none}
+.mark{font-family:'Big Shoulders Display','Arial Narrow',sans-serif;font-weight:800;font-size:22px;letter-spacing:.08em;color:var(--text)}
+.hint{font-size:14px;color:var(--muted)}
+.bottom{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px;text-align:center}
+button{font:600 16px 'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:var(--hot);border:0;min-height:48px;padding:0 26px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));box-shadow:0 0 30px rgba(255,150,60,.45)}
+button:focus-visible{outline:2px solid var(--text);outline-offset:4px}
+.note{font-size:13px;color:var(--muted);max-width:52ch}
+.error{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="A 3D anvil with a glowing hot metal bar on top"></canvas>
+<div class="top">
+  <span class="mark">EMBER</span>
+  <span class="hint">Move your pointer to turn the anvil</span>
+</div>
+<div class="bottom">
+  <button id="strike" type="button">Strike the metal</button>
+  <span class="note">Built entirely in code with Three.js. No model files, no Blender.</span>
+</div>
+<div class="error" id="error">3D could not start in this browser. Try a recent version of Chrome, Firefox or Safari.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+(function () {
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canvas = document.getElementById('scene');
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  } catch (e) {
+    document.getElementById('error').style.display = 'flex';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0806);
+  scene.fog = new THREE.Fog(0x0b0806, 10, 22);
+
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  camera.position.set(0, 1.5, 9);
+  camera.lookAt(0, 0.3, 0);
+
+  // Environment for metallic reflections: dark room, warm panel above, cool panel at the side
+  var pmrem = new THREE.PMREMGenerator(renderer);
+  var envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.BoxGeometry(12, 12, 12), new THREE.MeshBasicMaterial({ color: 0x0b0806, side: THREE.BackSide })));
+  var warmPanel = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  warmPanel.material.color.setRGB(2.4, 0.9, 0.3);
+  warmPanel.position.set(0, 4, 0); warmPanel.rotation.x = Math.PI / 2;
+  envScene.add(warmPanel);
+  var coolPanel = new THREE.Mesh(new THREE.PlaneGeometry(3, 4), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  coolPanel.material.color.setRGB(0.18, 0.22, 0.32);
+  coolPanel.position.set(-5, 1, 2); coolPanel.rotation.y = Math.PI / 2;
+  envScene.add(coolPanel);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+
+  // Anvil silhouette, the same shape as the flat drawing in the mockup, extruded into 3D
+  var S = 70;
+  function P(x, y) { return [(x - 190) / S, (158 - y) / S]; }
+  var shape = new THREE.Shape();
+  function m(x, y) { var p = P(x, y); shape.moveTo(p[0], p[1]); }
+  function l(x, y) { var p = P(x, y); shape.lineTo(p[0], p[1]); }
+  function c(x1, y1, x2, y2, x, y) { var a = P(x1, y1), b = P(x2, y2), d = P(x, y); shape.bezierCurveTo(a[0], a[1], b[0], b[1], d[0], d[1]); }
+  m(66, 46); l(336, 46); l(336, 80); l(276, 80);
+  c(254, 80, 244, 94, 244, 112); l(244, 124); l(286, 124); l(298, 158);
+  l(86, 158); l(98, 124); l(140, 124); l(140, 112);
+  c(140, 94, 130, 80, 108, 80); l(76, 80);
+  c(46, 80, 22, 70, 2, 57); c(24, 52, 44, 46, 66, 46);
+
+  var depth = 1.3;
+  var anvilGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: depth, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 5, curveSegments: 32
+  });
+  anvilGeo.computeBoundingBox();
+  var bb = anvilGeo.boundingBox;
+  var cx = (bb.min.x + bb.max.x) / 2;
+  var cy = (bb.min.y + bb.max.y) / 2;
+  anvilGeo.translate(-cx, -cy, -depth / 2);
+  anvilGeo.computeBoundingBox();
+  var top = (158 - 46) / S - cy;          // flat working face of the anvil
+  var bottom = anvilGeo.boundingBox.min.y;
+
+  var anvil = new THREE.Mesh(anvilGeo, new THREE.MeshStandardMaterial({ color: 0x2b211b, metalness: 0.75, roughness: 0.36, envMapIntensity: 1.0 }));
+
+  // Hot metal bar with a heat gradient: white in the middle, red at the ends
+  var gradCanvas = document.createElement('canvas'); gradCanvas.width = 256; gradCanvas.height = 4;
+  var g = gradCanvas.getContext('2d');
+  var grad = g.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0, '#2a0a03'); grad.addColorStop(0.18, '#a8320c'); grad.addColorStop(0.34, '#ff7a2a');
+  grad.addColorStop(0.5, '#fff1d6'); grad.addColorStop(0.66, '#ff7a2a'); grad.addColorStop(0.82, '#a8320c'); grad.addColorStop(1, '#2a0a03');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 4);
+  var barTex = new THREE.CanvasTexture(gradCanvas);
+  var barMat = new THREE.MeshStandardMaterial({ color: 0x120804, emissive: 0xffffff, emissiveMap: barTex, emissiveIntensity: 2.2, roughness: 0.55, metalness: 0.2 });
+  var barX = (192 - 190) / S - cx;
+  var barH = 0.17;
+  var bar = new THREE.Mesh(new THREE.BoxGeometry(2.1, barH, 0.34), barMat);
+  bar.position.set(barX, top + 0.07 + barH / 2, 0);
+  var barTop = bar.position.y + barH / 2;
+
+  var forge = new THREE.Group();
+  forge.add(anvil); forge.add(bar);
+  scene.add(forge);
+
+  // Lights
+  var heat = new THREE.PointLight(0xff8a3d, 3.2, 7, 2);
+  heat.position.set(barX, barTop + 0.45, 0.5);
+  forge.add(heat);
+  var rim = new THREE.DirectionalLight(0xff6a20, 1.3); rim.position.set(3, 3, -4); scene.add(rim);
+  var key = new THREE.DirectionalLight(0x8a97b8, 0.35); key.position.set(-4, 3, 5); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0x3a2a20, 0x000000, 0.35));
+
+  // Floor with a soft contact shadow
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x0e0a08, roughness: 0.92, metalness: 0 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = bottom;
+  scene.add(floor);
+  var shCanvas = document.createElement('canvas'); shCanvas.width = shCanvas.height = 128;
+  var sg = shCanvas.getContext('2d');
+  var sgr = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  sgr.addColorStop(0, 'rgba(0,0,0,0.75)'); sgr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
+  var shadow = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = bottom + 0.01;
+  forge.add(shadow);
+
+  // Shared round glow texture for particles
+  var dotCanvas = document.createElement('canvas'); dotCanvas.width = dotCanvas.height = 64;
+  var dg = dotCanvas.getContext('2d');
+  var dgr = dg.createRadialGradient(32, 32, 0, 32, 32, 32);
+  dgr.addColorStop(0, 'rgba(255,255,255,1)'); dgr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); dgr.addColorStop(1, 'rgba(255,255,255,0)');
+  dg.fillStyle = dgr; dg.fillRect(0, 0, 64, 64);
+  var dotTex = new THREE.CanvasTexture(dotCanvas);
+
+  // Sparks rising from the hot bar
+  var N = 220;
+  var sPos = new Float32Array(N * 3), sCol = new Float32Array(N * 3);
+  var sVel = new Float32Array(N * 3), sLife = new Float32Array(N), sMax = new Float32Array(N);
+  for (var i = 0; i < N; i++) { sPos[i * 3 + 1] = -100; }
+  var sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+  var sparks = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 0.075, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  forge.add(sparks);
+
+  function spawn(count, power) {
+    for (var i = 0; i < N && count > 0; i++) {
+      if (sLife[i] > 0) continue;
+      count--;
+      sPos[i * 3] = barX + (Math.random() - 0.5) * 1.6;
+      sPos[i * 3 + 1] = barTop;
+      sPos[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
+      sVel[i * 3] = (Math.random() - 0.5) * 1.4 * power;
+      sVel[i * 3 + 1] = (0.7 + Math.random() * 1.6) * power;
+      sVel[i * 3 + 2] = (Math.random() - 0.5) * 0.9 * power;
+      sMax[i] = sLife[i] = 0.7 + Math.random() * 1.5;
+    }
+  }
+
+  // Molten drops falling from above onto the bar: the fire coming from the Ember logo
+  var D = 16;
+  var dPos = new Float32Array(D * 3), dCol = new Float32Array(D * 3);
+  var streamTop = barTop + 5.5;
+  for (var j = 0; j < D; j++) {
+    dPos[j * 3] = barX; dPos[j * 3 + 1] = barTop + (j / D) * (streamTop - barTop); dPos[j * 3 + 2] = 0;
+  }
+  var dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+  dGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3));
+  var drops = new THREE.Points(dGeo, new THREE.PointsMaterial({ size: 0.09, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  forge.add(drops);
+
+  // Post-processing: bloom makes the hot metal and sparks actually glow
+  var composer = new THREE.EffectComposer(renderer);
+  composer.addPass(new THREE.RenderPass(scene, camera));
+  var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 1.05, 0.55, 0.72);
+  composer.addPass(bloom);
+  composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    var s = Math.min(1, camera.aspect / 1.15);
+    forge.scale.setScalar(Math.max(0.42, s));
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Pointer: the anvil turns toward the pointer
+  var targetX = 0, targetY = 0;
+  window.addEventListener('pointermove', function (e) {
+    targetX = (e.clientX / window.innerWidth) * 2 - 1;
+    targetY = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+
+  // Strike: a burst of sparks and a flash of heat
+  var flash = 0;
+  function strike() { spawn(70, 1.5); flash = 1; }
+  document.getElementById('strike').addEventListener('click', strike);
+  canvas.addEventListener('click', strike);
+
+  var clock = new THREE.Clock();
+  var t = 0, emitAcc = 0, nextStrike = 2.6;
+  function frame() {
+    var dt = Math.min(clock.getDelta(), 0.05);
+    if (!reduceMotion) t += dt;
+
+    var baseY = -0.45;
+    forge.rotation.y += ((baseY + targetX * 0.55 + Math.sin(t * 0.35) * 0.06) - forge.rotation.y) * 0.05;
+    forge.rotation.x += ((targetY * 0.08) - forge.rotation.x) * 0.05;
+
+    flash = Math.max(0, flash - dt * 2.2);
+    var flicker = reduceMotion ? 1 : 0.9 + Math.sin(t * 9.1) * 0.05 + Math.sin(t * 23.7) * 0.04;
+    barMat.emissiveIntensity = 2.1 * flicker + flash * 1.6;
+    heat.intensity = 3.0 * flicker + flash * 3;
+
+    if (!reduceMotion) {
+      emitAcc += dt * 22;
+      while (emitAcc >= 1) { spawn(1, 1); emitAcc -= 1; }
+      nextStrike -= dt;
+      if (nextStrike <= 0) { strike(); nextStrike = 2.4 + Math.random() * 1.6; }
+    }
+
+    for (var i = 0; i < N; i++) {
+      var k3 = i * 3;
+      if (sLife[i] > 0) {
+        if (!reduceMotion) sLife[i] -= dt;
+        sVel[k3 + 1] -= 1.1 * dt;
+        sVel[k3] *= 0.992; sVel[k3 + 2] *= 0.992;
+        sPos[k3] += sVel[k3] * dt; sPos[k3 + 1] += sVel[k3 + 1] * dt; sPos[k3 + 2] += sVel[k3 + 2] * dt;
+        var k = Math.max(0, sLife[i] / sMax[i]);
+        sCol[k3] = 2.4 * k; sCol[k3 + 1] = (1.3 * k * k + 0.25 * k); sCol[k3 + 2] = 0.5 * k * k * k;
+        if (sLife[i] <= 0) { sPos[k3 + 1] = -100; sCol[k3] = sCol[k3 + 1] = sCol[k3 + 2] = 0; }
+      }
+    }
+    sGeo.attributes.position.needsUpdate = true;
+    sGeo.attributes.color.needsUpdate = true;
+
+    for (var j = 0; j < D; j++) {
+      var j3 = j * 3;
+      if (!reduceMotion) dPos[j3 + 1] -= 3.4 * dt;
+      if (dPos[j3 + 1] < barTop + 0.02) { dPos[j3 + 1] = streamTop + Math.random() * 0.4; }
+      dPos[j3] = barX + Math.sin(t * 3 + j) * 0.01;
+      var near = 1 - (dPos[j3 + 1] - barTop) / (streamTop - barTop);
+      var b = 0.35 + near * 1.6;
+      dCol[j3] = 2.0 * b; dCol[j3 + 1] = 0.85 * b; dCol[j3 + 2] = 0.25 * b;
+    }
+    dGeo.attributes.position.needsUpdate = true;
+    dGeo.attributes.color.needsUpdate = true;
+
+    composer.render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

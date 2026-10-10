@@ -1,39 +1,27 @@
 import { NextFunction, Request, Response } from "express";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { StatusCodes } from "http-status-codes";
-import Lesson from "../models/Lesson.js";
-import { ANSWER_KEY_FIELDS, lessonForViewer } from "../lib/sanitizeLesson.js";
+import Lesson, { type ILessonDocument } from "../models/Lesson.js";
+import Path from "../models/Path.js";
+import { lessonForViewer } from "../lib/sanitizeLesson.js";
+import { assertLessonAccessible, floorInfo } from "../lib/lessonAccess.js";
 import { gradeQuiz } from "../lib/gradeQuiz.js";
 import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonCompletion.js";
 import type { SubmitQuizInput } from "../validation/lesson.js";
 
-export async function getLessonsByfloor(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
-  try {
-    const { pathId, floor } = req.params as { pathId: string; floor: string };
-    const floorNum = parseInt(floor);
-
-    if (isNaN(floorNum) || floorNum < 0) {
-      errorResponse(res, "Invalid floor number", StatusCodes.BAD_REQUEST);
-      return;
-    }
-
-    const lessons = await Lesson.find({
-      academyId: req.user?.academyId,
-      pathId,
-      floor: floorNum,
-    })
-      // The list only needs metadata — never send answer keys or rubrics.
-      .select(ANSWER_KEY_FIELDS)
-      .sort({ order: 1 });
-
-    successResponse(res, lessons, "Lessons retrieved successfully", StatusCodes.OK);
-  } catch (error) {
-    next(error);
-  }
+// Shared by both single-lesson GETs: lock check for students, then the
+// viewer-appropriate lesson (answer keys only for instructors) plus its floor.
+async function sendLesson(req: Request, res: Response, lesson: ILessonDocument) {
+  await assertLessonAccessible(req.user, lesson); // throws 403 LESSON_LOCKED
+  const path = await Path.findById(lesson.pathId).select("floors");
+  const viewed = lessonForViewer(lesson, req.user);
+  const body = viewed instanceof Lesson ? viewed.toObject() : viewed;
+  successResponse(
+    res,
+    { ...body, floor: floorInfo(path, lesson) },
+    "Lesson retrieved successfully",
+    StatusCodes.OK
+  );
 }
 
 export async function getLessonByIdOnly(
@@ -54,7 +42,7 @@ export async function getLessonByIdOnly(
       return;
     }
 
-    successResponse(res, lessonForViewer(lesson, req.user), "Lesson retrieved successfully", StatusCodes.OK);
+    await sendLesson(req, res, lesson);
   } catch (error) {
     next(error);
   }
@@ -66,9 +54,9 @@ export async function getLessonById(
   next: NextFunction
 ) {
   try {
-    const { pathId, floor, id } = req.params as {
+    const { pathId, floorId, id } = req.params as {
       pathId: string;
-      floor: string;
+      floorId: string;
       id: string;
     };
 
@@ -76,7 +64,7 @@ export async function getLessonById(
       _id: id,
       academyId: req.user?.academyId,
       pathId,
-      floor: parseInt(floor),
+      floorId,
     });
 
     if (!lesson) {
@@ -84,7 +72,7 @@ export async function getLessonById(
       return;
     }
 
-    successResponse(res, lessonForViewer(lesson, req.user), "Lesson retrieved successfully", StatusCodes.OK);
+    await sendLesson(req, res, lesson);
   } catch (error) {
     next(error);
   }
@@ -116,6 +104,8 @@ export async function submitQuiz(
       errorResponse(res, enrollment.message, enrollment.status);
       return;
     }
+
+    await assertLessonAccessible(req.user, lesson); // throws 403 LESSON_LOCKED
 
     if (lesson.type !== "quiz" || !lesson.quiz || lesson.quiz.questions.length === 0) {
       errorResponse(res, "This lesson has no checkpoint to submit", StatusCodes.BAD_REQUEST);

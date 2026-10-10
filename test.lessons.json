@@ -1,0 +1,450 @@
+[{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c5056a"
+  },
+  "title": "HTTP Request Practice",
+  "type": "challenge",
+  "floor": 0,
+  "order": 2,
+  "xpReward": 25,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c214"
+  },
+  "content": "",
+  "challenge": {
+    "prompt": "Return a JSON response containing { \"message\": \"Hello from the server\" }",
+    "testCases": [
+      {
+        "expectedOutput": "{\"message\":\"Hello from the server\"}",
+        "_id": {
+          "$oid": "6a87c97f0a42e16499c5056b"
+        }
+      }
+    ]
+  },
+  "mdxSlug": "backend/floor-0/02-http-request-practice",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c50565"
+  },
+  "title": "What is HTML?",
+  "type": "theory",
+  "floor": 0,
+  "order": 1,
+  "xpReward": 10,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c213"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "mdxSlug": "frontend/floor-0/01-what-is-html",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.943Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.943Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c50566"
+  },
+  "title": "Your First Tags",
+  "type": "challenge",
+  "floor": 0,
+  "order": 2,
+  "xpReward": 25,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c213"
+  },
+  "content": "",
+  "challenge": {
+    "prompt": "Create an `h1` tag with the text 'Welcome to COOD' and a paragraph tag with the text 'Let's start building.'",
+    "testCases": [
+      {
+        "expectedOutput": "<h1>Welcome to COOD</h1><p>Let's start building.</p>",
+        "_id": {
+          "$oid": "6a87c97f0a42e16499c50567"
+        }
+      }
+    ]
+  },
+  "mdxSlug": "frontend/floor-0/02-first-tags",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c50569"
+  },
+  "title": "What is a Server?",
+  "type": "theory",
+  "floor": 0,
+  "order": 1,
+  "xpReward": 10,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c214"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "mdxSlug": "backend/floor-0/01-what-is-a-server",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c50568"
+  },
+  "title": "HTML Basics Quiz",
+  "type": "quiz",
+  "floor": 0,
+  "order": 3,
+  "xpReward": 15,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c213"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "mdxSlug": "frontend/floor-0/03-html-basics-quiz",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.944Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c5056c"
+  },
+  "title": "What is a PC?",
+  "type": "theory",
+  "floor": 0,
+  "order": 1,
+  "xpReward": 10,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c212"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "mdxSlug": "intro-computers/floor-0/01-what-is-a-pc",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.945Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.945Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97f0a42e16499c5056d"
+  },
+  "title": "Computer Parts Quiz",
+  "type": "quiz",
+  "floor": 0,
+  "order": 2,
+  "xpReward": 15,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "pathId": {
+    "$oid": "6a87c97b7fd093191881c212"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "mdxSlug": "intro-computers/floor-0/02-computer-parts-quiz",
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:59.945Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:59.945Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a9ce442c0cf07a9f85bfcd6"
+  },
+  "title": "loiho",
+  "type": "theory",
+  "floor": 4,
+  "order": 1,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a85192cdf41380e2ecdfe9c"
+  },
+  "pathId": {
+    "$oid": "6a9ce429c0cf07a9f85bfcd5"
+  },
+  "content": "lijl",
+  "challenge": {
+    "testCases": []
+  },
+  "mdxSlug": "lk,n",
+  "xpReward": 10,
+  "createdAt": {
+    "$date": "2026-09-06T03:55:46.854Z"
+  },
+  "updatedAt": {
+    "$date": "2026-09-06T03:55:46.854Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ac314ca1be725b05db7295f"
+  },
+  "title": "Html Checkpoint",
+  "type": "quiz",
+  "floor": 0,
+  "order": 2,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a85192cdf41380e2ecdfe9c"
+  },
+  "pathId": {
+    "$oid": "6a9ce429c0cf07a9f85bfcd5"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "quiz": {
+    "questions": [
+      {
+        "prompt": "Which tag creates the largest heading?",
+        "choices": [
+          {
+            "text": "<h1>",
+            "isCorrect": true,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72952"
+            }
+          },
+          {
+            "text": "<h6>",
+            "isCorrect": false,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72953"
+            }
+          },
+          {
+            "text": "<head>",
+            "isCorrect": false,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72954"
+            }
+          },
+          {
+            "text": "<title>",
+            "isCorrect": false,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72955"
+            }
+          }
+        ],
+        "explanation": "Explanation: <h1> is the top-level heading. <head> holds page metadata and isn't visible content.",
+        "_id": {
+          "$oid": "6ac314ca1be725b05db72951"
+        }
+      },
+      {
+        "prompt": "Which of these are valid HTML elements?",
+        "choices": [
+          {
+            "text": "<p>",
+            "isCorrect": true,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72957"
+            }
+          },
+          {
+            "text": "<img>",
+            "isCorrect": true,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72958"
+            }
+          },
+          {
+            "text": "<div>",
+            "isCorrect": true,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db72959"
+            }
+          },
+          {
+            "text": "<print>",
+            "isCorrect": false,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db7295a"
+            }
+          },
+          {
+            "text": "<paragraph>",
+            "isCorrect": false,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db7295b"
+            }
+          }
+        ],
+        "explanation": "Explanation: HTML has <p>, <img> and <div>. <print> and <paragraph> don't exist.",
+        "_id": {
+          "$oid": "6ac314ca1be725b05db72956"
+        }
+      },
+      {
+        "prompt": "HTML is a programming language.",
+        "choices": [
+          {
+            "text": "True",
+            "isCorrect": false,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db7295d"
+            }
+          },
+          {
+            "text": "False",
+            "isCorrect": true,
+            "_id": {
+              "$oid": "6ac314ca1be725b05db7295e"
+            }
+          }
+        ],
+        "explanation": "Explanation: HTML is a markup language. It describes structure and has no logic.",
+        "_id": {
+          "$oid": "6ac314ca1be725b05db7295c"
+        }
+      }
+    ]
+  },
+  "mdxSlug": "lk/floor-0/02-html-checkpoint",
+  "xpReward": 15,
+  "createdAt": {
+    "$date": "2026-10-05T03:08:58.843Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-05T03:08:58.843Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ac315ee1be725b05db729b7"
+  },
+  "title": "Web basics in your own words",
+  "type": "written",
+  "floor": 0,
+  "order": 2,
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "createdBy": {
+    "$oid": "6a85192cdf41380e2ecdfe9c"
+  },
+  "pathId": {
+    "$oid": "6a9ce429c0cf07a9f85bfcd5"
+  },
+  "content": "",
+  "challenge": {
+    "testCases": []
+  },
+  "written": {
+    "questions": [
+      {
+        "prompt": "In your own words, what is HTML and what is it used for?",
+        "keyPoints": [
+          "HTML defines the structure of a web page's content",
+          "It uses tags or elements, like headings, paragraphs and links, to mark up content",
+          "Browsers read the HTML to display the page"
+        ],
+        "referenceAnswer": "HTML (HyperText Markup Language) gives a web page its structure. You wrap content in tags such as headings, paragraphs and links, and the browser reads those tags to decide how to display the page.",
+        "_id": {
+          "$oid": "6ac315ee1be725b05db729b6"
+        }
+      }
+    ]
+  },
+  "mdxSlug": "lk/floor-0/02-web-basics-in-your-own-words",
+  "xpReward": 25,
+  "createdAt": {
+    "$date": "2026-10-05T03:13:50.732Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-05T03:13:50.732Z"
+  },
+  "__v": 0
+}]

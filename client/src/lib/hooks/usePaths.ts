@@ -11,6 +11,10 @@ export type Path = {
   accentColor: string;
   goldColor: string;
   lightColor: string;
+  // Ordered floors (array position = floor order).
+  floors?: { _id: string; name: string; description?: string }[];
+  // % of the previous floor needed to unlock the next (100 = strict).
+  unlockThreshold?: number;
   createdBy?: string;
 };
 

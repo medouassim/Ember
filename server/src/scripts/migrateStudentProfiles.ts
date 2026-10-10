@@ -111,8 +111,6 @@ async function migrate() {
         activePathId: student.activePathId ?? null,
         rank: toRank(student.rank),
         xp: student.xp ?? 0,
-        currentFloor: student.currentFloor ?? 0,
-        completedFloors: student.completedFloors ?? [],
         completedLessons: student.completedLessons ?? [],
         duelRecord: {
           wins: student.duelRecord?.wins ?? 0,
@@ -129,7 +127,7 @@ async function migrate() {
           : {}),
       };
 
-      const summary = `xp=${profileData.xp} rank=${profileData.rank} paths=${profileData.enrolledPaths.length} floors=${profileData.completedFloors.length} lessons=${profileData.completedLessons.length} pomodoro=${profileData.pomodoroStreak}/${profileData.totalPomodoroSessions}`;
+      const summary = `xp=${profileData.xp} rank=${profileData.rank} paths=${profileData.enrolledPaths.length} lessons=${profileData.completedLessons.length} pomodoro=${profileData.pomodoroStreak}/${profileData.totalPomodoroSessions}`;
 
       if (isDryRun) {
         console.log(`   WOULD CREATE ${label}`);

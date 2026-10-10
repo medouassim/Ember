@@ -34,7 +34,9 @@ export interface IWritten {
 }
 
 export interface ILesson {
-  floor: number;
+  // Entry in the lesson's path's `floors`.
+  floorId: Types.ObjectId;
+  // Server-managed position within the floor, contiguous from 1.
   order: number;
   title: string;
   type: "theory" | "challenge" | "quiz" | "written";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowRight, Flame, Sparkles, Timer } from "lucide-react";
 import { usePaths } from "@/lib/hooks/usePaths";
-import { useProgress, computeCompletionPct } from "@/lib/hooks/useProgress";
+import { usePathProgress, progressPct } from "@/lib/hooks/usePathProgress";
 import { usePomodoroStreak } from "@/lib/hooks/usePomodoroStreak";
 import { getRankProgress } from "@/lib/rank";
 import RankBadge from "./RankBadge";
@@ -15,8 +15,8 @@ import type { User } from "@/lib/auth-context";
 function EnrolledPathRow({ pathId, academySlug }: { pathId: string; academySlug: string }) {
   const { data: paths } = usePaths();
   const path = paths?.find((p) => p._id === pathId);
-  const { data: progress } = useProgress(pathId);
-  const pct = progress ? computeCompletionPct(progress.floors) : 0;
+  const { data: progress } = usePathProgress(pathId);
+  const pct = progressPct(progress);
 
   if (!path) return null;
 

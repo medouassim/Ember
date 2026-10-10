@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Award, BookOpen, BrainCircuit, CheckCircle2, ChevronLeft, MessageSquareText, Sparkles, Target } from "lucide-react";
+import { Award, BookOpen, BrainCircuit, CheckCircle2, ChevronLeft, Lock, MessageSquareText, Sparkles, Target } from "lucide-react";
 import axios from "axios";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -21,7 +21,8 @@ type Lesson = {
   _id: string;
   title: string;
   type: LessonType;
-  floor: number;
+  // The lesson's floor on its path (server-provided).
+  floor: { _id: string; name: string } | null;
   xpReward: number;
   content?: string;
   pathId: string;
@@ -39,6 +40,16 @@ type CompleteResult = {
   alreadyCompleted?: boolean;
 };
 
+// The server answers 403 { code: "LESSON_LOCKED" } for a lesson the student
+// hasn't unlocked yet — an expected state, not an error.
+function isLessonLocked(error: unknown): boolean {
+  return (
+    axios.isAxiosError(error) &&
+    error.response?.status === 403 &&
+    error.response.data?.code === "LESSON_LOCKED"
+  );
+}
+
 function useLesson(lessonId: string) {
   return useQuery<Lesson>({
     queryKey: ["lesson", lessonId],
@@ -46,6 +57,9 @@ function useLesson(lessonId: string) {
       const res = await api.get(`/lessons/id/${lessonId}`);
       return res.data.data;
     },
+    // 4xx answers (locked, not found) won't change on a retry.
+    retry: (failureCount, error) =>
+      !(axios.isAxiosError(error) && (error.response?.status ?? 500) < 500) && failureCount < 1,
   });
 }
 
@@ -96,7 +110,7 @@ export default function LessonPage() {
     if (!lesson) return;
     setContext({
       house: pathName,
-      floor: lesson.floor,
+      floor: lesson.floor?.name,
       lessonTitle: lesson.title,
       lessonType: lesson.type,
     });
@@ -125,6 +139,8 @@ export default function LessonPage() {
     onSuccess: (data) => {
       setResult(data);
       queryClient.invalidateQueries({ queryKey: ["me"] });
+      // Completing a lesson can unlock the next one — refresh the path map.
+      queryClient.invalidateQueries({ queryKey: ["progress"] });
       // useAuth().user comes from /auth/, not the ["me"] query — without this
       // completedLessons stays stale and revisiting the lesson would still
       // offer the button.
@@ -143,12 +159,35 @@ export default function LessonPage() {
     );
   }
 
+  if (isLessonLocked(error)) {
+    return (
+      <div className="p-6 md:p-10 max-w-5xl mx-auto">
+        <div className="max-w-lg rounded-3xl border border-border bg-surface px-6 py-8 text-center">
+          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <Lock size={22} />
+          </div>
+          <h1 className="text-xl font-bold text-text">This lesson isn&apos;t unlocked yet</h1>
+          <p className="mt-2 text-sm text-text-muted">
+            Finish the lessons before it on your path, and it&apos;ll open up.
+          </p>
+          <Link
+            href={`/academies/${academySlug}/app/paths`}
+            className="mt-6 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-semibold text-white transition-all hover:opacity-90"
+            style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
+          >
+            <ChevronLeft size={16} /> Back to your path
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (error || !lesson) {
     return (
       <div className="p-6 md:p-10 max-w-5xl mx-auto">
         <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 max-w-lg">
           {axios.isAxiosError(error)
-            ? error.response?.data?.message || "Failed to load lesson."
+            ? error.response?.data?.error || error.response?.data?.message || "Failed to load lesson."
             : "Failed to load lesson."}
         </p>
       </div>
@@ -166,7 +205,9 @@ export default function LessonPage() {
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full">
             {lessonMeta && <lessonMeta.icon size={14} />} {lessonMeta?.label}
           </span>
-          <span className="text-xs font-medium text-text-muted bg-surface border border-border px-3 py-1.5 rounded-full">Floor {lesson.floor}</span>
+          {lesson.floor && (
+            <span className="text-xs font-medium text-text-muted bg-surface border border-border px-3 py-1.5 rounded-full">{lesson.floor.name}</span>
+          )}
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-full"><Sparkles size={13} /> {lesson.xpReward} XP</span>
         </div>
         <h1 className="max-w-3xl text-3xl md:text-4xl font-bold tracking-tight text-white">{lesson.title}</h1>

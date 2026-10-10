@@ -20,8 +20,6 @@ export type StudentProfile = {
   rank: StudentRank;
 
   xp: number;
-  currentFloor: number;
-  completedFloors: number[];
   completedLessons: string[];
 
   duelRecord: {

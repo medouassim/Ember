@@ -47,14 +47,8 @@ const StudentProfileSchema = new Schema<IStudentProfileDocument>(
       type: Number,
       default: 0,
     },
-    currentFloor: {
-      type: Number,
-      default: 0,
-    },
-    completedFloors: {
-      type: [Number],
-      default: [],
-    },
+    // No currentFloor / completedFloors: floor progress is derived from
+    // completed lessons (lib/pathState.ts). Old documents may still have them.
     completedLessons: {
       type: [Schema.Types.ObjectId],
       default: [],

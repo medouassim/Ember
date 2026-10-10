@@ -10,6 +10,7 @@ import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonComplet
 import { EVAL_DEADLINE_MS, evaluateWritten, type ModelCallUsage } from "../lib/evaluateWritten.js";
 import { scoreWritten } from "../lib/writtenScoring.js";
 import { reconcileWrittenCompletion } from "../lib/writtenCompletion.js";
+import { assertLessonAccessible } from "../lib/lessonAccess.js";
 import type { SubmitWrittenInput } from "../validation/lesson.js";
 
 // A pending claim older than this is treated as a crashed attempt and may be
@@ -103,6 +104,8 @@ export async function submitWritten(req: Request, res: Response, next: NextFunct
       errorResponse(res, enrollment.message, enrollment.status);
       return;
     }
+
+    await assertLessonAccessible(req.user, lesson); // throws 403 LESSON_LOCKED
 
     const questions = lesson.written?.questions ?? [];
     if (lesson.type !== "written" || questions.length === 0) {
@@ -257,6 +260,11 @@ export async function getWrittenResult(req: Request, res: Response, next: NextFu
       status: "evaluated",
     });
     if (!submission) {
+      // Locked beats "nothing here yet". A student with an evaluated
+      // submission skips the check: they took it while it was open, and a
+      // lesson inserted before it later must not hide their result (or block
+      // the completion repair below).
+      await assertLessonAccessible(req.user, lesson); // throws 403 LESSON_LOCKED
       errorResponse(res, "No evaluated submission for this lesson", StatusCodes.NOT_FOUND);
       return;
     }

@@ -28,8 +28,7 @@ export interface IStudentProfile {
 
   // XP & Progress
   xp: number;
-  currentFloor: number;
-  completedFloors: number[];
+  // Floor progress is derived from completedLessons + the path's floors.
   completedLessons: Types.ObjectId[];
 
   // Dueling Club

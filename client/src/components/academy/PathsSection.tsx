@@ -19,7 +19,6 @@ type IconComponent = (props: { size?: string }) => JSX.Element;
 type PathFlavor = {
   universe: string;
   tags: string[];
-  totalFloors: number;
   locked: boolean;
   Icon: IconComponent;
 };
@@ -32,42 +31,36 @@ const PATH_FLAVOR: Record<string, PathFlavor> = {
   "intro-computers": {
     universe: "Harry Potter universe",
     tags: ["Hardware", "Files", "Terminal", "The internet"],
-    totalFloors: 3,
     locked: false,
     Icon: IconWand,
   },
   frontend: {
     universe: "Naruto universe",
     tags: ["HTML", "CSS", "JavaScript", "React"],
-    totalFloors: 7,
     locked: false,
     Icon: IconBolt,
   },
   backend: {
     universe: "Attack on Titan universe",
     tags: ["Node.js", "APIs", "SQL", "Auth"],
-    totalFloors: 6,
     locked: true,
     Icon: IconWing,
   },
   fullstack: {
     universe: "One Punch Man universe",
     tags: ["Frontend", "Backend", "Deploy", "Testing"],
-    totalFloors: 8,
     locked: true,
     Icon: IconFist,
   },
   "cs-fundamentals": {
     universe: "Death Note universe",
     tags: ["Algorithms", "Data structures", "Big O", "Logic"],
-    totalFloors: 4,
     locked: true,
     Icon: IconEye,
   },
   nextjs: {
     universe: "My Hero Academia universe",
     tags: ["App router", "Server components", "API routes", "Deploy"],
-    totalFloors: 4,
     locked: true,
     Icon: IconRocket,
   },
@@ -76,7 +69,6 @@ const PATH_FLAVOR: Record<string, PathFlavor> = {
 const DEFAULT_FLAVOR: PathFlavor = {
   universe: "",
   tags: [],
-  totalFloors: 1,
   locked: false,
   Icon: IconWand,
 };
@@ -108,7 +100,8 @@ function toCardModel(path: ApiPath): CardModel {
     universe: flavor.universe,
     title: path.description,
     tags: flavor.tags,
-    totalFloors: flavor.totalFloors,
+    // Real floor count from the path (stored floors), never a guess.
+    totalFloors: Math.max(path.floors?.length ?? 1, 1),
     completedFloors: 0,
     locked: flavor.locked,
     bg: path.accentColor,

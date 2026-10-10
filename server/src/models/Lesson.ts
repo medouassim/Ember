@@ -49,10 +49,14 @@ const LessonSchema = new Schema<ILessonDocument>({
     required: true,
     default: "theory",
   },
-  floor: {
-    type: Number,
+  // An entry in this lesson's path's `floors`. Old documents may still
+  // carry a numeric `floor` from before floors had ids (see migrateFloors).
+  floorId: {
+    type: Schema.Types.ObjectId,
     required: true,
   },
+  // Server-managed position within the floor, contiguous from 1
+  // (lib/lessonOrdering.ts). Instructors never set it directly.
   order: {
     type: Number,
     required: true,
@@ -105,14 +109,17 @@ const LessonSchema = new Schema<ILessonDocument>({
     type: WrittenSchema,
   },
   // Internal unique key, not MDX-related despite the name. Generated
-  // server-side in createLesson from path slug + floor + order + title and
-  // never changed afterwards.
+  // server-side in createLesson from path slug + title and never changed
+  // afterwards.
   mdxSlug: {
     type: String,
     required: true,
     // removed field-level unique — see compound index below
   },
 }, { timestamps: true });
+
+// Floor contents in order (progress, access checks, renumbering).
+LessonSchema.index({ pathId: 1, floorId: 1, order: 1 });
 
 // Each academy can have its own lesson slugs — no global collision
 LessonSchema.index({ academyId: 1, mdxSlug: 1 }, { unique: true });

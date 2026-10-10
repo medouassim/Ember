@@ -7,7 +7,8 @@ import { createContext, useCallback, useContext, useState, ReactNode } from "rea
 // by the backend until it's taught to read it.
 export type JimmyContextData = {
   house?: string;
-  floor?: number;
+  // Floor name (e.g. "Basics"), not a number.
+  floor?: string;
   lessonTitle?: string;
   lessonType?: string;
   hintsUsed?: number;

@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
-import Path from "../models/Path.js";
+import Path, { DEFAULT_FLOOR_NAME } from "../models/Path.js";
 import Academy from "../models/Academy.js";
 import User from "../models/User.js";
 
@@ -83,9 +83,10 @@ async function seed() {
       process.exit(1);
     }
 
-    // Attach academyId + createdBy to every path
+    // Attach academyId + createdBy + the default first floor to every path
     const paths = pathsData.map((path) => ({
       ...path,
+      floors: [{ name: DEFAULT_FLOOR_NAME }],
       academyId: academy._id,
       createdBy: owner._id,
     }));

@@ -13,7 +13,7 @@ import { Types } from "mongoose";
 
 type IdLike = { toString(): string };
 
-function makeIdPicker(existingIds: Iterable<IdLike>) {
+export function makeIdPicker(existingIds: Iterable<IdLike>) {
   const existing = new Set(Array.from(existingIds, (id) => id.toString()));
   const used = new Set<string>();
   return (requested: string | undefined): Types.ObjectId => {
@@ -74,4 +74,11 @@ export function reconcileWrittenIds(
       _id: pickQuestionId(question._id),
     })),
   };
+}
+
+type FloorInput = { _id?: string; name: string; description?: string };
+
+export function reconcileFloorIds(incoming: FloorInput[], existing?: { _id: IdLike }[] | null) {
+  const pickFloorId = makeIdPicker((existing ?? []).map((f) => f._id));
+  return incoming.map((floor) => ({ ...floor, _id: pickFloorId(floor._id) }));
 }

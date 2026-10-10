@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { usePaths } from "@/lib/hooks/usePaths";
-import { useProgress, toFloorMapFloors } from "@/lib/hooks/useProgress";
+import { usePathProgress } from "@/lib/hooks/usePathProgress";
 import PathsSection from "@/components/academy/PathsSection";
 import FloorMap from "@/components/academy/FloorMap";
 import { pathTheme } from "@/lib/pathTheme";
@@ -43,7 +43,7 @@ function PathsPageContent() {
   }, [requestedPathId, user, activePathId, enrolledPaths, refreshUser, queryClient]);
 
   const { data: paths } = usePaths();
-  const { data: progress, isLoading: progressLoading } = useProgress(activePathId);
+  const { data: progress, isLoading: progressLoading } = usePathProgress(activePathId);
   const activePath = paths?.find((p) => p._id === activePathId);
 
   if (!user) return null;
@@ -93,13 +93,14 @@ function PathsPageContent() {
         </button>
       </div>
 
-      <FloorMap
-        floors={progress?.floors ? toFloorMapFloors(progress.floors) : []}
-        pathId={activePathId ?? undefined}
-        title={`Your ${activePath?.name ?? "Learning"} Journey`}
-        subtitle="You don't just learn. You climb."
-        theme={pathTheme(activePath)}
-      />
+      {progress && (
+        <FloorMap
+          progress={progress}
+          title={`Your ${activePath?.name ?? "Learning"} Journey`}
+          subtitle="You don't just learn. You climb."
+          theme={pathTheme(activePath)}
+        />
+      )}
     </div>
   );
 }

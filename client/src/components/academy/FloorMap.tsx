@@ -2,30 +2,18 @@
 
 import { useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import {
-  floorLessonsQuery,
-  useFloorLessons,
-} from "@/lib/hooks/useFloorLessons";
-import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
+import { ArrowRight, Check, Lock } from "lucide-react";
 import { LESSON_TYPE_LABELS } from "@/lib/lessonTypes";
+import type { PathProgress, ProgressFloor, ProgressLesson } from "@/lib/hooks/usePathProgress";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-type FloorStatus = "completed" | "current" | "locked";
-
-type Floor = {
-  number: number;
-  title: string;
-  lessons: number;
-  completedLessons: number;
-  xp: number;
-  earnedXp: number;
-  status: FloorStatus;
-};
+// Everything here renders the server's GET /progress/:pathId as-is: floor
+// states, lesson locks and nextLessonId all come from the server
+// (server/src/lib/pathState.ts). Nothing is derived client-side.
 
 type Theme = {
   primary: string;
@@ -37,173 +25,192 @@ type Theme = {
 // pathTheme() in @/lib/pathTheme, not from any slug-keyed map.
 const DEFAULT_THEME: Theme = { primary: "var(--color-primary)", secondary: "var(--color-secondary)" };
 
-// Converts a hex color to an rgba() string so we can get translucent
-// tints/glows from a single theme color without needing separate
-// pre-computed variants for every universe.
-function hexToRgba(color: string, alpha: number): string {
+function tint(color: string, alpha: number): string {
   return `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
 }
 
-// Inline lesson list revealed when a floor is expanded.
-function FloorLessonList({
-  pathId,
-  floor,
-  isExpanded,
+const STATE_LABEL: Record<ProgressFloor["state"], string> = {
+  completed: "Completed",
+  current: "Current",
+  available: "Available",
+  locked: "Locked",
+  empty: "Coming soon",
+};
+
+function earnedXp(floor: ProgressFloor): number {
+  return floor.lessons.reduce((sum, l) => sum + (l.completed ? l.xpReward : 0), 0);
+}
+
+// ── Lessons ─────────────────────────────────────────────────────────
+
+function LessonRow({
+  lesson,
+  isNext,
   theme,
-  completedLessonIds,
-  onOpenLesson,
+  onOpen,
 }: {
-  pathId?: string;
-  floor: number;
-  isExpanded: boolean;
+  lesson: ProgressLesson;
+  isNext: boolean;
   theme: Theme;
-  completedLessonIds: Set<string>;
-  onOpenLesson: (lessonId: string) => void;
+  onOpen: (lessonId: string) => void;
 }) {
-  const { data: lessons, isLoading, isError } = useFloorLessons(
-    pathId,
-    floor,
-    isExpanded
+  const marker = (
+    <span
+      className="grid h-6 w-6 shrink-0 place-items-center rounded-full border"
+      style={{
+        background: lesson.completed ? theme.primary : "transparent",
+        borderColor: lesson.completed ? theme.primary : "var(--color-border)",
+        color: lesson.completed ? "white" : "var(--color-text-muted)",
+      }}
+    >
+      {lesson.completed ? <Check size={12} strokeWidth={3} /> : lesson.locked ? <Lock size={11} /> : null}
+    </span>
   );
 
-  return (
-    // grid-rows 0fr -> 1fr animates to the list's natural height, which a
-    // fixed max-height can't do for a variable number of lessons.
-    <div
-      className={`grid transition-all duration-300 ease-out ${
-        isExpanded ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"
-      }`}
-      aria-hidden={!isExpanded}
+  const typeBadge = (
+    <span
+      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+      style={{
+        background: lesson.locked ? "var(--color-border)" : tint(theme.primary, 0.15),
+        color: lesson.locked ? "var(--color-text-muted)" : theme.primary,
+      }}
     >
-      <div className="overflow-hidden">
-        <div className="border-t pt-4 space-y-2" style={{ borderColor: "var(--color-border)" }}>
-          {isLoading && (
-            <p className="text-xs text-text-muted">Loading lessons...</p>
-          )}
-          {isError && (
-            <p className="text-xs text-red-400">Couldn&apos;t load this floor&apos;s lessons.</p>
-          )}
-          {lessons?.length === 0 && (
-            <p className="text-xs text-text-muted italic">
-              No lessons have been added to this floor yet.
-            </p>
-          )}
-          {lessons?.map((lesson) => {
-            const done = completedLessonIds.has(lesson._id);
-            return (
-              <button
-                key={lesson._id}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenLesson(lesson._id);
-                }}
-                className="w-full flex items-center gap-3 rounded-lg border p-3 text-left transition-all hover:-translate-y-0.5"
-                style={{
-                  background: "var(--color-background)",
-                  borderColor: "var(--color-border)",
-                }}
-              >
-                <span
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full border"
-                  style={{
-                    background: done ? theme.primary : "transparent",
-                    borderColor: done ? theme.primary : "var(--color-border)",
-                  }}
-                >
-                  {done && (
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                      <path d="M20 6L9 17l-5-5" />
-                    </svg>
-                  )}
-                </span>
+      {LESSON_TYPE_LABELS[lesson.type]}
+    </span>
+  );
 
-                <span className="min-w-0 flex-1 text-sm font-medium text-white truncate">
-                  {lesson.title}
-                </span>
-
-                <span
-                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                  style={{
-                    background: hexToRgba(theme.primary, 0.15),
-                    color: theme.primary,
-                  }}
-                >
-                  {LESSON_TYPE_LABELS[lesson.type]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+  if (lesson.locked) {
+    // Not a button: locked lessons can't be opened (the server would 403).
+    return (
+      <div
+        aria-disabled="true"
+        title="Finish the previous lesson first"
+        className="w-full flex items-center gap-3 rounded-lg border p-3 opacity-60 cursor-not-allowed"
+        style={{ background: "var(--color-background)", borderColor: "var(--color-border)" }}
+      >
+        {marker}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-text-muted truncate">{lesson.title}</span>
+          <span className="block text-xs text-text-muted">Finish the previous lesson first</span>
+        </span>
+        {typeBadge}
       </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(lesson._id);
+      }}
+      className="w-full flex items-center gap-3 rounded-lg border p-3 text-left transition-all hover:-translate-y-0.5"
+      style={{
+        background: isNext ? tint(theme.primary, 0.08) : "var(--color-background)",
+        borderColor: isNext ? theme.primary : "var(--color-border)",
+      }}
+    >
+      {marker}
+      <span className="min-w-0 flex-1 text-sm font-medium text-text truncate">{lesson.title}</span>
+      {isNext && (
+        <span className="shrink-0 text-xs font-semibold" style={{ color: theme.primary }}>
+          Up next
+        </span>
+      )}
+      {typeBadge}
+    </button>
+  );
+}
+
+function LessonList({
+  lessons,
+  nextLessonId,
+  theme,
+  onOpen,
+}: {
+  lessons: ProgressLesson[];
+  nextLessonId: string | null;
+  theme: Theme;
+  onOpen: (lessonId: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      {lessons.map((lesson) => (
+        <LessonRow
+          key={lesson._id}
+          lesson={lesson}
+          isNext={lesson._id === nextLessonId}
+          theme={theme}
+          onOpen={onOpen}
+        />
+      ))}
     </div>
   );
 }
 
+function ContinueButton({ theme, onClick }: { theme: Theme; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        // Inside a floor card: don't also toggle the card.
+        e.stopPropagation();
+        onClick();
+      }}
+      className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-1.5 rounded-lg text-white transition-all hover:opacity-90 hover:scale-105"
+      style={{ background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})` }}
+    >
+      Continue <ArrowRight size={15} />
+    </button>
+  );
+}
+
+// ── Floors ──────────────────────────────────────────────────────────
+
+function lockedMessage(threshold: number, previousFloorName: string | null): string {
+  if (!previousFloorName) return "Locked";
+  return threshold >= 100
+    ? `Finish ${previousFloorName} to unlock`
+    : `Finish ${threshold}% of ${previousFloorName} to unlock`;
+}
+
 function FloorNode({
   floor,
+  previousFloorName,
+  threshold,
+  nextLessonId,
   isLast,
-  theme,
-  pathId,
-  academySlug,
   isExpanded,
+  theme,
   onToggle,
-  completedLessonIds,
+  onOpenLesson,
 }: {
-  floor: Floor;
+  floor: ProgressFloor;
+  // Previous non-empty floor — the one this floor's unlock depends on.
+  previousFloorName: string | null;
+  threshold: number;
+  nextLessonId: string | null;
   isLast: boolean;
-  theme: Theme;
-  pathId?: string;
-  academySlug: string;
   isExpanded: boolean;
-  onToggle: (floorNumber: number) => void;
-  completedLessonIds: Set<string>;
+  theme: Theme;
+  onToggle: (floorId: string) => void;
+  onOpenLesson: (lessonId: string) => void;
 }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [continuing, setContinuing] = useState(false);
-
-  const isCompleted = floor.status === "completed";
-  const isCurrent = floor.status === "current";
-  const isLocked = floor.status === "locked";
-  const progressPct = Math.round((floor.completedLessons / floor.lessons) * 100);
-
-  function openLesson(lessonId: string) {
-    router.push(`/academies/${academySlug}/app/lessons/${lessonId}`);
-  }
-
-  // Jumps straight to the first lesson on this floor the student hasn't
-  // finished. fetchQuery reuses the cache when the floor is already open, so
-  // this is instant in the common case.
-  async function handleContinue() {
-    if (!pathId || continuing) return;
-    setContinuing(true);
-    try {
-      const lessons = await queryClient.fetchQuery(
-        floorLessonsQuery(pathId, floor.number)
-      );
-      const next = lessons.find((l) => !completedLessonIds.has(l._id));
-
-      if (next) {
-        openLesson(next._id);
-        return;
-      }
-      // Everything here is already done — show the list rather than dead-ending.
-      if (!isExpanded) onToggle(floor.number);
-    } finally {
-      setContinuing(false);
-    }
-  }
+  const { state } = floor;
+  const isCompleted = state === "completed";
+  const isCurrent = state === "current";
+  const isLocked = state === "locked";
+  const isEmpty = state === "empty";
+  const interactive = !isLocked && !isEmpty;
+  const progressPct = floor.total === 0 ? 0 : Math.round((floor.completedCount / floor.total) * 100);
+  const nextHere = nextLessonId !== null && floor.lessons.some((l) => l._id === nextLessonId);
 
   return (
     <div className={`floor-node flex gap-6 ${isLast ? "" : "pb-2"}`}>
-
       {/* Left — node + line */}
       <div className="flex flex-col items-center shrink-0">
-
-        {/* Node */}
         <div className="relative shrink-0">
-          {/* Pulse ring for current */}
           {isCurrent && (
             <div
               className="absolute inset-0 rounded-full animate-ping opacity-40"
@@ -211,40 +218,29 @@ function FloorNode({
             />
           )}
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center relative z-10 border-2"
+            className={`w-10 h-10 rounded-full flex items-center justify-center relative z-10 border-2 ${isEmpty ? "border-dashed" : ""}`}
             style={{
               background: isCompleted
                 ? theme.primary
                 : isCurrent
-                ? `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`
-                : "var(--color-surface)",
-              borderColor: isLocked ? "var(--color-border)" : theme.primary,
+                  ? `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`
+                  : "var(--color-surface)",
+              borderColor: isLocked || isEmpty ? "var(--color-border)" : theme.primary,
               boxShadow: isCurrent
-                ? `0 0 20px ${hexToRgba(theme.primary, 0.5)}`
+                ? `0 0 20px ${tint(theme.primary, 0.5)}`
                 : isCompleted
-                ? `0 0 10px ${hexToRgba(theme.primary, 0.3)}`
-                : "none",
+                  ? `0 0 10px ${tint(theme.primary, 0.3)}`
+                  : "none",
             }}
           >
-            {isCompleted && (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <path d="M20 6L9 17l-5-5" />
-              </svg>
-            )}
-            {isCurrent && (
-              <div className="w-3 h-3 rounded-full bg-white" />
-            )}
-            {isLocked && (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#525252" strokeWidth="2">
-                <rect x="5" y="11" width="14" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-            )}
+            {isCompleted && <Check size={16} strokeWidth={2.5} className="text-white" />}
+            {isCurrent && <div className="w-3 h-3 rounded-full bg-white" />}
+            {state === "available" && <div className="w-2.5 h-2.5 rounded-full" style={{ background: theme.primary }} />}
+            {isLocked && <Lock size={14} className="text-text-muted" />}
           </div>
         </div>
 
-        {/* Connecting line — only colored up through completed floors,
-            so the line visually stops where real progress stops */}
+        {/* Line is coloured only through completed floors. */}
         {!isLast && (
           <div
             className="w-px flex-1 mt-2"
@@ -258,67 +254,47 @@ function FloorNode({
         )}
       </div>
 
-      {/* Right — floor card. Clicking anywhere on an unlocked card toggles
-          its lesson list; locked floors stay inert. */}
+      {/* Right — floor card. Unlocked, non-empty cards toggle their lesson list. */}
       <div
-        role={isLocked ? undefined : "button"}
-        tabIndex={isLocked ? undefined : 0}
-        aria-expanded={isLocked ? undefined : isExpanded}
-        onClick={isLocked ? undefined : () => onToggle(floor.number)}
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        aria-expanded={interactive ? isExpanded : undefined}
+        aria-disabled={interactive ? undefined : true}
+        onClick={interactive ? () => onToggle(floor._id) : undefined}
         onKeyDown={
-          isLocked
-            ? undefined
-            : (e) => {
+          interactive
+            ? (e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  onToggle(floor.number);
+                  onToggle(floor._id);
                 }
               }
+            : undefined
         }
         className={`flex-1 mb-8 rounded-xl p-5 border transition-all duration-300 ${
-          isLocked ? "opacity-50" : "cursor-pointer hover:-translate-y-0.5"
-        }`}
+          interactive ? "cursor-pointer hover:-translate-y-0.5" : "opacity-60"
+        } ${isEmpty ? "border-dashed" : ""}`}
         style={{
-          background: isCurrent ? hexToRgba(theme.primary, 0.08) : "var(--color-surface)",
+          background: isCurrent ? tint(theme.primary, 0.08) : "var(--color-surface)",
           borderColor: isCurrent || isExpanded ? theme.primary : "var(--color-border)",
-          boxShadow: isCurrent ? `0 0 30px ${hexToRgba(theme.primary, 0.1)}` : "none",
+          boxShadow: isCurrent ? `0 0 30px ${tint(theme.primary, 0.1)}` : "none",
         }}
       >
-        {/* Floor number + title */}
-        <div className="flex items-center gap-3 mb-3">
-          <span
-            className="text-xs font-mono px-2 py-1 rounded-md"
-            style={{
-              background: isLocked ? "var(--color-border)" : hexToRgba(theme.primary, 0.2),
-              color: isLocked ? "#525252" : theme.primary,
-            }}
-          >
-            FLOOR {floor.number}
-          </span>
-          {isCurrent && (
-            <span className="text-xs text-green-500 font-medium">
-              ● Current
-            </span>
-          )}
-          {isCompleted && (
-            <span className="text-xs text-[#525252]">Completed</span>
-          )}
-        </div>
-
-        <h3
-          className="text-lg font-bold mb-3"
-          style={{ color: isLocked ? "#525252" : "var(--color-text)" }}
+        <span
+          className="inline-block mb-2 text-[11px] font-semibold uppercase tracking-[0.14em]"
+          style={{ color: interactive ? theme.primary : "var(--color-text-muted)" }}
         >
-          {floor.title}
-        </h3>
+          {STATE_LABEL[state]}
+        </span>
 
-        {/* Progress — only for unlocked */}
-        {!isLocked && (
+        <h3 className={`text-lg font-bold ${interactive ? "text-text" : "text-text-muted"}`}>{floor.name}</h3>
+        {floor.description && (
+          <p className="mt-1 text-sm text-text-muted whitespace-pre-wrap">{floor.description}</p>
+        )}
+
+        {interactive && (
           <>
-            <div
-              className="h-1.5 rounded-full mb-2"
-              style={{ background: "var(--color-border)" }}
-            >
+            <div className="h-1.5 rounded-full mt-4 mb-2" style={{ background: "var(--color-border)" }}>
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{
@@ -327,98 +303,77 @@ function FloorNode({
                 }}
               />
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-text-muted">
-                {floor.completedLessons}/{floor.lessons} lessons ·{" "}
-                <span style={{ color: theme.primary }}>
-                  {floor.earnedXp} XP
-                </span>
+                {floor.completedCount}/{floor.total} lessons ·{" "}
+                <span style={{ color: theme.primary }}>{earnedXp(floor)} XP</span>
               </span>
-
-              {isCurrent && (
-                <button
-                  type="button"
-                  disabled={continuing}
-                  onClick={(e) => {
-                    // Don't let the card's toggle also fire.
-                    e.stopPropagation();
-                    handleContinue();
-                  }}
-                  className="text-sm font-semibold px-4 py-1.5 rounded-lg text-white transition-all hover:opacity-90 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
-                  style={{
-                    background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
-                  }}
-                >
-                  {continuing ? "Opening..." : "Continue →"}
-                </button>
-              )}
-              {isCompleted && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggle(floor.number);
-                  }}
-                  className="text-sm text-text-muted border border-border px-4 py-1.5 rounded-lg hover:text-white hover:border-[#525252] transition-all"
-                >
-                  {isExpanded ? "Hide ↑" : "Review →"}
-                </button>
+              {nextHere && nextLessonId ? (
+                <ContinueButton theme={theme} onClick={() => onOpenLesson(nextLessonId)} />
+              ) : (
+                <span className="text-sm text-text-muted">{isExpanded ? "Hide ↑" : isCompleted ? "Review →" : "Lessons →"}</span>
               )}
             </div>
 
-            <FloorLessonList
-              pathId={pathId}
-              floor={floor.number}
-              isExpanded={isExpanded}
-              theme={theme}
-              completedLessonIds={completedLessonIds}
-              onOpenLesson={openLesson}
-            />
+            {/* grid-rows 0fr -> 1fr animates to the list's natural height. */}
+            <div
+              className={`grid transition-all duration-300 ease-out ${
+                isExpanded ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"
+              }`}
+              aria-hidden={!isExpanded}
+            >
+              <div className="overflow-hidden">
+                <div className="border-t pt-4" style={{ borderColor: "var(--color-border)" }}>
+                  <LessonList lessons={floor.lessons} nextLessonId={nextLessonId} theme={theme} onOpen={onOpenLesson} />
+                </div>
+              </div>
+            </div>
           </>
         )}
 
-        {/* Locked state */}
         {isLocked && (
-          <p className="text-xs text-[#525252]">
-            Complete the previous floor to unlock
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-text-muted">
+            <Lock size={12} /> {lockedMessage(threshold, previousFloorName)}
           </p>
         )}
+        {isEmpty && <p className="mt-3 text-xs text-text-muted">New lessons are on their way.</p>}
       </div>
     </div>
   );
 }
 
+// ── Map ─────────────────────────────────────────────────────────────
+
 type FloorMapProps = {
-  floors: Floor[];
-  // Needed to fetch a floor's lessons and to deep-link into them. Without it
-  // the map still renders, just without expansion.
-  pathId?: string;
+  progress: PathProgress;
   title?: string;
   subtitle?: string;
   theme?: Theme;
 };
 
 export default function FloorMap({
-  floors,
-  pathId,
+  progress,
   title = "One floor. Then the next.",
   subtitle = "You don't need to see the whole staircase to take the first step.",
   theme = DEFAULT_THEME,
 }: FloorMapProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const params = useParams();
   const academySlug = params.academySlug as string;
+  const { floors, nextLessonId, unlockThreshold } = progress;
 
-  // One floor open at a time — opening another closes the previous.
-  const [expandedFloor, setExpandedFloor] = useState<number | null>(null);
+  // One floor open at a time; the current floor starts open.
+  const [expandedFloor, setExpandedFloor] = useState<string | null>(
+    () => floors.find((f) => f.state === "current")?._id ?? null
+  );
 
-  // Drives the per-lesson checkmarks. Read via useOptionalUser because this
-  // component also renders on the public academy page, outside AuthProvider.
-  const { user } = useOptionalUser();
-  const completedLessonIds = new Set(user?.studentProfile?.completedLessons ?? []);
+  function toggleFloor(floorId: string) {
+    setExpandedFloor((current) => (current === floorId ? null : floorId));
+  }
 
-  function toggleFloor(floorNumber: number) {
-    setExpandedFloor((current) => (current === floorNumber ? null : floorNumber));
+  function openLesson(lessonId: string) {
+    router.push(`/academies/${academySlug}/app/lessons/${lessonId}`);
   }
 
   useGSAP(() => {
@@ -430,10 +385,7 @@ export default function FloorMap({
       duration: 0.6,
       stagger: 0.1,
       ease: "power2.out",
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: "top 75%",
-      },
+      scrollTrigger: { trigger: sectionRef.current, start: "top 75%" },
     });
 
     gsap.from(".floor-node", {
@@ -442,42 +394,66 @@ export default function FloorMap({
       duration: 0.5,
       stagger: 0.15,
       ease: "power2.out",
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: "top 70%",
-      },
+      scrollTrigger: { trigger: sectionRef.current, start: "top 70%" },
     });
   }, { scope: sectionRef });
 
   if (floors.length === 0) return null;
 
+  // For the locked message: each floor's previous non-empty floor (empty
+  // floors are skipped for gating on the server too).
+  const previousNonEmpty: (string | null)[] = [];
+  let lastNonEmpty: string | null = null;
+  for (const floor of floors) {
+    previousNonEmpty.push(lastNonEmpty);
+    if (floor.state !== "empty") lastNonEmpty = floor.name;
+  }
+
+  const singleFloor = floors.length === 1 ? floors[0] : null;
+
   return (
-    <section
-      ref={sectionRef}
-      className="relative px-6 py-24 max-w-2xl mx-auto"
-    >
-      {/* Header */}
+    <section ref={sectionRef} className="relative px-6 py-24 max-w-2xl mx-auto">
       <div className="floor-map-header mb-16 text-center">
-        <h2 className="text-5xl font-black text-white mb-4">{title}</h2>
+        <h2 className="text-5xl font-black text-text mb-4">{title}</h2>
         <p className="text-lg text-text-muted">{subtitle}</p>
       </div>
 
-      {/* Floor nodes */}
-      <div>
-        {floors.map((floor, i) => (
-          <FloorNode
-            key={floor.number}
-            floor={floor}
-            isLast={i === floors.length - 1}
-            theme={theme}
-            pathId={pathId}
-            academySlug={academySlug}
-            isExpanded={expandedFloor === floor.number}
-            onToggle={toggleFloor}
-            completedLessonIds={completedLessonIds}
-          />
-        ))}
-      </div>
+      {singleFloor ? (
+        // One floor: no floor header or card chrome — just the lesson trail.
+        <div className="floor-node space-y-4">
+          {singleFloor.state === "empty" ? (
+            <p className="text-center text-text-muted">Coming soon — lessons are on their way.</p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-text-muted">
+                  {singleFloor.completedCount}/{singleFloor.total} lessons ·{" "}
+                  <span style={{ color: theme.primary }}>{earnedXp(singleFloor)} XP</span>
+                </span>
+                {nextLessonId && <ContinueButton theme={theme} onClick={() => openLesson(nextLessonId)} />}
+              </div>
+              <LessonList lessons={singleFloor.lessons} nextLessonId={nextLessonId} theme={theme} onOpen={openLesson} />
+            </>
+          )}
+        </div>
+      ) : (
+        <div>
+          {floors.map((floor, i) => (
+            <FloorNode
+              key={floor._id}
+              floor={floor}
+              previousFloorName={previousNonEmpty[i]}
+              threshold={unlockThreshold}
+              nextLessonId={nextLessonId}
+              isLast={i === floors.length - 1}
+              isExpanded={expandedFloor === floor._id}
+              theme={theme}
+              onToggle={toggleFloor}
+              onOpenLesson={openLesson}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

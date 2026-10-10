@@ -56,10 +56,12 @@ export const writtenSchema = z.object({
 // Kept unrefined so updateLessonSchema can derive from it with .partial().
 const lessonBaseSchema = z.object({
   title: z.string().min(3).max(100),
-  floor: z.number().min(0).max(20),
-  order: z.number().min(1),
   type: z.enum(["theory", "quiz", "written"]),
   pathId: objectIdSchema,
+  // Optional: defaults to the path's first floor. No `order` — position in
+  // the floor is server-managed (appended at the end, reordered via
+  // PUT /paths/:id/floors/:floorId/order).
+  floorId: objectIdSchema.optional(),
   // No mdxSlug: it's generated server-side, and since Zod strips unknown keys
   // a client-supplied value never reaches create or update.
   xpReward: z.number().min(1).optional(),
@@ -100,7 +102,9 @@ export const createInstructorSchema = z.object({
 
 // Switching an existing lesson to type "quiz" without sending a quiz is
 // rejected in updateLesson, since that depends on the stored document.
-export const updateLessonSchema = lessonBaseSchema.partial();
+// pathId can't change on update: a lesson stays in its path (floorId moves
+// it between that path's floors).
+export const updateLessonSchema = lessonBaseSchema.omit({ pathId: true }).partial();
 
 export type CreateLessonInput = z.infer<typeof createLessonSchema>;
 export type UpdateLessonInput = z.infer<typeof updateLessonSchema>;

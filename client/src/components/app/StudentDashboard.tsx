@@ -4,11 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowRight, Flame, MapPinned, Target, Trophy, Zap } from "lucide-react";
 import { usePaths, type Path as ApiPath } from "@/lib/hooks/usePaths";
-import {
-  useProgress,
-  findContinueLesson,
-  computeCompletionPct,
-} from "@/lib/hooks/useProgress";
+import { usePathProgress, progressPct, findLessonById } from "@/lib/hooks/usePathProgress";
 import { usePomodoroStreak } from "@/lib/hooks/usePomodoroStreak";
 import { getRankProgress } from "@/lib/rank";
 import PathsSection from "@/components/academy/PathsSection";
@@ -48,8 +44,8 @@ function EnrolledPathCard({
   path: ApiPath;
   academySlug: string;
 }) {
-  const { data: progress } = useProgress(path._id);
-  const pct = progress ? computeCompletionPct(progress.floors) : 0;
+  const { data: progress } = usePathProgress(path._id);
+  const pct = progressPct(progress);
   const theme = pathTheme(path);
 
   return (
@@ -90,7 +86,7 @@ export default function StudentDashboard({ user }: { user: User }) {
   const activePathId = profile?.activePathId ?? null;
 
   const { data: paths } = usePaths();
-  const { data: activeProgress } = useProgress(activePathId);
+  const { data: activeProgress } = usePathProgress(activePathId);
   const { data: pomodoro } = usePomodoroStreak();
   const rankInfo = getRankProgress(xp);
 
@@ -98,9 +94,10 @@ export default function StudentDashboard({ user }: { user: User }) {
   const enrolledPathObjs = (paths ?? []).filter((p) =>
     enrolledPaths.includes(p._id)
   );
-  const continueLesson = activeProgress
-    ? findContinueLesson(activeProgress.floors)
-    : null;
+  // The server decides what's next (nextLessonId); this only looks it up for display.
+  const next = findLessonById(activeProgress, activeProgress?.nextLessonId ?? null);
+  const hasLessons = (activeProgress?.floors ?? []).some((f) => f.total > 0);
+  const showFloorName = (activeProgress?.floors.length ?? 0) > 1;
 
   if (enrolledPaths.length === 0) {
     return (
@@ -142,16 +139,29 @@ export default function StudentDashboard({ user }: { user: User }) {
               </div>
               <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-2">{activePath.name}</h2>
 
-              {continueLesson ? (
+              {next ? (
                 <>
-                  <p className="text-sm text-text-muted mb-5">Floor {continueLesson.floor} <span className="text-border mx-1">/</span> {LESSON_TYPE_LABELS[continueLesson.type]} <span className="text-border mx-1">/</span> {continueLesson.title}</p>
-                  <Link href={`/academies/${academySlug}/app/lessons/${continueLesson._id}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-primary/20" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>
+                  <p className="text-sm text-text-muted mb-5">
+                    {showFloorName && (
+                      <>
+                        {next.floor.name} <span className="text-border mx-1">/</span>{" "}
+                      </>
+                    )}
+                    {LESSON_TYPE_LABELS[next.lesson.type]} <span className="text-border mx-1">/</span> {next.lesson.title}
+                  </p>
+                  <Link href={`/academies/${academySlug}/app/lessons/${next.lesson._id}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-primary/20" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>
                     Continue lesson <ArrowRight size={17} />
                   </Link>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-text-muted mb-5">You&apos;ve completed every lesson on this path. Brilliant work.</p>
+                  <p className="text-sm text-text-muted mb-5">
+                    {!activeProgress
+                      ? "Loading your progress..."
+                      : hasLessons
+                        ? "You've completed every lesson on this path. Brilliant work."
+                        : "Lessons for this path are on their way."}
+                  </p>
                   <Link href={`/academies/${academySlug}/app/paths?path=${activePath._id}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-primary/20" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>
                     View floor map <MapPinned size={17} />
                   </Link>

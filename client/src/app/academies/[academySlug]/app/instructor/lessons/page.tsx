@@ -14,7 +14,8 @@ type Lesson = {
   title: string;
   type: LessonType;
   pathId: string;
-  floor: number;
+  // From GET /instructor/lessons: the lesson's floor and its position on the path.
+  floor: { _id: string; name: string; position: number } | null;
   order: number;
   xpReward: number;
 };
@@ -138,7 +139,7 @@ export default function MyLessonsPage() {
                   <td className="px-4 py-3 text-text-muted">
                     {pathName(lesson.pathId)}
                   </td>
-                  <td className="px-4 py-3 text-text-muted font-mono text-sm">{lesson.floor}</td>
+                  <td className="px-4 py-3 text-text-muted text-sm">{lesson.floor?.name ?? "—"}</td>
                   <td className="px-4 py-3 text-text-muted font-mono text-sm">{lesson.order}</td>
                   <td className="px-4 py-3">
                     <span

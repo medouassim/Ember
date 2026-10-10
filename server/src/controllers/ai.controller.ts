@@ -34,11 +34,19 @@ export async function chat(
     const lessonType =
       context?.lessonType === "quiz" ? "checkpoint" : context?.lessonType;
 
+    // The client sends the floor's name (e.g. "Basics"). It's free text from
+    // the request, so it's trimmed and capped at the floor-name limit (60)
+    // before going into the system prompt.
+    const floorName =
+      typeof context?.floor === "string" && context.floor.trim()
+        ? context.floor.trim().slice(0, 60)
+        : "unknown";
+
     // Build context-aware system prompt
     const systemPrompt = `${buildTutorPrompt(academy)}
 CURRENT LESSON CONTEXT:
 - Path (House): ${context?.house || "unknown"}
-- Floor: ${context?.floor ?? "unknown"}
+- Floor: ${floorName}
 - Lesson: ${context?.lessonTitle || "unknown"}
 - Lesson Type: ${lessonType || "unknown"}
 - Hints used: ${context?.hintsUsed ?? 0}

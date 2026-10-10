@@ -5,6 +5,9 @@ import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Progress from "../models/Progress.js";
 import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonCompletion.js";
 import { ANSWER_KEY_FIELDS } from "../lib/sanitizeLesson.js";
+import { assertLessonAccessible } from "../lib/lessonAccess.js";
+import { computePathState } from "../lib/pathState.js";
+import Path from "../models/Path.js";
 
 export async function completeLesson(
     req: Request,
@@ -27,6 +30,8 @@ export async function completeLesson(
             errorResponse(res, enrollment.message, enrollment.status)
             return
         }
+
+        await assertLessonAccessible(req.user, lesson) // throws 403 LESSON_LOCKED
 
         // Real quizzes are graded server-side via POST /lessons/:id/quiz/submit.
         if (lesson.type === "quiz" && (lesson.quiz?.questions.length ?? 0) > 0) {
@@ -105,50 +110,66 @@ export async function getPathProgress(
   try {
     const userId = req.user?._id;
     const { pathId } = req.params as { pathId: string };
-    // Metadata only — no answer keys or rubrics leave here.
-    const lessons = await Lesson.find({ pathId, academyId: req.user?.academyId })
-      .select(ANSWER_KEY_FIELDS)
-      .sort({floor: 1, order: 1})
-    const lessonIds = lessons.map(lesson => lesson._id)
-    const progressRecords = await Progress.find({ userId, lessonId: { $in: lessonIds } });
-    const progressMap = new Map(
-        progressRecords.map(p => [p.lessonId.toString(), p])
-        );
-     
-    const floorMap = new Map<number, object[]>();
-    for (const lesson of lessons) {
-      const floor = lesson.floor;
-      if (!floorMap.has(floor)) floorMap.set(floor, []);
-      
-      const progress = progressMap.get(lesson._id.toString());
-      
-      floorMap.get(floor)!.push({
-        lesson,
-        completed: progress?.completed || false,
-        score: progress?.score || 0,
-        attempts: progress?.attempts || 0,
-        needsReview: progress?.needsReview || false,
-      });
+
+    const path = await Path.findOne({ _id: pathId, academyId: req.user?.academyId }).select(
+      "floors unlockThreshold"
+    );
+    if (!path) {
+      errorResponse(res, "Path not found", StatusCodes.NOT_FOUND);
+      return;
     }
 
-     const floors = Array.from(floorMap.entries()).map(([floor, lessons]) => {
-      const totalLessons = lessons.length;
-      const completedLessons = lessons.filter(
-        (l: any) => l.completed
-      ).length;
+    // Explicit metadata-only projection — no answer keys or rubrics.
+    const lessons = await Lesson.find({ pathId: path._id })
+      .select("_id title type xpReward floorId order createdAt")
+      .lean();
+    const completed = await Progress.find({
+      userId,
+      lessonId: { $in: lessons.map((l) => l._id) },
+      completed: true,
+    })
+      .select("lessonId")
+      .lean();
 
+    // Same rules the server enforces on lesson routes (assertLessonAccessible).
+    const state = computePathState({
+      floors: path.floors,
+      lessons,
+      completedLessonIds: completed.map((p) => p.lessonId),
+      unlockThreshold: path.unlockThreshold,
+    });
+
+    const lessonById = new Map(lessons.map((l) => [l._id.toString(), l]));
+    const floors = path.floors.map((floor, index) => {
+      const floorState = state.floors[index];
       return {
-        floor,
-        totalLessons,
-        completedLessons,
-        completed: completedLessons === totalLessons,
-        lessons,
+        _id: floor._id,
+        name: floor.name,
+        description: floor.description ?? null,
+        state: floorState.state,
+        completedCount: floorState.completedCount,
+        total: floorState.total,
+        lessons: floorState.lessonIds.map((id) => {
+          const lesson = lessonById.get(id)!;
+          const lessonState = state.lessons.get(id)!;
+          return {
+            _id: lesson._id,
+            title: lesson.title,
+            type: lesson.type,
+            xpReward: lesson.xpReward,
+            completed: lessonState.completed,
+            locked: lessonState.locked,
+          };
+        }),
       };
     });
-    
-    successResponse(res, { pathId, floors }, "Path progress retrieved");
-}
-  catch (error) {
+
+    successResponse(
+      res,
+      { pathId, unlockThreshold: path.unlockThreshold, nextLessonId: state.nextLessonId, floors },
+      "Path progress retrieved"
+    );
+  } catch (error) {
     next(error);
   }
 }

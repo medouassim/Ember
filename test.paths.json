@@ -1,0 +1,168 @@
+[{
+  "_id": {
+    "$oid": "6a87c97b7fd093191881c217"
+  },
+  "name": "Next.js",
+  "slug": "nextjs",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "Go beyond, ship it",
+  "accentColor": "#1FAE6B",
+  "goldColor": "#062818",
+  "lightColor": "#0F4A34",
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97b7fd093191881c216"
+  },
+  "name": "CS fundamentals",
+  "slug": "cs-fundamentals",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "The rules of the notebook",
+  "accentColor": "#EDE8DC",
+  "goldColor": "#1C1710",
+  "lightColor": "#3A2F22",
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97b7fd093191881c212"
+  },
+  "name": "Intro to computers",
+  "slug": "intro-computers",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "The muggle world",
+  "accentColor": "#E8B92F",
+  "goldColor": "#1A1400",
+  "lightColor": "#4A3D00",
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:55.472Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:55.472Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97b7fd093191881c214"
+  },
+  "name": "Backend dev",
+  "slug": "backend",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "Beyond the walls",
+  "accentColor": "#7A8B3C",
+  "goldColor": "#131A08",
+  "lightColor": "#1F2A0F",
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97b7fd093191881c215"
+  },
+  "name": "Full stack",
+  "slug": "fullstack",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "One dev, every layer",
+  "accentColor": "#E63946",
+  "goldColor": "#2E0508",
+  "lightColor": "#440A0F",
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a87c97b7fd093191881c213"
+  },
+  "name": "Frontend dev",
+  "slug": "frontend",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "The hidden leaf of the web",
+  "accentColor": "#FF7A1A",
+  "goldColor": "#2E0F00",
+  "lightColor": "#3D1400",
+  "createdBy": {
+    "$oid": "6a8112b333ea2e113f3aa9dc"
+  },
+  "__v": 0,
+  "createdAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  },
+  "updatedAt": {
+    "$date": "2026-08-21T03:43:55.473Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a9ce429c0cf07a9f85bfcd5"
+  },
+  "name": "ml",
+  "slug": "lk",
+  "academyId": {
+    "$oid": "6a8112b333ea2e113f3aa9dd"
+  },
+  "description": "pij",
+  "accentColor": "#303030",
+  "goldColor": "#d6a70a",
+  "lightColor": "#9c9a91",
+  "createdBy": {
+    "$oid": "6a85192cdf41380e2ecdfe9c"
+  },
+  "createdAt": {
+    "$date": "2026-09-06T03:55:21.455Z"
+  },
+  "updatedAt": {
+    "$date": "2026-09-06T03:55:21.455Z"
+  },
+  "__v": 0
+}]

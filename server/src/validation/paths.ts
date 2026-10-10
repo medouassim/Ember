@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { objectIdSchema } from "./common.js";
 
 const hexColor = z
   .string()
@@ -24,4 +25,37 @@ export const createPathSchema = z.object({
     .optional(),
 });
 
+export const MAX_FLOORS = 50;
+
+const floorSchema = z.object({
+  // Existing floors are matched by _id and keep their identity; entries
+  // without a known _id become new floors.
+  _id: objectIdSchema.optional(),
+  name: z.string().trim().min(1, "Floor name is required").max(60),
+  description: z.string().trim().max(300).optional(),
+});
+
+// Creator-only path edit. The slug is fixed once created. `floors` is the
+// full ordered list; a floor left out is removed (only if it has no lessons).
+export const updatePathSchema = createPathSchema
+  .omit({ slug: true })
+  .partial()
+  .extend({
+    unlockThreshold: z.number().int().min(0).max(100).optional(),
+    floors: z
+      .array(floorSchema)
+      .min(1, "A path needs at least one floor")
+      .max(MAX_FLOORS, `A path can have at most ${MAX_FLOORS} floors`)
+      .optional(),
+  });
+
+export const pathIdParamsSchema = z.object({ id: objectIdSchema });
+
+export const floorOrderParamsSchema = z.object({ id: objectIdSchema, floorId: objectIdSchema });
+
+export const floorOrderSchema = z.object({
+  lessonIds: z.array(objectIdSchema).max(500),
+});
+
 export type CreatePathInput = z.infer<typeof createPathSchema>;
+export type UpdatePathInput = z.infer<typeof updatePathSchema>;

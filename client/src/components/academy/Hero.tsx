@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 import HeroAtmosphere from "./HeroAtmosphere";
 import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
 import { usePaths } from "@/lib/hooks/usePaths";
-import { useProgress, toFloorMapFloors } from "@/lib/hooks/useProgress";
+import { usePathProgress } from "@/lib/hooks/usePathProgress";
 import { getRankProgress } from "@/lib/rank";
 import { useAcademy } from "@/lib/academy-context";
 
@@ -30,21 +30,22 @@ export default function Hero() {
   // Learning state arrives nested on the user from /users/me.
   const profile = user?.studentProfile;
   const { data: paths } = usePaths();
-  const { data: progress } = useProgress(isLoggedIn ? profile?.activePathId : null);
+  const { data: progress } = usePathProgress(isLoggedIn ? profile?.activePathId : null);
 
   // Only students have a profile, so instructors/owners keep the example data.
   const showReal = isLoggedIn && !!user && !!profile;
   const activePath = paths?.find((p) => p._id === profile?.activePathId);
   const rankInfo = profile ? getRankProgress(profile.xp) : null;
-  const currentFloor = progress
-    ? toFloorMapFloors(progress.floors).find((f) => f.status === "current")?.number
-    : undefined;
+  // The floor the server marks current (none once everything is done).
+  const currentFloorName = progress?.floors.find((f) => f.state === "current")?.name;
 
   const terminalRank = showReal ? profile!.rank : "crasher";
   const terminalXp = showReal
     ? `${profile!.xp} / ${rankInfo?.nextMinXp ?? profile!.xp}`
     : "0 / 100";
-  const terminalFloor = showReal ? currentFloor ?? 0 : 0;
+  const terminalFloor = showReal
+    ? currentFloorName ?? (progress ? "All clear" : "—")
+    : "Getting started";
   const terminalHouse = showReal
     ? activePath?.name ?? "Not enrolled yet"
     : "Undeclared";

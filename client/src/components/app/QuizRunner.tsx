@@ -46,6 +46,8 @@ export default function QuizRunner({ lessonId, questions, isPractice, onSubmitte
       setConfirming(false);
       onSubmitted();
       queryClient.invalidateQueries({ queryKey: ["me"] });
+      // The first submission completes the lesson and can unlock the next.
+      queryClient.invalidateQueries({ queryKey: ["progress"] });
       // useAuth().user comes from /auth/, not the ["me"] query — refresh it so
       // xp and completedLessons reflect the submission.
       refreshUser();

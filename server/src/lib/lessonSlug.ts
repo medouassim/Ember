@@ -26,13 +26,9 @@ export function slugifyTitle(title: string): string {
   return capped || FALLBACK;
 }
 
-// e.g. "frontend/floor-0/04-what-is-html"
-export function buildLessonSlug(params: {
-  pathSlug: string;
-  floor: number;
-  order: number;
-  title: string;
-}): string {
-  const { pathSlug, floor, order, title } = params;
-  return `${pathSlug}/floor-${floor}/${String(order).padStart(2, "0")}-${slugifyTitle(title)}`;
+// e.g. "frontend/what-is-html". Floor and order are deliberately not part of
+// it: both can change (moves, reorders) and the slug never does.
+export function buildLessonSlug(params: { pathSlug: string; title: string }): string {
+  const { pathSlug, title } = params;
+  return `${pathSlug}/${slugifyTitle(title)}`;
 }

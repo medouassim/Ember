@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +44,11 @@ export default function EditLessonPage() {
       )}
 
       {/* Keyed so the form's initial state is rebuilt if the lesson changes. */}
-      {lesson && <LessonForm key={lesson._id} lesson={lesson} />}
+      {lesson && (
+        <Suspense fallback={null}>
+          <LessonForm key={lesson._id} lesson={lesson} />
+        </Suspense>
+      )}
     </div>
   );
 }

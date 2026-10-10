@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useOptionalUser } from "@/lib/hooks/useOptionalUser";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -88,6 +90,7 @@ type CardModel = {
   text: string;
   textMuted: string;
   Icon: IconComponent;
+  createdBy?: string;
 };
 
 function toCardModel(path: ApiPath): CardModel {
@@ -109,6 +112,7 @@ function toCardModel(path: ApiPath): CardModel {
     text: path.goldColor,
     textMuted: path.lightColor,
     Icon: flavor.Icon,
+    createdBy: path.createdBy,
   };
 }
 
@@ -119,6 +123,7 @@ function PathCard({
   selecting,
   enrolled,
   onSelect,
+  editHref,
 }: {
   path: CardModel;
   compact: boolean;
@@ -126,6 +131,9 @@ function PathCard({
   selecting: boolean;
   enrolled: boolean;
   onSelect: (id: string) => void;
+  // Set only for the path's creator, and only on non-clickable (browse) cards
+  // so the link is never nested inside a clickable card.
+  editHref?: string;
 }) {
   const progressPct = Math.round((path.completedFloors / path.totalFloors) * 100);
   // In select mode every path is freely choosable — "locked" only means
@@ -232,6 +240,15 @@ function PathCard({
             )}
             {compact ? `${path.completedFloors}/${path.totalFloors}` : `${path.completedFloors} of ${path.totalFloors} floors`}
           </span>
+          {mode === "browse" && editHref && (
+            <Link
+              href={editHref}
+              className={`font-semibold underline-offset-2 hover:underline ${compact ? "text-[11px]" : "text-sm"}`}
+              style={{ color: path.textMuted }}
+            >
+              Edit path
+            </Link>
+          )}
           {mode === "browse" ? (
             <Link
               href={path.locked ? "#" : `/paths/${path.slug}`}
@@ -280,6 +297,12 @@ export default function PathsSection({
   const sectionRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const auth = useAuthOptional();
+  // Present on the academy pages; used for the creator's "Edit path" link.
+  const academySlug = useParams().academySlug as string | undefined;
+  // Public academy pages render outside AuthProvider, so fall back to the
+  // token-based user there (needed to spot the path's creator).
+  const { user: optionalUser } = useOptionalUser();
+  const viewer = auth?.user ?? optionalUser ?? null;
   // Enrollment lives on the student's nested StudentProfile now.
   const enrolledPathIds = auth?.user?.studentProfile?.enrolledPaths ?? [];
   const { data: paths, isLoading, error: fetchError } = usePaths();
@@ -392,6 +415,11 @@ export default function PathsSection({
               selecting={selectingId === path.id}
               enrolled={enrolledPathIds.includes(path.id)}
               onSelect={handleSelect}
+              editHref={
+                mode === "browse" && academySlug && viewer?.role === "instructor" && path.createdBy === viewer._id
+                  ? `/academies/${academySlug}/app/instructor/paths/${path.id}/edit`
+                  : undefined
+              }
             />
           ))}
         </div>

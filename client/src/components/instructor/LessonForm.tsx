@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import axios from "axios";
@@ -33,6 +33,8 @@ type LessonFormData = {
   title: string;
   type: LessonType;
   pathId: string;
+  // Floor on the chosen path; empty means "the path's first floor".
+  floorId: string;
   content: string;
 };
 
@@ -58,6 +60,9 @@ export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {})
   const academySlug = params.academySlug as string;
   const queryClient = useQueryClient();
   const isEdit = lesson !== undefined;
+  // Create mode can be preset from the path editor's "Add lesson" link
+  // (?pathId=…&floorId=…). Both are validated below against the user's paths.
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const { data: paths } = usePaths();
 
@@ -69,7 +74,8 @@ export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {})
   const [formData, setFormData] = useState<LessonFormData>({
     title: lesson?.title ?? "",
     type: lesson?.type ?? "theory",
-    pathId: lesson?.pathId ?? "",
+    pathId: lesson?.pathId ?? searchParams.get("pathId") ?? "",
+    floorId: lesson?.floor?._id ?? searchParams.get("floorId") ?? "",
     content: lesson?.content ?? "",
   });
   // Legacy quiz lessons were seeded without questions and complete via
@@ -103,7 +109,17 @@ export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {})
   const writtenValidation = validateWrittenDrafts(writtenQuestions);
 
   // Falls back to the first available path until the instructor picks one explicitly
-  const selectedPathId = formData.pathId || visiblePaths?.[0]?._id || "";
+  // Only the user's own paths are valid (a preset ?pathId from someone else's
+  // path, or a stale one, falls back to their first path).
+  const selectedPathId =
+    (visiblePaths?.some((p) => p._id === formData.pathId) ? formData.pathId : visiblePaths?.[0]?._id) ?? "";
+  const selectedPath = paths?.find((p) => p._id === selectedPathId);
+  const pathFloors = selectedPath?.floors ?? [];
+  // Keeps a valid floor for the chosen path: a floor from another path (after
+  // switching paths) or none yet both fall back to the path's first floor.
+  const selectedFloorId = pathFloors.some((f) => f._id === formData.floorId)
+    ? formData.floorId
+    : pathFloors[0]?._id ?? "";
 
   function handleChange(
     field: keyof LessonFormData,
@@ -135,6 +151,9 @@ export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {})
       ...rest,
       ...(type !== "challenge" ? { type } : {}),
       pathId: selectedPathId,
+      // The server appends the lesson to the end of this floor; in edit mode a
+      // different floor moves it there.
+      ...(selectedFloorId ? { floorId: selectedFloorId } : {}),
       ...(isQuiz && !keepLegacyQuiz ? { quiz: toQuizPayload(questions) } : {}),
       ...(isWritten ? { written: toWrittenPayload(writtenQuestions) } : {}),
     };
@@ -148,6 +167,7 @@ export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {})
         await api.post("/instructor/lessons", payload);
       }
       queryClient.invalidateQueries({ queryKey: ["my-lessons"] });
+      queryClient.invalidateQueries({ queryKey: ["progress"] });
       router.push(`/academies/${academySlug}/app/instructor/lessons`);
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -215,20 +235,51 @@ export default function LessonForm({ lesson }: { lesson?: EditableLesson } = {})
           value={selectedPathId}
           onChange={(e) => handleChange("pathId", e.target.value)}
           required
-          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+          // A lesson can't change paths (the server rejects it).
+          disabled={isEdit}
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {!paths && <option value="">Loading paths...</option>}
-          {paths && !visiblePaths?.length && (
-            <option value="">You haven&apos;t created any paths yet</option>
+          {isEdit ? (
+            <option value={selectedPathId}>{selectedPath?.name ?? "This lesson's path"}</option>
+          ) : (
+            <>
+              {paths && !visiblePaths?.length && (
+                <option value="">You haven&apos;t created any paths yet</option>
+              )}
+              {visiblePaths?.map((path) => (
+                <option key={path._id} value={path._id}>
+                  {path.name}
+                </option>
+              ))}
+            </>
           )}
-          {visiblePaths?.map((path) => (
-            <option key={path._id} value={path._id}>
-              {path.name}
+        </select>
+        <p className="text-xs text-text-muted mt-1.5">
+          {isEdit ? "A lesson stays in the path it was created in." : "Showing only paths you created."}
+        </p>
+      </div>
+
+      <div>
+        <label htmlFor="lesson-floor" className="text-sm text-text-muted block mb-1.5">
+          Floor
+        </label>
+        <select
+          id="lesson-floor"
+          value={selectedFloorId}
+          onChange={(e) => handleChange("floorId", e.target.value)}
+          disabled={pathFloors.length === 0}
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors disabled:opacity-60"
+        >
+          {pathFloors.length === 0 && <option value="">{selectedPath ? "This path has no floors yet" : "Choose a path first"}</option>}
+          {pathFloors.map((floor) => (
+            <option key={floor._id} value={floor._id}>
+              {floor.name}
             </option>
           ))}
         </select>
-        <p className="text-xs text-[#525252] mt-1.5">
-          Showing only paths you created.
+        <p className="text-xs text-text-muted mt-1.5">
+          New lessons go to the end of the floor. Reorder them in the path editor.
         </p>
       </div>
 

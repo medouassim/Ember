@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import axios from "axios";
+import { PATHS_KEY, type Path } from "@/lib/hooks/usePaths";
 
 type PathFormData = {
   name: string;
@@ -13,43 +14,77 @@ type PathFormData = {
   accentColor: string;
   goldColor: string;
   lightColor: string;
+  // Comma-separated in the input; sent as an array.
+  tags: string;
 };
 
-export default function PathForm() {
+const MAX_TAGS = 8;
+
+function parseTags(raw: string): string[] {
+  return [...new Set(raw.split(",").map((t) => t.trim()).filter(Boolean))];
+}
+
+// Passing `path` switches to edit mode: PUT /paths/:id, slug read-only
+// (the server never changes a path's slug).
+export default function PathForm({ path }: { path?: Path } = {}) {
   const router = useRouter();
   const params = useParams();
   const queryClient = useQueryClient();
   const academySlug = params.academySlug as string;
+  const isEdit = path !== undefined;
 
   const [formData, setFormData] = useState<PathFormData>({
-    name: "",
-    slug: "",
-    description: "",
-    accentColor: "#7C3AED",
-    goldColor: "#1A1400",
-    lightColor: "#4A3D00",
+    name: path?.name ?? "",
+    slug: path?.slug ?? "",
+    description: path?.description ?? "",
+    accentColor: path?.accentColor ?? "#7C3AED",
+    goldColor: path?.goldColor ?? "#1A1400",
+    lightColor: path?.lightColor ?? "#4A3D00",
+    tags: (path?.tags ?? []).join(", "),
   });
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
+  const tags = parseTags(formData.tags);
 
   function handleChange(field: keyof PathFormData, value: string): void {
+    setSaved(false);
     setFormData((prev) => ({ ...prev, [field]: value }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setLoading(true);
+    setSaved(false);
 
+    if (tags.length > MAX_TAGS) {
+      setError(`You can add up to ${MAX_TAGS} tags.`);
+      return;
+    }
+    if (tags.some((t) => t.length > 30)) {
+      setError("Each tag can be at most 30 characters.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      await api.post("/paths", formData);
-      queryClient.invalidateQueries({ queryKey: ["paths"] });
-      router.push(`/academies/${academySlug}/app/instructor/lessons/new`);
+      const { slug, ...rest } = formData;
+      if (path) {
+        // Slug is fixed once created; the server ignores it on update.
+        await api.put(`/paths/${path._id}`, { ...rest, tags });
+        queryClient.invalidateQueries({ queryKey: PATHS_KEY });
+        setSaved(true);
+      } else {
+        const res = await api.post("/paths", { ...rest, slug, tags });
+        queryClient.invalidateQueries({ queryKey: PATHS_KEY });
+        // Straight into the editor to add floors and lessons.
+        router.push(`/academies/${academySlug}/app/instructor/paths/${res.data.data._id}/edit`);
+      }
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(
-          err.response?.data?.message ||
-            err.response?.data?.error ||
+          err.response?.data?.error ||
+            err.response?.data?.message ||
             "Something went wrong. Try again."
         );
       } else {
@@ -92,11 +127,12 @@ export default function PathForm() {
           required
           minLength={2}
           pattern="[a-z0-9\-]+"
-          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+          readOnly={isEdit}
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors read-only:opacity-60 read-only:cursor-not-allowed"
           placeholder="mobile-dev"
         />
         <p className="text-xs text-text-muted mt-1">
-          Lowercase letters, numbers and hyphens only.
+          {isEdit ? "The slug can't be changed after a path is created." : "Lowercase letters, numbers and hyphens only."}
         </p>
       </div>
 
@@ -112,6 +148,22 @@ export default function PathForm() {
           className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y"
           placeholder="Build apps for iOS and Android"
         />
+      </div>
+
+      <div>
+        <label className="text-sm text-text-muted block mb-1.5">
+          Tags
+        </label>
+        <input
+          type="text"
+          value={formData.tags}
+          onChange={(e) => handleChange("tags", e.target.value)}
+          className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+          placeholder="HTML, CSS, JavaScript"
+        />
+        <p className="text-xs text-text-muted mt-1">
+          Separate with commas. Up to {MAX_TAGS}, shown on the path card.
+        </p>
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -213,6 +265,11 @@ export default function PathForm() {
           {error}
         </p>
       )}
+      {saved && (
+        <p role="status" className="text-sm text-success">
+          Details saved.
+        </p>
+      )}
 
       <button
         type="submit"
@@ -223,7 +280,9 @@ export default function PathForm() {
           boxShadow: "0 4px 20px color-mix(in srgb, var(--color-primary) 25%, transparent)",
         }}
       >
-        {loading ? "Creating..." : "Create Path"}
+        {isEdit
+          ? loading ? "Saving..." : "Save details"
+          : loading ? "Creating..." : "Create Path"}
       </button>
     </form>
   );

@@ -1,12 +1,14 @@
 import Link from "next/link";
+import EmberLogo from "./EmberLogo";
 import {
+  EARLY_ACCESS_HREF,
+  EARLY_ACCESS_LABEL,
   EMBER_AMBER,
   EMBER_BORDER,
-  EMBER_GRADIENT,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
+  FORGE_FOCUS,
   NAV_LINKS,
-  ORANGE,
 } from "./emberTheme";
 
 export default function EmberFooter() {
@@ -16,22 +18,15 @@ export default function EmberFooter() {
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-10">
           {/* Brand */}
           <div className="max-w-xs">
-            <div className="flex items-center gap-2 mb-3">
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{
-                  background: EMBER_GRADIENT,
-                  boxShadow: `0 0 8px 1px rgba(255,193,69,0.5)`,
-                }}
-              />
-              <Link
-                href="/"
-                className="text-lg font-bold tracking-tight"
-                style={{ color: ORANGE }}
-              >
+            <Link
+              href="/"
+              className={`inline-flex items-center gap-2.5 mb-3 ${FORGE_FOCUS}`}
+            >
+              <EmberLogo className="h-7 w-[19px] drop-shadow-[0_0_8px_rgba(255,130,50,0.5)]" />
+              <span className="font-forge-display text-xl font-extrabold uppercase tracking-[0.08em] text-forge-text">
                 Ember
-              </Link>
-            </div>
+              </span>
+            </Link>
             <p
               className="text-sm leading-relaxed"
               style={{ color: EMBER_TEXT_MUTED }}
@@ -75,13 +70,13 @@ export default function EmberFooter() {
             >
               COOD
             </Link>
-            <a
-              href="/#book"
+            <Link
+              href={EARLY_ACCESS_HREF}
               className="text-sm transition-colors"
               style={{ color: EMBER_AMBER }}
             >
-              Start your own →
-            </a>
+              {EARLY_ACCESS_LABEL} →
+            </Link>
           </div>
         </div>
 

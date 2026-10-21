@@ -11,10 +11,10 @@ import {
   EMBER_BG,
   EMBER_BORDER,
   EMBER_DEEP,
-  EMBER_GRADIENT,
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_MUTED,
 } from "@/components/ember/emberTheme";
+import EmberLogo from "@/components/ember/EmberLogo";
 import StatsOverview from "@/components/admin/StatsOverview";
 import DirectorySection from "@/components/admin/DirectorySection";
 
@@ -48,12 +48,7 @@ function Header({
       style={{ borderColor: EMBER_BORDER, background: EMBER_SURFACE_DEEP }}
     >
       <div className="flex items-center gap-3">
-        <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-black font-bold text-sm shadow-lg"
-          style={{ background: EMBER_GRADIENT, boxShadow: `0 8px 20px color-mix(in srgb, ${EMBER_DEEP} 30%, transparent)` }}
-        >
-          E
-        </div>
+        <EmberLogo className="h-9 w-6 drop-shadow-[0_0_10px_rgba(255,130,50,0.5)]" />
         <h1 className="text-lg font-bold text-white">Ember Admin</h1>
       </div>
 

@@ -167,7 +167,7 @@ export default function PricingPage() {
                 className="block text-center text-sm font-semibold px-6 py-3 rounded-lg border transition-all duration-300 hover:bg-white/5"
                 style={{ borderColor: EMBER_BORDER_STRONG, color: "#C9BDAE" }}
               >
-                Get started
+                Request early access
               </Link>
             </div>
 

@@ -1,39 +1,60 @@
 import Link from "next/link";
-import { EMBER_BG, EMBER_BORDER, EMBER_GRADIENT, NAV_LINKS, ORANGE } from "./emberTheme";
+import EmberLogo from "./EmberLogo";
+import EmberNavMenu from "./EmberNavMenu";
+import ForgeButton from "./ForgeButton";
+import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, FORGE_FOCUS, NAV_LINKS } from "./emberTheme";
 
-export default function EmberNav() {
+type EmberNavProps = {
+  // Landing only: the molten stream pouring from the logo tip down onto the anvil.
+  stream?: boolean;
+};
+
+// Wordmark left, mark alone in the exact centre, links + CTA right.
+// Full links from xl; below that the links move into EmberNavMenu, and below md
+// the CTA does too (the hero repeats it right underneath anyway).
+export default function EmberNav({ stream = false }: EmberNavProps) {
   return (
-    <header className="sticky top-0 z-40 w-full border-b backdrop-blur-xl" style={{ borderColor: EMBER_BORDER, background: `${EMBER_BG}e6` }}>
-      <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-2">
+    <header className="relative z-30 mx-auto w-full max-w-[1280px] px-6 font-forge-body text-forge-text md:px-12">
+      {/* minmax(0,1fr) on both sides keeps the centre column truly centred */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-5 py-6">
+        <div>
           <Link
             href="/"
-            className="flex items-center gap-2 text-xl font-bold tracking-tight"
-            style={{ color: ORANGE }}
+            className={`font-forge-display text-[26px] font-extrabold uppercase tracking-[0.08em] text-forge-text transition-colors hover:text-forge-heat-4 ${FORGE_FOCUS}`}
           >
-            <span className="grid h-7 w-7 place-items-center rounded-lg text-xs font-black text-black" style={{ background: EMBER_GRADIENT }}>E</span>
             Ember
           </Link>
         </div>
-        <nav className="hidden md:flex items-center gap-8">
+
+        <Link href="/" aria-label="Ember home" className={`relative flex flex-col items-center ${FORGE_FOCUS}`}>
+          <EmberLogo className="block h-[51px] w-[34px] drop-shadow-[0_0_14px_rgba(255,130,50,0.65)]" />
+          {stream && (
+            <span
+              aria-hidden="true"
+              className="forge-stream pointer-events-none absolute left-1/2 top-full -ml-px -mt-0.5 h-40 w-0.5"
+            >
+              <span className="forge-drop" />
+              <span className="forge-drop" style={{ animationDelay: "0.6s" }} />
+              <span className="forge-drop" style={{ animationDelay: "1.2s" }} />
+            </span>
+          )}
+        </Link>
+
+        <nav aria-label="Main" className="flex items-center justify-end gap-3 text-[15px] xl:gap-7">
           {NAV_LINKS.map((link) => (
             <Link
-              key={link.label}
+              key={link.href}
               href={link.href}
-              className="text-sm transition-colors hover:text-white"
-              style={{ color: "#9C9186" }}
+              className={`hidden text-forge-muted transition-colors hover:text-forge-heat-4 xl:inline ${FORGE_FOCUS}`}
             >
               {link.label}
             </Link>
           ))}
+          <ForgeButton href={EARLY_ACCESS_HREF} variant="secondary" size="md" className="hidden md:inline-flex">
+            {EARLY_ACCESS_LABEL}
+          </ForgeButton>
+          <EmberNavMenu />
         </nav>
-        <Link
-          href="/#book"
-          className="text-sm font-semibold px-4 py-2 rounded-lg text-black transition-all hover:-translate-y-0.5 hover:opacity-90"
-          style={{ background: EMBER_GRADIENT }}
-        >
-          Request Demo
-        </Link>
       </div>
     </header>
   );

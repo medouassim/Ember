@@ -14,6 +14,7 @@ import {
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
 } from "@/components/ember/emberTheme";
+import EmberLogo from "@/components/ember/EmberLogo";
 
 const FIELD_CLASS =
   "w-full px-4 py-2.5 rounded-lg bg-[#171310] border border-[#2E2620] text-white placeholder:text-[#6B6259] focus:outline-none focus:border-[#FF8A3D] transition-colors";
@@ -67,7 +68,7 @@ export default function PlatformAdminLoginPage() {
         className="relative w-full max-w-md rounded-3xl border p-6 md:p-8 shadow-2xl backdrop-blur-xl"
         style={{ borderColor: EMBER_BORDER, background: `${EMBER_SURFACE_DEEP}ed` }}
       >
-        <div className="grid w-11 h-11 place-items-center rounded-2xl text-black font-black mb-6" style={{ background: EMBER_GRADIENT }}>E</div>
+        <EmberLogo className="h-11 w-[29px] mb-6 drop-shadow-[0_0_12px_rgba(255,130,50,0.55)]" />
         <p
           className="text-[10px] font-mono tracking-widest uppercase mb-3"
           style={{ color: EMBER_TEXT_FAINT }}

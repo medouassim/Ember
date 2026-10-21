@@ -18,9 +18,17 @@ export const EMBER_TEXT_FAINT = "#6B6259";
 
 export type NavLink = { label: string; href: string };
 
+// Absolute "/#how" so the link also works from /pricing and /academies.
 export const NAV_LINKS: NavLink[] = [
-  { label: "Platform", href: "/#how" },
-  { label: "Infrastructure", href: "/#features" },
+  { label: "How it works", href: "/#how" },
   { label: "Academies", href: "/academies" },
   { label: "Pricing", href: "/pricing" },
 ];
+
+// Every early-access CTA scrolls to the inquiry form on the landing page.
+export const EARLY_ACCESS_LABEL = "Request early access";
+export const EARLY_ACCESS_HREF = "/#book";
+
+// Keyboard focus ring for forge links and buttons (light ring on the dark ground).
+export const FORGE_FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forge-text";

@@ -194,7 +194,7 @@ export default function InquiryForm() {
         className="text-sm font-semibold px-6 py-3 rounded-lg text-black transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 shadow-[0_0_0_rgba(255,94,26,0)] hover:shadow-[0_0_35px_6px_rgba(255,94,26,0.45)]"
         style={{ background: EMBER_GRADIENT }}
       >
-        {loading ? "Sending..." : "Deploy your academy"}
+        {loading ? "Sending..." : "Request early access"}
       </button>
     </form>
   );

@@ -2,15 +2,10 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import React from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import EmberSparks from "./EmberSparks";
 import InquiryForm from "./InquiryForm";
-import EmberNav from "./EmberNav";
-import EmberFooter from "./EmberFooter";
-import EmberGrain from "./EmberGrain";
 import {
   ORANGE,
   EMBER_DEEP,
@@ -22,7 +17,6 @@ import {
   EMBER_BORDER,
   EMBER_BORDER_STRONG,
 } from "./emberTheme";
-import BackgroundIcons from "./BackgoundIcons";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -63,246 +57,10 @@ const FEATURES = [
     desc: "Rankings scoped to each academy — students compete within their own school.",
   },
   {
-    title: "Flexible plans",
-    desc: "Free and premium tiers per academy. Start free, and talk to us when you need more.",
+    title: "Your own branding",
+    desc: "Each academy runs with its own colors and identity, set from the academy's settings.",
   },
 ];
-
-// A small "live" snapshot of what a student sees inside an academy — gives the
-// hero's right side something concrete instead of bare atmosphere.
-function HeroPreviewCard() {
-  return (
-    <div className="hero-card relative mx-auto w-full max-w-sm lg:mx-0 lg:ml-auto">
-      {/* Warm bloom sitting under the card */}
-      <div
-        className="absolute -inset-6 rounded-3xl opacity-30 blur-3xl pointer-events-none"
-        style={{ background: `radial-gradient(circle, ${EMBER_DEEP}, transparent 70%)` }}
-      />
-
-      <div
-        className="relative rounded-xl border overflow-hidden"
-        style={{
-          borderColor: "#3A2E22",
-          background: "#12100D",
-          boxShadow: "0 24px 60px -20px rgba(0,0,0,0.9)",
-        }}
-      >
-        {/* Chrome bar */}
-        <div
-          className="flex items-center gap-2 px-4 py-3 border-b"
-          style={{ borderColor: "#2E2620", background: "#171310" }}
-        >
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: "#4A3F33" }} />
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: "#4A3F33" }} />
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: EMBER_DEEP }} />
-          <span className="ml-auto text-[10px] font-mono tracking-widest uppercase text-[#6B6259]">
-            live
-          </span>
-        </div>
-
-        <div className="p-5">
-          <div className="flex items-start justify-between mb-5">
-            <div>
-              <p className="text-[10px] font-mono tracking-widest uppercase text-[#6B6259] mb-1">
-                Rank
-              </p>
-              <p
-                className="text-2xl font-bold"
-                style={{
-                  background: EMBER_GRADIENT,
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                Debugger
-              </p>
-            </div>
-            <span
-              className="text-xs font-bold font-mono px-2.5 py-1 rounded-md"
-              style={{ background: "rgba(255,94,26,0.14)", color: EMBER_AMBER }}
-            >
-              +50 XP
-            </span>
-          </div>
-
-          <div className="mb-5">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#9C9186] font-mono">
-                Floor 3 · Frontend
-              </span>
-              <span className="text-xs font-mono text-[#6B6259]">68%</span>
-            </div>
-            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "#2E2620" }}>
-              <div
-                className="hero-card-bar h-full rounded-full"
-                style={{ width: "68%", background: EMBER_GRADIENT }}
-              />
-            </div>
-          </div>
-
-          <div
-            className="flex gap-2.5 rounded-lg p-3 border"
-            style={{ borderColor: "#2E2620", background: "#171310" }}
-          >
-            <span className="text-sm leading-none mt-0.5" style={{ color: EMBER_AMBER }}>
-              ✦
-            </span>
-            <p className="text-xs text-[#9C9186] leading-relaxed">
-              <span className="text-[#C9BDAE] font-semibold">Jimmy</span> — that
-              loop finally clicked. Ready for the next floor?
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Hero() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const atmosphereRef = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    const tl = gsap.timeline({ delay: 0.2 });
-
-    // 1. Ember atmosphere (glow + sparks) fades and rises in first
-    tl.fromTo(
-      atmosphereRef.current,
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 1.4, ease: "power2.out" }
-    )
-
-      // 2. Headline — plain line first, then the accent line blurs into focus
-      .fromTo(
-        ".hero-line",
-        { opacity: 0, y: 20, filter: "blur(8px)" },
-        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.8, ease: "power2.out" },
-        "-=0.9"
-      )
-      .fromTo(
-        ".hero-accent",
-        { opacity: 0, y: 20, filter: "blur(8px)" },
-        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.8, ease: "power2.out" },
-        "-=0.5"
-      )
-      // Ember glow igniting on the accent text — a quick flare that settles
-      .fromTo(
-        ".hero-accent",
-        { filter: "drop-shadow(0 0 0px rgba(255,138,61,0))" },
-        { filter: "drop-shadow(0 0 22px rgba(255,138,61,0.9))", duration: 0.35, ease: "power2.out" }
-      )
-      .to(".hero-accent", {
-        filter: "drop-shadow(0 0 8px rgba(255,138,61,0.45))",
-        duration: 0.7,
-        ease: "power2.inOut",
-      })
-
-      // 3. Subtitle
-      .fromTo(
-        ".hero-subtitle",
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
-        "-=0.5"
-      )
-
-      // 4. Buttons
-      .fromTo(
-        ".hero-buttons",
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
-        "-=0.3"
-      )
-
-      // 5. Preview card drifts in from the right
-      .fromTo(
-        ".hero-card",
-        { opacity: 0, x: 30, scale: 0.96 },
-        { opacity: 1, x: 0, scale: 1, duration: 0.8, ease: "power2.out" },
-        "-=0.5"
-      )
-
-      // 6. Progress bar fills to its resting value
-      .fromTo(
-        ".hero-card-bar",
-        { width: "0%" },
-        { width: "68%", duration: 0.9, ease: "power2.out" },
-        "-=0.3"
-      );
-
-    // Card keeps a slow float going, echoing the drifting embers behind it
-    gsap.to(".hero-card", {
-      y: -10,
-      duration: 3.5,
-      ease: "sine.inOut",
-      repeat: -1,
-      yoyo: true,
-      delay: 2,
-    });
-  }, { scope: sectionRef });
-
-  return (
-    <section
-      ref={sectionRef}
-      className="relative overflow-hidden px-6 pt-28 pb-24"
-    >
-      {/* Ember atmosphere — warm glow + rising ember particles, distinct from COOD's cool purple orb */}
-      <div ref={atmosphereRef} className="absolute inset-0 pointer-events-none">
-        <div
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-175 h-175 rounded-full opacity-25 blur-[140px]"
-          style={{ background: `radial-gradient(circle, ${EMBER_DEEP}, transparent 70%)` }}
-        />
-        <EmberSparks />
-      </div>
-
-      <div className="relative max-w-6xl mx-auto grid lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-10 items-center">
-        <div>
-          <h1 className="text-4xl md:text-6xl font-bold leading-tight">
-            <span className="hero-line inline">We help you build </span>
-            <span
-              className="hero-accent inline"
-              style={{
-                background: EMBER_GRADIENT,
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-              }}
-            >
-              your own learning platform.
-            </span>
-          </h1>
-
-          <p className="hero-subtitle text-neutral-400 text-lg max-w-xl mt-6 leading-relaxed">
-            Build the school you wish you had. Instructors create the courses,
-            students earn their way through it —{" "}
-            <span style={{ color: EMBER_AMBER }}>XP</span>,{" "}
-            <span style={{ color: EMBER_AMBER }}>AI tutor</span>,{" "}
-            <span style={{ color: EMBER_AMBER }}>leaderboard</span> included.
-          </p>
-
-          <div className="hero-buttons flex flex-wrap items-center gap-x-7 gap-y-4 mt-10">
-            <a
-              href="#book"
-              className="text-base font-bold px-8 py-4 rounded-xl text-black transition-all duration-300 hover:scale-105 shadow-[0_0_24px_2px_rgba(255,94,26,0.35)] hover:shadow-[0_0_48px_10px_rgba(255,94,26,0.55)]"
-              style={{ background: EMBER_GRADIENT }}
-            >
-              Deploy your academy
-            </a>
-            <Link
-              href="/academies"
-              className="group text-sm font-medium text-[#9C9186] hover:text-white transition-colors duration-300 inline-flex items-center gap-1.5"
-            >
-              Browse academies
-              <span className="transition-transform duration-300 group-hover:translate-x-1">
-                →
-              </span>
-            </Link>
-          </div>
-        </div>
-
-        <HeroPreviewCard />
-      </div>
-    </section>
-  );
-}
 
 function HowItWorks() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -367,7 +125,7 @@ function HowItWorks() {
 
   return (
     <section
-      id="how"
+      id="platform"
       ref={sectionRef}
       className="max-w-6xl mx-auto px-6 py-20 border-t border-white/10 scroll-mt-8"
     >
@@ -551,8 +309,8 @@ function ProofStrip() {
           </p>
           <h3 className="text-xl font-semibold">COOD</h3>
           <p className="text-sm text-neutral-400 mt-1">
-            A gamified coding academy — six paths, an AI tutor, spaced
-            repetition review.
+            A gamified coding academy — six paths, floors that unlock in
+            order, an AI tutor.
           </p>
         </div>
         <Link
@@ -584,19 +342,15 @@ function CTA() {
   );
 }
 
+// The landing sections below the forge hero (nav, hero and footer are composed
+// by app/(ember)/page.tsx). Still client-side for the GSAP scroll reveals.
 export default function EmberLanding() {
   return (
-    <div className="min-h-screen relative bg-[#0D0805] text-white font-sans">
-      <EmberGrain />
-      <EmberNav />
-      <Hero />
+    <div className="relative text-white">
       <HowItWorks />
       <Features />
       <ProofStrip />
       <CTA />
-      <EmberFooter />
-      <BackgroundIcons />
-
     </div>
   );
 }

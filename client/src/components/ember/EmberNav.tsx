@@ -50,9 +50,11 @@ export default function EmberNav({ stream = false }: EmberNavProps) {
               {link.label}
             </Link>
           ))}
-          <ForgeButton href={EARLY_ACCESS_HREF} variant="secondary" size="md" className="hidden md:inline-flex">
-            {EARLY_ACCESS_LABEL}
-          </ForgeButton>
+          <div className="hidden md:flex">
+            <ForgeButton href={EARLY_ACCESS_HREF} variant="secondary" size="md">
+              {EARLY_ACCESS_LABEL}
+            </ForgeButton>
+          </div>
           <EmberNavMenu />
         </nav>
       </div>

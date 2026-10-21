@@ -1,10 +1,17 @@
+import EmberFooter from "@/components/ember/EmberFooter";
+import EmberNav from "@/components/ember/EmberNav";
 import TempLanding from "@/components/ember/TempLanding";
-import { EMBER_BG } from "@/components/ember/emberTheme";
+import ForgeHero from "@/components/ember/hero/ForgeHero";
 
 export default function Home() {
   return (
-    <main className="min-h-screen" style={{ background: EMBER_BG }}>
-      <TempLanding />
-    </main>
+    <div className="min-h-screen bg-forge-bg font-forge-body text-forge-text">
+      <EmberNav stream />
+      <main>
+        <ForgeHero />
+        <TempLanding />
+      </main>
+      <EmberFooter />
+    </div>
   );
 }

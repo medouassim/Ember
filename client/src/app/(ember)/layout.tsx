@@ -4,11 +4,15 @@ import "./forge.css";
 
 // Ember-side routes only (landing, pricing, directory, admin). Fonts and
 // forge tokens loaded here never reach academy pages, which sit outside this group.
+// next/font has no metrics for Big Shoulders, so it can't size-match a
+// fallback; use the condensed face the reference falls back to instead.
 const display = Big_Shoulders({
   subsets: ["latin"],
   axes: ["opsz"],
   variable: "--forge-font-display",
   display: "swap",
+  fallback: ["Arial Narrow", "sans-serif-condensed", "sans-serif"],
+  adjustFontFallback: false,
 });
 
 const body = IBM_Plex_Sans({

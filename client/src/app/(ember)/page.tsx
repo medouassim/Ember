@@ -1,5 +1,5 @@
-import TempLanding from "./components/landing/TempLanding";
-import { EMBER_BG } from "./components/landing/emberTheme";
+import TempLanding from "@/components/ember/TempLanding";
+import { EMBER_BG } from "@/components/ember/emberTheme";
 
 export default function Home() {
   return (

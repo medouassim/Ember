@@ -1,0 +1,153 @@
+/* Ember's forge identity (docs/ember-redesign/HANDOFF.md). Imported only by
+   app/(ember)/layout.tsx, so none of it ships to academy pages. Utilities like
+   bg-forge-bg are mapped to these variables in globals.css (@theme inline). */
+
+.ember-forge {
+  --forge-bg: #0B0806;
+  --forge-surface: #16110E;
+  --forge-panel: #17110D;
+  --forge-line: #2A221C;
+  --forge-line-2: #2E241D;
+  --forge-line-3: #3A2E25;
+  --forge-text: #EDE6DD;
+  --forge-muted: #B8AEA3;
+  --forge-quiet: #9C9086;
+  --forge-ink: #1A0E05;
+
+  /* Heat scale, cold to hottest. heat-4 is reserved for the primary CTA. */
+  --forge-heat-0: #4A3A2E;
+  --forge-heat-1: #8E2A12;
+  --forge-heat-2: #E8641E;
+  --forge-heat-3: #FF8A3D;
+  --forge-heat-4: #FFD08A;
+}
+
+/* Big Shoulders now ships Display and Text as one optical-size axis;
+   pin it to the Display cut the design was drawn with. */
+.ember-forge .font-forge-display {
+  font-variation-settings: "opsz" 72;
+}
+
+/* Academy themes write --color-primary onto <html> and it can linger after
+   client-side navigation, so Ember pages set their own selection colour. */
+.ember-forge ::selection {
+  background: var(--forge-heat-2);
+  color: var(--forge-ink);
+}
+
+/* Fire stream pouring from the logo tip */
+.forge-stream {
+  background: repeating-linear-gradient(
+    to bottom,
+    #FFE2B0 0 8px,
+    #FF8A3D 8px 20px,
+    rgba(232, 100, 30, 0.25) 20px 28px
+  );
+  background-size: 2px 28px;
+  box-shadow: 0 0 12px 2px rgba(255, 140, 50, 0.55);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  animation: forge-flow 0.9s linear infinite;
+}
+
+@keyframes forge-flow {
+  from { background-position: 0 0; }
+  to { background-position: 0 28px; }
+}
+
+.forge-drop {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #FFD08A;
+  box-shadow: 0 0 10px 3px rgba(255, 140, 50, 0.8);
+  opacity: 0;
+  animation: forge-fall 1.8s ease-in infinite;
+}
+
+@keyframes forge-fall {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(150px); opacity: 0; }
+}
+
+/* Light cone and hot-metal glow */
+.forge-flicker {
+  animation: forge-flicker 3.2s ease-in-out infinite;
+}
+
+@keyframes forge-flicker {
+  0%, 100% { opacity: 0.92; }
+  35% { opacity: 1; }
+  52% { opacity: 0.76; }
+  68% { opacity: 0.96; }
+  84% { opacity: 0.85; }
+}
+
+/* Sparks rising from the hot bar (duration and delay are set per spark) */
+.forge-spark {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #FFB35C;
+  box-shadow: 0 0 8px 2px rgba(255, 140, 50, 0.7);
+  opacity: 0;
+  animation: forge-rise ease-out infinite;
+}
+
+@keyframes forge-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(18px, -320px); opacity: 0; }
+}
+
+/* Hero intro. Pure CSS so the server-rendered hero paints without waiting on
+   JS. The h1 is the LCP element, so it only moves and never starts hidden. */
+.forge-intro {
+  animation: forge-intro 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--forge-intro-delay, 0s);
+}
+
+.forge-intro-move {
+  animation: forge-intro-move 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.forge-ignite {
+  animation: forge-ignite 1.4s ease-out 0.45s both;
+}
+
+@keyframes forge-intro {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes forge-intro-move {
+  from { transform: translateY(14px); }
+  to { transform: none; }
+}
+
+@keyframes forge-ignite {
+  0% { text-shadow: 0 0 0 rgba(255, 120, 40, 0); }
+  40% { text-shadow: 0 0 72px rgba(255, 140, 50, 0.85); }
+  100% { text-shadow: 0 0 56px rgba(255, 120, 40, 0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forge-stream,
+  .forge-flicker,
+  .forge-intro,
+  .forge-intro-move,
+  .forge-ignite {
+    animation: none;
+  }
+
+  .forge-drop,
+  .forge-spark {
+    display: none;
+  }
+}

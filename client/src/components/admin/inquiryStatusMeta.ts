@@ -1,5 +1,5 @@
 import type { InquiryStatus } from "@/lib/hooks/useInquiries";
-import { EMBER_AMBER, EMBER_TEXT_FAINT } from "@/app/components/landing/emberTheme";
+import { EMBER_AMBER, EMBER_TEXT_FAINT } from "@/components/ember/emberTheme";
 
 export const ACCEPTED_GREEN = "#4ADE80";
 export const REJECTED_RED = "#F87171";

@@ -17,6 +17,31 @@
   --font-mono: 'Fira Code', 'Cascadia Code', monospace;
 }
 
+/* Ember platform (forge) tokens. `inline` makes each utility read the raw
+   --forge-* variable directly; those are only defined under .ember-forge in
+   app/(ember)/forge.css, so academy pages get no forge values at all. */
+@theme inline {
+  --color-forge-bg:       var(--forge-bg);
+  --color-forge-surface:  var(--forge-surface);
+  --color-forge-panel:    var(--forge-panel);
+  --color-forge-line:     var(--forge-line);
+  --color-forge-line-2:   var(--forge-line-2);
+  --color-forge-line-3:   var(--forge-line-3);
+  --color-forge-text:     var(--forge-text);
+  --color-forge-muted:    var(--forge-muted);
+  --color-forge-quiet:    var(--forge-quiet);
+  --color-forge-ink:      var(--forge-ink);
+  --color-forge-heat-0:   var(--forge-heat-0);
+  --color-forge-heat-1:   var(--forge-heat-1);
+  --color-forge-heat-2:   var(--forge-heat-2);
+  --color-forge-heat-3:   var(--forge-heat-3);
+  --color-forge-heat-4:   var(--forge-heat-4);
+
+  --font-forge-display:   var(--forge-font-display);
+  --font-forge-body:      var(--forge-font-body);
+  --font-forge-mono:      var(--forge-font-mono);
+}
+
 * {
   box-sizing: border-box;
   border-color: var(--color-border);

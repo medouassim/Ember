@@ -34,7 +34,7 @@ import {
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
-} from "@/app/components/landing/emberTheme";
+} from "@/components/ember/emberTheme";
 
 const ACTIVE_GREEN = "#4ADE80";
 const COLUMN_COUNT = 7;

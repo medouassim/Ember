@@ -14,7 +14,7 @@ import {
   EMBER_GRADIENT,
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_MUTED,
-} from "@/app/components/landing/emberTheme";
+} from "@/components/ember/emberTheme";
 import StatsOverview from "@/components/admin/StatsOverview";
 import DirectorySection from "@/components/admin/DirectorySection";
 

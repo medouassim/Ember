@@ -5,10 +5,10 @@ import Link from "next/link";
 import axios from "axios";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import EmberNav from "../components/landing/EmberNav";
-import EmberFooter from "../components/landing/EmberFooter";
-import EmberSparks from "../components/landing/EmberSparks";
-import EmberGrain from "../components/landing/EmberGrain";
+import EmberNav from "@/components/ember/EmberNav";
+import EmberFooter from "@/components/ember/EmberFooter";
+import EmberSparks from "@/components/ember/EmberSparks";
+import EmberGrain from "@/components/ember/EmberGrain";
 import { useAcademies, type Academy } from "@/lib/hooks/useAcademies";
 import {
   EMBER_AMBER,
@@ -21,7 +21,7 @@ import {
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
-} from "../components/landing/emberTheme";
+} from "@/components/ember/emberTheme";
 
 // The single-academy case gets a large, elevated treatment instead of
 // looking like a mostly-empty grid — same visual language as the

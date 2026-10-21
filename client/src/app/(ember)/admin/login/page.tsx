@@ -13,7 +13,7 @@ import {
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
-} from "@/app/components/landing/emberTheme";
+} from "@/components/ember/emberTheme";
 
 const FIELD_CLASS =
   "w-full px-4 py-2.5 rounded-lg bg-[#171310] border border-[#2E2620] text-white placeholder:text-[#6B6259] focus:outline-none focus:border-[#FF8A3D] transition-colors";

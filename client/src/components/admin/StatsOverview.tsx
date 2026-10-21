@@ -10,7 +10,7 @@ import {
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
-} from "@/app/components/landing/emberTheme";
+} from "@/components/ember/emberTheme";
 
 function StatTile({
   label,

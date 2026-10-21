@@ -4,10 +4,10 @@ import { useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import EmberNav from "../components/landing/EmberNav";
-import EmberFooter from "../components/landing/EmberFooter";
-import EmberSparks from "../components/landing/EmberSparks";
-import EmberGrain from "../components/landing/EmberGrain";
+import EmberNav from "@/components/ember/EmberNav";
+import EmberFooter from "@/components/ember/EmberFooter";
+import EmberSparks from "@/components/ember/EmberSparks";
+import EmberGrain from "@/components/ember/EmberGrain";
 import {
   EMBER_AMBER,
   EMBER_BG,
@@ -19,7 +19,7 @@ import {
   EMBER_SURFACE_DEEP,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
-} from "../components/landing/emberTheme";
+} from "@/components/ember/emberTheme";
 
 const FREE_FEATURES = [
   "One academy",

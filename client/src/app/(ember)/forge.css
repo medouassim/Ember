@@ -55,7 +55,8 @@
   to { background-position: 0 28px; }
 }
 
-.forge-drop {
+.forge-drop,
+.forge-drip-drop {
   position: absolute;
   top: 0;
   left: -1px;
@@ -71,7 +72,39 @@
 @keyframes forge-fall {
   0% { transform: translateY(0); opacity: 0; }
   15% { opacity: 1; }
-  100% { transform: translateY(150px); opacity: 0; }
+  100% { transform: translateY(var(--forge-fall, 150px)); opacity: 0; }
+}
+
+/* Second segment: drops from below the CTAs onto the COOD card's top edge.
+   They stay lit until they land, in step with the splash (3 drops, 0.6s apart). */
+.forge-drip-drop {
+  animation-name: forge-drip;
+}
+
+@keyframes forge-drip {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { transform: translateY(var(--forge-drip-length, 40px)); opacity: 0; }
+}
+
+.forge-splash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #FFB35C;
+  box-shadow: 0 0 6px 2px rgba(255, 140, 50, 0.7);
+  opacity: 0;
+  animation: forge-splash 0.6s ease-out infinite;
+}
+
+@keyframes forge-splash {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--forge-splash-x, 10px), var(--forge-splash-y, -12px)); opacity: 0; }
 }
 
 /* Light cone and hot-metal glow */
@@ -87,7 +120,7 @@
   84% { opacity: 0.85; }
 }
 
-/* Sparks rising from the hot bar (duration and delay are set per spark) */
+/* Sparks rising from the hot seam (duration, delay and drift are set per spark) */
 .forge-spark {
   position: absolute;
   bottom: 0;
@@ -103,7 +136,7 @@
 @keyframes forge-rise {
   0% { transform: translate(0, 0); opacity: 0; }
   10% { opacity: 1; }
-  100% { transform: translate(18px, -320px); opacity: 0; }
+  100% { transform: translate(var(--forge-spark-dx, 18px), var(--forge-spark-rise, -320px)); opacity: 0; }
 }
 
 /* Hero intro. Pure CSS so the server-rendered hero paints without waiting on
@@ -147,6 +180,8 @@
   }
 
   .forge-drop,
+  .forge-drip-drop,
+  .forge-splash,
   .forge-spark {
     display: none;
   }

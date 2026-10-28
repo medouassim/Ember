@@ -1,6 +1,7 @@
-// Warm cone of light widening down from behind the headline onto the anvil,
-// plus the glowing horizon the anvil stands on. Rendered inside the hero's
-// zero-height forge layer, whose top edge is the horizon (sizes from hero-reference.html).
+// Warm cone of light widening down from behind the headline onto the anvil face,
+// linking the logo stream above the label to the drip onto the COOD card, plus
+// the glowing baseline the academies stand on. Rendered in a zero-height layer
+// whose top edge is the anvil's face line (sizes from hero-reference.html).
 export default function LightCone() {
   return (
     <>

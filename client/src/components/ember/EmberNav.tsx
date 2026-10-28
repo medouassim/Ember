@@ -5,7 +5,7 @@ import ForgeButton from "./ForgeButton";
 import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, FORGE_FOCUS, NAV_LINKS } from "./emberTheme";
 
 type EmberNavProps = {
-  // Landing only: the molten stream pouring from the logo tip down onto the anvil.
+  // Landing only: the short molten stream from the logo tip toward the hero label.
   stream?: boolean;
 };
 
@@ -31,7 +31,7 @@ export default function EmberNav({ stream = false }: EmberNavProps) {
           {stream && (
             <span
               aria-hidden="true"
-              className="forge-stream pointer-events-none absolute left-1/2 top-full -ml-px -mt-0.5 h-40 w-0.5"
+              className="forge-stream pointer-events-none absolute left-1/2 top-full -ml-px -mt-0.5 h-14 w-0.5 [--forge-fall:56px]"
             >
               <span className="forge-drop" />
               <span className="forge-drop" style={{ animationDelay: "0.6s" }} />

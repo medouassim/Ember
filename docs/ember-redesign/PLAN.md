@@ -88,21 +88,75 @@ The layout wrapper only sets the variables. Pages opt in with `font-forge-body` 
 ```tsx
 // client/src/components/ember/forge/ForgeStage.tsx  ("use client")
 export const FORGE_STAGE_ASPECT = "760 / 360";
-type ForgeStageProps = { fallback: React.ReactNode };
-// used as: <ForgeStage fallback={<AnvilStatic />} />   (inside ForgeHero, server)
+type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, required
+// client/src/components/ember/forge/AnvilStatic.tsx   (server component, no props)
+// used in client/src/components/ember/hero/ForgeHero.tsx:
+//   <ForgeStage fallback={<AnvilStatic />} />
 ```
 
 - **Placement:** absolutely positioned in the hero's zero-height "forge layer" (`ForgeHero`, `mt-[230px] h-0`). The layer's top edge is the glowing horizon line; the stage's bottom edge sits on it. The stage never affects layout, so there is no layout shift when the scene mounts.
-- **Box:** `width: min(100%, 760px)`, `aspect-ratio: 760 / 360`, centred on the page axis (the same axis as the nav mark and the fire stream). At 1440px: 760×360. At 390px: about 342×162.
+- **Box:** `width: min(100%, 760px)`, `aspect-ratio: 760 / 360`, centred on the page axis (the same axis as the nav mark and the fire stream). `100%` is the hero content box: max 1280px, minus 24px side padding below 768px and 48px from 768px up.
+
+  | Viewport | Content width | Stage box | Anvil box (`AnvilStatic`) |
+  |---|---|---|---|
+  | 1440 | 1184 | 760 × 360 | 380 × 160 |
+  | 768 | 672 | 672 × 318 | 336 × 141.5 |
+  | 390 | 342 | 342 × 162 | 171 × 72 |
+
+  These are CSS px computed from the layout CSS. A classic desktop scrollbar takes about 15px off the 768 row. The canvas must fill exactly this box (`absolute inset-0`, sized from the box, never from the window), so mounting it cannot shift the page.
 - **Fallback:** `AnvilStatic` is server-rendered and passed in as a prop, so it is in the initial HTML. It takes 380 of 760 units (`w-1/2`, aspect 380/160), bottom-centred; the hot-bar glow and sparks are positioned in % of that box. The bar's top edge is at y = 30/160 of the anvil box, x centre 192/380.
-- **Stacking:** the forge layer is `z-0`; hero text, CTAs and the showcase are `z-[2]` above it. The stage is `aria-hidden` and `pointer-events-none`.
+- **What AnvilStatic draws (the 3D alignment target):**
+  - **The anvil** is an inline `<svg viewBox="0 0 380 160">` with `overflow: visible`, not an image. It holds the iron body (`ANVIL_PATH`, the prototype's silhouette), the rim line at y 46, the base line at y 124, and the hot bar: `<rect x="112" y="30" width="160" height="14" rx="3">`. The bar's gradient runs `#8E2A12 → #FF8A3D → #FFF1D6 → #FF8A3D → #8E2A12`, with a 50% `#FFE2B0` stroke.
+  - **The hot-bar glow** is not in the SVG. It is an HTML `div` placed before the SVG, so it sits behind it. It is a 440 × 110 radial ellipse centred at (190, 37) in the 380 × 160 drawing (`left -7.89%`, `top -11.25%`, `width 115.79%`, `height 68.75%` of the anvil box), with `blur(12px)` and the `forge-flicker` animation.
+  - **The CSS sparks** are 6 spans on a zero-height row at y 32, from x 70 to 310, each rising `translate(18px, -320px)`.
+  - **In stage units** (760 × 360, origin top-left; multiply by stage width / 760):
+    - anvil box: x 190–570, y 200–360
+    - bar: x 302–462 (centre 382), y 230–244, so the bar's top is 130 units above the horizon (130px at 1440, 115px at 768, 58.5px at 390)
+    - glow centre: (380, 237)
+  - **Mismatch with the prototype:** its bar is 147 units wide (2.1 world units × 70) and sits about 1 unit higher. Align the 3D bar's projected top edge to the SVG rect, because that rect is what users see before the scene fades in.
+- **Stacking and pointer events:**
+  - **Order:** the forge layer is `z-0`; hero text, CTAs and the showcase are `z-[2]` above it. The stage is `aria-hidden` and `pointer-events-none`.
+  - **The forge layer is its own stacking context** (`relative z-0`). LightCone's cone, horizon glow and horizon line come before ForgeStage in the DOM, so the stage and its canvas paint above the light cone. Everything outside the layer paints above the stage:
+    - the headline block (label, h1, paragraph and both CTAs): one full-width `relative z-[2]` box
+    - the showcase: `z-[2]`, starting 40px below the horizon
+    - the nav: `z-30`
+  - **Overlap:** the CTA row ends 230px above the horizon. The stage reaches 360, 318 and 162px above it, so it runs 130px (1440) and 88px (768) up under the CTA row and paragraph. At 390 it stops 68px below the CTAs. In those areas the `z-[2]` block receives the clicks.
+  - **Rule: the canvas must never intercept clicks, taps or focus meant for the headline, the CTAs, the showcase or the nav.**
+    - Keep the canvas inside the forge layer at its stacking level: no raised z-index, no portal, nothing drawn outside the stage box.
+    - Set `pointer-events: auto` on the `<canvas>` only, never on the stage wrapper.
+    - Click-to-strike counts only hits on the canvas itself. Never use window or document click handlers.
+    - The pointer turn may listen to `pointermove` on `window` with a passive listener, as the prototype does.
+    - Don't copy the prototype's `touch-action: none`, which would block page scrolling over the anvil on phones. Never `preventDefault` pointer or touch events.
+    - No `tabindex` on the canvas; it stays inside the `aria-hidden` stage.
+- **Heat-scale tokens:** the scene reads these instead of hard-coding hex values. They are defined on the `.ember-forge` wrapper from the `(ember)` layout, not on `:root`. Read them once on mount from the stage element, e.g. `getComputedStyle(stageEl).getPropertyValue("--forge-heat-3").trim()` → `new THREE.Color(...)`.
+
+  | Token | Value | Heat step | Already used by AnvilStatic for |
+  |---|---|---|---|
+  | `--forge-heat-0` | `#4A3A2E` | cold | — |
+  | `--forge-heat-1` | `#8E2A12` | deep red | hot-bar ends |
+  | `--forge-heat-2` | `#E8641E` | orange | — |
+  | `--forge-heat-3` | `#FF8A3D` | bright orange | hot-bar shoulders, rim highlight |
+  | `--forge-heat-4` | `#FFD08A` | yellow-white, hottest token | — |
+  | `--forge-bg` | `#0B0806` | page ground | clear colour / fog |
+
+  The bar's white-hot centre (`#FFF1D6`) is hotter than any token. It stays a literal, the same in AnvilStatic and the prototype.
+- **Fallback rule:**
+  1. **Static first.** The server HTML always contains AnvilStatic. ForgeStage decides only after mount, so SSR and hydration always show the static anvil.
+  2. **Static only, and never import the 3D chunk,** when any of these holds:
+     - `prefers-reduced-motion: reduce`
+     - save-data: `navigator.connection?.saveData === true` or `prefers-reduced-data: reduce`. Where neither is supported, treat it as off.
+     - no WebGL: probe a throwaway canvas for `webgl2`, then `webgl`
+     - the chunk fails to load
+  3. **Fade in on the first rendered frame.** The canvas mounts at `opacity: 0` over the visible fallback. Only after its first frame has actually been rendered (not on mount or `onCreated`) does it fade to `opacity: 1` over about 400ms. Then hide the fallback with `visibility: hidden` but keep it mounted so it can come back.
+  4. **Lost context.** On `webglcontextlost`, show the fallback immediately and unmount the canvas. Don't retry during that page view.
+  5. **Live switch.** If reduced motion turns on while the scene is running, go back to static (`matchMedia` change listener).
 - **Session B must:**
   1. Add `three`, `@react-three/fiber` v9 (React is 19.2.8), `@react-three/drei` and `@react-three/postprocessing`, at versions compatible with React 19 and Next 16.3.
   2. Create `forge/ForgeScene.tsx` and load it inside ForgeStage with `dynamic(() => import("./ForgeScene"), { ssr: false })`, layered over the fallback (absolute, inset 0).
-  3. Keep the fallback rendered until the scene reports it has drawn its first frame. Keep it permanently when WebGL is unavailable, and under `prefers-reduced-motion` (or render the scene fully static).
+  3. Follow the fallback rule above: static first, fade in on the first rendered frame, static only for reduced motion, save-data, no WebGL, a failed load or a lost context.
   4. Cap DPR at 2, keep particle counts modest, and pause rendering when the hero is off-screen (IntersectionObserver).
-  5. Re-enable pointer events only on the canvas element, for the pointer turn and click-to-strike; never on the stage wrapper.
-  6. Use a transparent canvas or clear colour `#0B0806` so it blends with the page.
+  5. Re-enable pointer events only on the canvas element, for the pointer turn and click-to-strike; never on the stage wrapper. Follow the pointer rule under "Stacking and pointer events".
+  6. Use a transparent canvas or clear colour `#0B0806` (`--forge-bg`) so it blends with the page.
   7. Reuse the prototype's anvil path and scale from `forge-3d-reference.html` (the same path as `ANVIL_PATH` in AnvilStatic).
   8. The CSS fire stream ends about 160px below the logo, above the headline. The 3D falling drops only need to continue it visually above the bar.
 

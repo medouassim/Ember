@@ -1,6 +1,7 @@
 # Ember forge redesign: plan and decisions
 
 Session A (done on branch `redesign/forge`): logo, favicon, navbar, hero layout with a static anvil, clean-up.
+Session A.2 (done): the academies stand on the anvil, and the hero is compact enough to show the forge on first load.
 Session B (next): the React Three Fiber anvil inside `ForgeStage`.
 
 HANDOFF.md stays the source of truth for visuals and copy. This file records how it was wired into the repo, what was decided, and what Session B must respect.
@@ -30,12 +31,13 @@ client/src/components/ember/
   emberTheme.ts         legacy TS colour constants (admin, pricing, directory still use them) + NAV_LINKS, EARLY_ACCESS_*, FORGE_FOCUS
   TempLanding.tsx       client: the old sections below the hero (GSAP ScrollTrigger)
   InquiryForm.tsx, EmberGrain.tsx, EmberSparks.tsx
-  hero/ForgeHero.tsx    server: label, h1, copy, CTAs, forge layer, showcase, stages
-  hero/LightCone.tsx    server: cone, horizon glow, horizon line
-  hero/AcademyShowcase.tsx  server: COOD tower, rank card, fictional side cards
+  hero/ForgeHero.tsx    server: label, h1, copy, CTAs, the forge block (light cone, stage, showcase, anvil spacer), stages
+  hero/LightCone.tsx    server: cone, glow and baseline line, anchored on the anvil's face line
+  hero/AcademyShowcase.tsx  server: COOD card (rank row, Jimmy note, 3 floors, hot seam, drip, splash) + fictional side cards
   hero/ForgeStages.tsx  server: Raw/Heat/Shape/Temper strip, id="how"
+  forge/forgeGeometry.ts  plain module: every forge size derived from --forge-card-w (shared by server and client)
   forge/ForgeStage.tsx  client: the anvil slot (contract below)
-  forge/AnvilStatic.tsx server: flat SVG anvil + CSS hot-bar glow + CSS sparks
+  forge/AnvilStatic.tsx server: flat SVG anvil cropped at its face + CSS face glow + CSS sparks from the seam ends
 
 client/public/ember/icon.svg, apple-icon.png
 ```
@@ -60,7 +62,17 @@ Rule: `forge-heat-4` as a fill is used only by the primary CTA (`ForgeButton var
 
 One-off mockup colours (side-card greys, rank-card browns, the side academies' brand colours) stay as arbitrary values in the component that uses them, as in hero-reference.html.
 
-Keyframes and classes in forge.css: `forge-stream`, `forge-drop`, `forge-flicker`, `forge-spark`, `forge-intro` (opacity + rise, delay via `--forge-intro-delay`), `forge-intro-move` (rise only, used on the h1), `forge-ignite` (text-shadow flare on "academy."). Under `prefers-reduced-motion: reduce` all animations stop and drops/sparks are hidden.
+Keyframes and classes in forge.css:
+- `forge-stream` (the 56px logo stream), with `forge-drop` falling `--forge-fall`
+- `forge-drip-drop`, falling `--forge-drip-length` and staying lit until it lands
+- `forge-splash`, bursting toward `--forge-splash-x` / `--forge-splash-y` every 0.6s, in step with the 3 drips
+- `forge-flicker`
+- `forge-spark`, drifting by `--forge-spark-dx` and rising `--forge-spark-rise`
+- `forge-intro` (opacity + rise, delay via `--forge-intro-delay`)
+- `forge-intro-move` (rise only, used on the h1)
+- `forge-ignite` (text-shadow flare on "academy.")
+
+Under `prefers-reduced-motion: reduce` all animations stop and every drop, drip, splash and spark is hidden.
 
 ## Fonts
 
@@ -86,43 +98,72 @@ The layout wrapper only sets the variables. Pages opt in with `font-forge-body` 
 ## ForgeStage slot contract (for Session B)
 
 ```tsx
+// client/src/components/ember/forge/forgeGeometry.ts  (plain module, shared by server and client)
+export const FORGE_STAGE_WIDTH = "calc(var(--forge-card-w) * 2.6)";
+export const FORGE_STAGE_ASPECT = "780 / 482";
+export const FORGE_BELOW_FACE = "calc(var(--forge-card-w) * 0.50667)";   // anvil height under its face
 // client/src/components/ember/forge/ForgeStage.tsx  ("use client")
-export const FORGE_STAGE_ASPECT = "760 / 360";
-type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, required
+type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, required (unchanged)
 // client/src/components/ember/forge/AnvilStatic.tsx   (server component, no props)
-// used in client/src/components/ember/hero/ForgeHero.tsx:
+// used in client/src/components/ember/hero/ForgeHero.tsx, inside the forge block:
 //   <ForgeStage fallback={<AnvilStatic />} />
 ```
 
-- **Placement:** absolutely positioned in the hero's zero-height "forge layer" (`ForgeHero`, `mt-[230px] h-0`). The layer's top edge is the glowing horizon line; the stage's bottom edge sits on it. The stage never affects layout, so there is no layout shift when the scene mounts.
-- **Box:** `width: min(100%, 760px)`, `aspect-ratio: 760 / 360`, centred on the page axis (the same axis as the nav mark and the fire stream). `100%` is the hero content box: max 1280px, minus 24px side padding below 768px and 48px from 768px up.
+The `fallback` prop is unchanged. In A.2 `FORGE_STAGE_ASPECT` moved from ForgeStage.tsx to forgeGeometry.ts, because a `"use client"` module cannot hand plain values to the server components that also need them.
 
-  | Viewport | Content width | Stage box | Anvil box (`AnvilStatic`) |
-  |---|---|---|---|
-  | 1440 | 1184 | 760 × 360 | 380 × 160 |
-  | 768 | 672 | 672 × 318 | 336 × 141.5 |
-  | 390 | 342 | 342 × 162 | 171 × 72 |
+- **Forge block** (in ForgeHero): `relative z-[1] mt-10`.
+  - **Variables it sets:**
+    - `--forge-card-w: min(300px, 100vw - 32px)`, which is 300px at every target width
+    - `--forge-drip-length: 36px`
+    - `--forge-side-w: 164px`, or 190px from 1024px up
+  - **Flow:** only two children are in normal flow, the COOD card and a spacer `FORGE_BELOW_FACE` tall (152px). The card's bottom edge is therefore always the anvil's face line, however tall its content. Everything else is absolutely positioned.
+- **Placement:** the stage is `absolute bottom-0` and centred on the page axis. Its bottom edge is the anvil's base, which is also the forge block's bottom. It is sized only from `--forge-card-w` (ForgeStage relies on its parent setting it), never from the viewport, so mounting the scene cannot shift layout.
+- **Box, measured** in headless Chrome at device scale 1 with scrollbars hidden: **780 × 482 at every target width.** Below 780px the hero's `overflow: hidden` clips the stage's sides, with no horizontal scroll.
 
-  These are CSS px computed from the layout CSS. A classic desktop scrollbar takes about 15px off the 768 row. The canvas must fill exactly this box (`absolute inset-0`, sized from the box, never from the window), so mounting it cannot shift the page.
-- **Fallback:** `AnvilStatic` is server-rendered and passed in as a prop, so it is in the initial HTML. It takes 380 of 760 units (`w-1/2`, aspect 380/160), bottom-centred; the hot-bar glow and sparks are positioned in % of that box. The bar's top edge is at y = 30/160 of the anvil box, x centre 192/380.
+  | Viewport | CTA row bottom | Stage x (page) | Stage y (page) | COOD card y | Anvil base y |
+  |---|---|---|---|---|---|
+  | 1440 × 900 | 413 | 330–1110 | 395–877 | 453–725 | 877 |
+  | 1366 × 768 | 413 | 293–1073 | 395–877 | 453–725 | 877 |
+  | 1350 × 754 | 413 | 285–1065 | 395–877 | 453–725 | 877 |
+  | 1280 × 720 | 411 | 250–1030 | 393–875 | 451–723 | 875 |
+  | 768 × 1024 | 473 | −6–774 | 455–937 | 513–785 | 937 |
+  | 390 × 844 | 609 | −195–585 | 591–1073 | 649–921 | 1073 |
+
+- **In stage units** (origin at the stage's top-left; 1 unit = 1px at the 300px card; everything scales by `--forge-card-w / 300`):
+
+  | Element | x | y |
+  |---|---|---|
+  | Stage | 0–780 | 0–482 |
+  | Anvil face line (where the card stands) | 210–570 (360 = 1.2 × card, centre 390 = page axis) | 330 |
+  | COOD card | 240–540 | bottom 330; top ≈ 58 (content-driven, 272px measured) |
+  | Hot seam (CSS, on the card) | 260–540 (starts after the 20px bottom-left chamfer) | centred on 330, 3px tall |
+  | Drip (CSS) and splash | 390 | drip ≈ 22–58, splash at the card top (≈ 58) |
+  | AnvilStatic box | 122–628.7 | 330–482 |
+  | Side cards (bottoms on the face line) | 8–198 and 582–772 from 1024px; 34–198 and 582–746 from 768px | bottom 330 |
+
 - **What AnvilStatic draws (the 3D alignment target):**
-  - **The anvil** is an inline `<svg viewBox="0 0 380 160">` with `overflow: visible`, not an image. It holds the iron body (`ANVIL_PATH`, the prototype's silhouette), the rim line at y 46, the base line at y 124, and the hot bar: `<rect x="112" y="30" width="160" height="14" rx="3">`. The bar's gradient runs `#8E2A12 → #FF8A3D → #FFF1D6 → #FF8A3D → #8E2A12`, with a 50% `#FFE2B0` stroke.
-  - **The hot-bar glow** is not in the SVG. It is an HTML `div` placed before the SVG, so it sits behind it. It is a 440 × 110 radial ellipse centred at (190, 37) in the 380 × 160 drawing (`left -7.89%`, `top -11.25%`, `width 115.79%`, `height 68.75%` of the anvil box), with `blur(12px)` and the `forge-flicker` animation.
-  - **The CSS sparks** are 6 spans on a zero-height row at y 32, from x 70 to 310, each rising `translate(18px, -320px)`.
-  - **In stage units** (760 × 360, origin top-left; multiply by stage width / 760):
-    - anvil box: x 190–570, y 200–360
-    - bar: x 302–462 (centre 382), y 230–244, so the bar's top is 130 units above the horizon (130px at 1440, 115px at 768, 58.5px at 390)
-    - glow centre: (380, 237)
-  - **Mismatch with the prototype:** its bar is 147 units wide (2.1 world units × 70) and sits about 1 unit higher. Align the 3D bar's projected top edge to the SVG rect, because that rect is what users see before the scene fades in.
+  - **The anvil** is an inline `<svg viewBox="0 46 380 114">`, cropped at the working face so its top edge is the face line, with `overflow: visible`. It is not an image. It draws the iron body (`ANVIL_PATH`, the prototype's silhouette, unchanged), the rim line along the face (y 46) and the base line (y 124). **There is no hot bar any more.**
+  - **SVG → stage mapping:** (x, y) → (122 + 1.3333 x, 330 + 1.3333 (y − 46)). The face runs from SVG x 66 to 336; the seam covers SVG x 103.5–313.5.
+  - **The face glow** is an HTML `div` behind the SVG: a radial ellipse centred on the face (SVG x 201) at the face line (`left 17.9%`, `top −30%`, `width 70%`, `height 60%` of the anvil box), with `blur(10px)` and `forge-flicker`. The card covers its upper half.
+  - **The CSS sparks** are 6 spans leaving the seam's two ends, at 23–25% and 80–83% of the anvil box. They drift outward (±8 to 26px) and rise 170px.
+- **The hot seam replaces the hot bar.** It is CSS on the COOD card, not part of the stage:
+  - a 3px strip with gradient `#8E2A12 → #FF8A3D → #FFF1D6 → #FF8A3D → #8E2A12`
+  - glow `0 0 10px 2px rgba(255,140,50,.6), 0 0 28px 6px rgba(232,100,30,.3)`
+  - placed on the unclipped wrapper, so the glow shows and follows the chamfer
+
+  Align the 3D heat (an emissive strip or point light on the face) to stage x 260–540 at y 330. Don't model a raised bar there, because the card stands on that spot.
+- **The card is HTML above the canvas.** WebGL bloom renders only inside the canvas, so it cannot glow over the card. The card's bottom-edge glow must stay CSS (the seam). The scene can light the anvil face and bloom below and beside the seam. Anything it draws behind the card is hidden: emit sparks from the seam ends (x 240 and 540) outward, and don't render drops falling onto the face, because the CSS drip lands on the card's top edge.
 - **Stacking and pointer events:**
-  - **Order:** the forge layer is `z-0`; hero text, CTAs and the showcase are `z-[2]` above it. The stage is `aria-hidden` and `pointer-events-none`.
-  - **The forge layer is its own stacking context** (`relative z-0`). LightCone's cone, horizon glow and horizon line come before ForgeStage in the DOM, so the stage and its canvas paint above the light cone. Everything outside the layer paints above the stage:
-    - the headline block (label, h1, paragraph and both CTAs): one full-width `relative z-[2]` box
-    - the showcase: `z-[2]`, starting 40px below the horizon
-    - the nav: `z-30`
-  - **Overlap:** the CTA row ends 230px above the horizon. The stage reaches 360, 318 and 162px above it, so it runs 130px (1440) and 88px (768) up under the CTA row and paragraph. At 390 it stops 68px below the CTAs. In those areas the `z-[2]` block receives the clicks.
+  - **Order:** the forge block is its own stacking context (`relative z-[1]`), below the headline block (`z-[2]`) and the nav (`z-30`). Inside it, back to front:
+    1. LightCone (zero-height layer on the face line)
+    2. ForgeStage: fallback, then the canvas
+    3. side cards (`z-[1]`)
+    4. COOD figure (`z-[2]`), which holds the drip and splash (`z-[5]`), the stamp (`z-[3]`), the panel and the seam
+
+    So the canvas is under the card, the card is above the canvas, and the drip is above the canvas. The stage is `aria-hidden` and `pointer-events-none`.
+  - **Overlap:** the stage's top is 18px above the CTA row's bottom at every width (card top = CTA bottom + 40; stage top = card top − 58). Those 18px lie under the `z-[2]` headline block, which receives the clicks. The canvas can only get pointer events where no HTML sits above it: beside and below the card, and around the side cards.
   - **Rule: the canvas must never intercept clicks, taps or focus meant for the headline, the CTAs, the showcase or the nav.**
-    - Keep the canvas inside the forge layer at its stacking level: no raised z-index, no portal, nothing drawn outside the stage box.
+    - Keep the canvas inside the forge block's stacking context, under the cards: no raised z-index, no portal, nothing drawn outside the stage box.
     - Set `pointer-events: auto` on the `<canvas>` only, never on the stage wrapper.
     - Click-to-strike counts only hits on the canvas itself. Never use window or document click handlers.
     - The pointer turn may listen to `pointermove` on `window` with a passive listener, as the prototype does.
@@ -130,16 +171,16 @@ type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, requir
     - No `tabindex` on the canvas; it stays inside the `aria-hidden` stage.
 - **Heat-scale tokens:** the scene reads these instead of hard-coding hex values. They are defined on the `.ember-forge` wrapper from the `(ember)` layout, not on `:root`. Read them once on mount from the stage element, e.g. `getComputedStyle(stageEl).getPropertyValue("--forge-heat-3").trim()` → `new THREE.Color(...)`.
 
-  | Token | Value | Heat step | Already used by AnvilStatic for |
+  | Token | Value | Heat step | Already used for |
   |---|---|---|---|
   | `--forge-heat-0` | `#4A3A2E` | cold | — |
-  | `--forge-heat-1` | `#8E2A12` | deep red | hot-bar ends |
-  | `--forge-heat-2` | `#E8641E` | orange | — |
-  | `--forge-heat-3` | `#FF8A3D` | bright orange | hot-bar shoulders, rim highlight |
+  | `--forge-heat-1` | `#8E2A12` | deep red | seam ends |
+  | `--forge-heat-2` | `#E8641E` | orange | the open floor's border, the stamp |
+  | `--forge-heat-3` | `#FF8A3D` | bright orange | seam shoulders, the anvil's rim highlight |
   | `--forge-heat-4` | `#FFD08A` | yellow-white, hottest token | — |
   | `--forge-bg` | `#0B0806` | page ground | clear colour / fog |
 
-  The bar's white-hot centre (`#FFF1D6`) is hotter than any token. It stays a literal, the same in AnvilStatic and the prototype.
+  The seam's white-hot centre (`#FFF1D6`) is hotter than any token. It stays a literal, the same as the old hot bar and the prototype's bar.
 - **Fallback rule:**
   1. **Static first.** The server HTML always contains AnvilStatic. ForgeStage decides only after mount, so SSR and hydration always show the static anvil.
   2. **Static only, and never import the 3D chunk,** when any of these holds:
@@ -157,8 +198,9 @@ type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, requir
   4. Cap DPR at 2, keep particle counts modest, and pause rendering when the hero is off-screen (IntersectionObserver).
   5. Re-enable pointer events only on the canvas element, for the pointer turn and click-to-strike; never on the stage wrapper. Follow the pointer rule under "Stacking and pointer events".
   6. Use a transparent canvas or clear colour `#0B0806` (`--forge-bg`) so it blends with the page.
-  7. Reuse the prototype's anvil path and scale from `forge-3d-reference.html` (the same path as `ANVIL_PATH` in AnvilStatic).
-  8. The CSS fire stream ends about 160px below the logo, above the headline. The 3D falling drops only need to continue it visually above the bar.
+  7. Reuse the prototype's anvil path from `forge-3d-reference.html` (the same as `ANVIL_PATH` in AnvilStatic). Drop the prototype's hot bar. Frame the camera so the face line sits at stage y 330 and the face spans x 210–570; the fallback shows the drawing from the face down.
+  8. The fire stream is now two CSS segments: 56px from the logo (it ends above the label), and a 36px drip from below the CTAs onto the card's top edge at x 390, with a CSS splash. Both are HTML above the canvas. The scene does not continue them.
+  9. Render at the stage's full 780 × 482 box, even where the hero clips it below 780px viewport width. Shrinking the canvas to the visible part would misalign the anvil and the card.
 
 ## Decisions (approved)
 
@@ -170,6 +212,12 @@ type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, requir
 6. Components in `components/ember/`, pages in the `(ember)` route group, moved with `git mv` in their own commit.
 7. Contrast fixes: locked floors `#756B61` → `#8A7F74` (4.78:1 on the rendered `#17110D` panel); "02 — HEAT" `#C9553A` → `#D9654A` (5.62:1 on the rendered `#0B0806`).
 8. Every CTA says "Request early access" and points to `/#book` (the inquiry form's existing id).
+9. (A.2) The academies stand on the anvil. The COOD card's bottom edge is the anvil's face line, and the hot bar became a CSS seam along that edge. "The anvil is about 1.2× the card" is read as the face being 1.2× the card, so the card never overhangs.
+10. (A.2) The rank card is folded into the COOD card as one row, "NEW RANK · DEBUGGER +50 XP", plus "Jimmy, AI tutor: Ready for the next floor?" (shortened from "that loop finally clicked. Ready for the next floor?"). The card shows 3 floors: 2 locked, 1 open.
+11. (A.2) Compact hero:
+    - the headline is one line from 1100px (`clamp(88px, 8vw, 104px)`) and two lines below (`clamp(60px, 9vw, 96px)`)
+    - the paragraph's max-width is 780px from 1100px, giving 2 lines
+    - the logo stream is 56px and the drip 36px, with tighter gaps throughout
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -177,7 +225,8 @@ type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, requir
 - **Primary button glow:** the reference's `box-shadow` is clipped away by its own `clip-path`, so it never renders. The chamfer moved to an inner span and the glow is a `drop-shadow` on the link, which follows the cut. The same applies to the COOD panel's upward glow.
 - **Intro animation:** the reference has none. A short CSS intro was added (label, copy, CTAs and showcase fade up; the h1 only rises and never starts hidden; "academy." glows in). It is disabled under reduced motion.
 - **Navbar breakpoints (HANDOFF is silent):** full links from 1280px. From 768 to 1279px: wordmark, centred mark, the bordered CTA, and a Menu toggle holding the links. Below 768px the CTA also moves into the menu. The menu closes on Escape (focus returns to the toggle), on a click outside, and on link click. The nav is no longer sticky, because the fire stream is attached to it.
-- **Anvil scaling:** the anvil scales with the stage on narrow screens instead of staying a fixed 380px.
+- **Composition (A.2, from the user's brief):** the academy cards stand on the anvil instead of sitting below it. The side cards are upright rather than tilted, 164–190px wide, at 70% opacity, each with an "Examples" caption, and hidden below 768px (HANDOFF said 860px). The COOD panel's old upward glow is gone, because the light now comes from the seam below. The "Forged on Ember" stamp sits 24px above the card's top-left so it clears "COOD" and the drip's landing point.
+- **Anvil size:** tied to the card width (face = 1.2 × card), not to the viewport. On screens narrower than the 780px stage, the hero clips the stage's sides; at 390px most of the anvil's horn is cut off on the left.
 - **Hero label:** the rules beside "The forge for learning academies" shrink to 32px below 640px and the label wraps.
 - **Path label:** reads "FRONTEND DEV · THE TOWER". "Frontend dev" is the real COOD path name; "The tower" is still mockup wording.
 - **Contrast:** the two colours listed under decision 7.
@@ -189,6 +238,8 @@ type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, requir
   - The XP, streak and progress numbers.
   - "The tower".
   - The fictional Atlas Languages and Studio North (non-interactive, aria-hidden, no links).
+- Paragraph on phones: the A.2 brief asks for at most 3 lines below 1100px. That holds from 768 to 1099px, but at 390px the 19px paragraph takes 5 lines. Three lines in a 342px column would need about 15px text. Proposed alternative: 17px below 640px (about 4 lines), or accept 5.
+- Not measured: a 768px window with a classic 15px desktop scrollbar (headless hides scrollbars). By calculation, the side cards keep about a 20px gutter there.
 - Overlap: the forging strip (`#how`) and the old "How it works" section (`#platform`) tell the same story. Drop or redesign the old one when the lower sections get the forge treatment.
 - The lower sections (features, proof strip, form, footer) still use the legacy `emberTheme.ts` colours and rounded shapes. They are slated for the forge redesign later.
 - `ember-mark-three-tongues.svg` stays in this folder for a future "three roles" section.

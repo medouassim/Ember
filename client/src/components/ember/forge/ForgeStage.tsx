@@ -11,6 +11,8 @@ import { FORGE_STAGE_ASPECT, FORGE_STAGE_MAX_WIDTH } from "./forgeGeometry";
 //   replaces it. Session B lazy-loads the R3F scene here with
 //   dynamic(() => import("./ForgeScene"), { ssr: false }) and keeps the fallback
 //   for loading, no-WebGL, reduced-motion, save-data and lost-context cases.
+// - The scene follows the story's heat: read useForgeHeat() (forgeHeat.tsx) in
+//   useFrame, never React state. The forged card is HTML above the canvas.
 // - Decorative: aria-hidden and pointer-events-none, so it never blocks page
 //   scroll or clicks.
 type ForgeStageProps = {

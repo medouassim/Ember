@@ -14,7 +14,8 @@
   --forge-quiet: #9C9086;
   --forge-ink: #1A0E05;
 
-  /* Heat scale, deep red to hottest. */
+  /* Heat scale, cold to hottest. */
+  --forge-heat-0: #4A3A2E;
   --forge-heat-1: #8E2A12;
   --forge-heat-2: #E8641E;
   --forge-heat-3: #FF8A3D;

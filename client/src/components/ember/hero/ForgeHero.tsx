@@ -1,3 +1,4 @@
+import EmberLogo from "../EmberLogo";
 import ForgeButton from "../ForgeButton";
 import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, EMBER_CONTAINER, EMBER_DEEP, EMBER_GRADIENT } from "../emberTheme";
 import AcademyShowcase from "./AcademyShowcase";
@@ -18,17 +19,12 @@ export default function ForgeHero() {
 
       <section
         aria-labelledby="forge-hero-title"
-        className={`relative grid items-center gap-12 pt-6 pb-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16 ${EMBER_CONTAINER}`}
+        className={`relative grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16 ${EMBER_CONTAINER}`}
       >
         <div>
-          <p className="forge-intro flex items-center gap-4 font-forge-mono text-[13px] uppercase tracking-[0.18em] text-forge-heat-3">
-            <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[#4A2A18] sm:w-12" />
-            <span>The forge for learning academies</span>
-          </p>
-
           <h1
             id="forge-hero-title"
-            className="forge-intro-move mt-5 font-forge-display text-[clamp(44px,5.6vw,76px)] font-black uppercase leading-[0.92] text-forge-text"
+            className="forge-intro-move font-forge-display text-[clamp(44px,5.6vw,76px)] font-black uppercase leading-[0.92] text-forge-text"
           >
             We help you build{" "}
             {/* drop-shadow, not text-shadow: a text-shadow would paint over the clipped gradient */}
@@ -63,6 +59,12 @@ export default function ForgeHero() {
               </svg>
             </ForgeButton>
           </div>
+
+          {/* Signature line: quiet, under the CTAs */}
+          <p className="forge-intro mt-6 flex items-center gap-2.5 text-[15px] text-forge-quiet [--forge-intro-delay:0.4s]">
+            <EmberLogo className="h-[18px] w-3 shrink-0" />
+            The forge for learning academies
+          </p>
         </div>
 
         <AcademyShowcase />

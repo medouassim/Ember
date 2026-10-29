@@ -5,41 +5,36 @@ import ForgedAcademyCard from "./ForgedAcademyCard";
 import ForgeStage from "./ForgeStage";
 import ForgeStory from "./ForgeStory";
 
-// "How it works": the owner's four steps, labelled with forging temperatures,
-// around the anvil (static now, the 3D scene from Session B) and the academy
+// "How it works": the owner's four steps, labelled with forging stages and
+// temperatures (the heat colour is on the dot, border and connector, not the text),
+// set around the anvil (static now, the 3D scene from Session B) and the academy
 // forged on it. Server-rendered in its final state; ForgeStory plays it.
 // Layout (forge.css): four corners from FORGE_SCENE_QUERY, stacked below it.
 // Target of the nav's and footer's "/#how".
 const STEPS = [
   {
-    temp: "20°C",
+    label: "Raw · 20°C",
     title: "Bring your knowledge",
     text: "Tell us what you teach and who you teach it to. That's the raw material.",
     heat: "var(--forge-heat-0)",
-    // forge-quiet, not heat-0 (1.84:1): the temperature is text and needs AA.
-    tempColor: "text-forge-quiet",
   },
   {
-    temp: "1,200°C",
+    label: "Heat · 1,200°C",
     title: "We open your academy on Ember",
     text: "We review your request, then open your academy with its own look and an owner account for you.",
     heat: "var(--forge-heat-4)",
-    tempColor: "text-forge-heat-4",
   },
   {
-    temp: "900°C",
+    label: "Shape · 900°C",
     title: "Add instructors and learning paths",
     text: "Invite your instructors, set up paths and floors, and write lessons, checkpoints and written questions. No code.",
     heat: "var(--forge-heat-2)",
-    tempColor: "text-forge-heat-2",
   },
   {
-    temp: "250°C",
+    label: "Temper · 250°C",
     title: "Students learn and come back",
     text: "Students climb floor by floor, earn XP and ranks, get help from your AI tutor and compete on your leaderboard.",
     heat: "var(--forge-heat-1)",
-    // #D9654A, not heat-1 (2.37:1), as for the old deep-red step label.
-    tempColor: "text-[#D9654A]",
   },
 ];
 
@@ -61,14 +56,17 @@ export default function ForgeSection() {
           <ol className="forge-steps relative">
             {STEPS.map((s) => (
               <li
-                key={s.temp}
+                key={s.label}
                 data-forge-step
                 className="relative"
                 style={{ "--forge-step-heat": s.heat } as React.CSSProperties}
               >
                 <span aria-hidden="true" data-forge-heatline />
-                <p className={`font-forge-display text-[44px] font-black leading-none ${s.tempColor}`}>{s.temp}</p>
-                <h3 className="mt-3 text-[17px] font-semibold text-forge-text">{s.title}</h3>
+                <p className="flex items-center gap-2 text-[13px] leading-5 text-forge-muted">
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: s.heat }} />
+                  {s.label}
+                </p>
+                <h3 className="mt-2 text-[18px] font-semibold leading-snug text-forge-text">{s.title}</h3>
                 <p className="mt-1.5 text-[15px] leading-[1.6] text-forge-muted">{s.text}</p>
               </li>
             ))}
@@ -82,7 +80,7 @@ export default function ForgeSection() {
             fill="none"
           >
             {STEPS.map((s) => (
-              <path key={s.temp} data-forge-connector strokeWidth="1.5" style={{ stroke: s.heat }} />
+              <path key={s.label} data-forge-connector strokeWidth="1.5" style={{ stroke: s.heat }} />
             ))}
           </svg>
 

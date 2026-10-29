@@ -14,8 +14,7 @@
   --forge-quiet: #9C9086;
   --forge-ink: #1A0E05;
 
-  /* Heat scale, cold to hottest. heat-4 is reserved for the primary CTA. */
-  --forge-heat-0: #4A3A2E;
+  /* Heat scale, deep red to hottest. */
   --forge-heat-1: #8E2A12;
   --forge-heat-2: #E8641E;
   --forge-heat-3: #FF8A3D;
@@ -33,19 +32,6 @@
 .ember-forge ::selection {
   background: var(--forge-heat-2);
   color: var(--forge-ink);
-}
-
-/* Hot-metal glow */
-.forge-flicker {
-  animation: forge-flicker 3.2s ease-in-out infinite;
-}
-
-@keyframes forge-flicker {
-  0%, 100% { opacity: 0.92; }
-  35% { opacity: 1; }
-  52% { opacity: 0.76; }
-  68% { opacity: 0.96; }
-  84% { opacity: 0.85; }
 }
 
 /* Sparks rising from the hot bar (duration, delay and drift are set per spark) */
@@ -102,7 +88,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .forge-flicker,
   .forge-intro,
   .forge-intro-move,
   .forge-ignite {

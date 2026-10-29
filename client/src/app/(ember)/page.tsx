@@ -1,6 +1,7 @@
 import EmberFooter from "@/components/ember/EmberFooter";
 import EmberNav from "@/components/ember/EmberNav";
 import TempLanding from "@/components/ember/TempLanding";
+import ForgeSection from "@/components/ember/forge/ForgeSection";
 import ForgeHero from "@/components/ember/hero/ForgeHero";
 
 export default function Home() {
@@ -9,6 +10,7 @@ export default function Home() {
       <EmberNav />
       <main>
         <ForgeHero />
+        <ForgeSection />
         <TempLanding />
       </main>
       <EmberFooter />

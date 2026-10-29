@@ -7,7 +7,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import InquiryForm from "./InquiryForm";
 import {
-  ORANGE,
   EMBER_DEEP,
   EMBER_AMBER,
   EMBER_GRADIENT,
@@ -19,29 +18,6 @@ import {
 } from "./emberTheme";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
-
-const HOW_IT_WORKS = [
-  {
-    n: "01",
-    title: "Ember",
-    desc: "The platform. A marketing site and an academy directory — explore what's built here.",
-  },
-  {
-    n: "02",
-    title: "Academy Directory",
-    desc: "A browsable list of academies running on Ember, each with its own identity and paths.",
-  },
-  {
-    n: "03",
-    title: "An Academy",
-    desc: "A full gamified learning experience — paths, floors, XP and ranks, an AI tutor, a Pomodoro timer.",
-  },
-  {
-    n: "04",
-    title: "Instructors",
-    desc: "Real educators create lessons and checkpoints inside their academy — no code required.",
-  },
-];
 
 const FEATURES = [
   {
@@ -61,123 +37,6 @@ const FEATURES = [
     desc: "Each academy runs with its own colors and identity, set from the academy's settings.",
   },
 ];
-
-function HowItWorks() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-
-  // fromTo throughout — see the note in Features(); a missed ScrollTrigger
-  // must never leave the section invisible.
-  useGSAP(() => {
-    const trigger = { trigger: sectionRef.current, start: "top 85%" };
-
-    gsap.fromTo(
-      ".how-header > *",
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "power2.out",
-        scrollTrigger: trigger,
-      }
-    );
-
-    // The connecting line draws itself left-to-right, so the steps read as
-    // one continuous flow rather than four separate columns.
-    gsap.fromTo(
-      ".how-line",
-      { scaleX: 0 },
-      {
-        scaleX: 1,
-        transformOrigin: "left center",
-        duration: 1.4,
-        ease: "power2.out",
-        scrollTrigger: trigger,
-      }
-    );
-
-    gsap.fromTo(
-      ".how-item",
-      { opacity: 0, y: 30 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.5,
-        stagger: 0.15,
-        ease: "power2.out",
-        scrollTrigger: trigger,
-      }
-    );
-
-    gsap.fromTo(
-      ".how-node",
-      { scale: 0 },
-      {
-        scale: 1,
-        duration: 0.45,
-        stagger: 0.15,
-        ease: "back.out(2)",
-        scrollTrigger: trigger,
-      }
-    );
-  }, { scope: sectionRef });
-
-  return (
-    <section
-      id="platform"
-      ref={sectionRef}
-      className="max-w-6xl mx-auto px-6 py-20 border-t border-white/10 scroll-mt-8"
-    >
-      <div className="how-header">
-        <h2 className="text-2xl md:text-3xl font-bold mb-2">How it works</h2>
-        <p className="text-neutral-400 mb-16 max-w-xl">
-          From platform to classroom — the path every academy on Ember takes.
-        </p>
-      </div>
-
-      <div className="relative">
-        {/* Rail connecting every node — desktop only; the mobile stack reads
-            fine without it. Sits at the node's vertical centre (20px). */}
-        <div
-          className="how-line hidden md:block absolute left-[12.5%] right-[12.5%] top-5 h-px pointer-events-none"
-          style={{
-            background: `linear-gradient(90deg, ${EMBER_DEEP}, ${EMBER_AMBER} 55%, ${EMBER_BORDER})`,
-            opacity: 0.55,
-          }}
-        />
-
-        <div className="grid md:grid-cols-4 gap-10 md:gap-8">
-          {HOW_IT_WORKS.map((step, i) => (
-            <div key={step.n} className="how-item relative flex flex-col">
-              <div
-                className="how-node relative z-10 w-10 h-10 rounded-full flex items-center justify-center mb-5 shrink-0"
-                style={{
-                  background: i === 0 ? EMBER_GRADIENT : EMBER_SURFACE,
-                  border: `1px solid ${i === 0 ? "transparent" : EMBER_BORDER_STRONG}`,
-                  boxShadow:
-                    i === 0 ? "0 0 20px 2px rgba(255,94,26,0.35)" : "none",
-                }}
-              >
-                <span
-                  className="text-xs font-mono font-bold"
-                  style={{ color: i === 0 ? "#0D0805" : ORANGE }}
-                >
-                  {step.n}
-                </span>
-              </div>
-
-              <h3 className="font-semibold text-white mb-2">{step.title}</h3>
-              <p className="text-sm text-neutral-400 leading-relaxed">
-                {step.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function Features() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -342,12 +201,12 @@ function CTA() {
   );
 }
 
-// The landing sections below the forge hero (nav, hero and footer are composed
-// by app/(ember)/page.tsx). Still client-side for the GSAP scroll reveals.
+// The landing sections below the forge "How it works" section (nav, hero, that
+// section and the footer are composed by app/(ember)/page.tsx). Still
+// client-side for the GSAP scroll reveals.
 export default function EmberLanding() {
   return (
     <div className="relative text-white">
-      <HowItWorks />
       <Features />
       <ProofStrip />
       <CTA />

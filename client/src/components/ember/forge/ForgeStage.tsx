@@ -1,18 +1,18 @@
 "use client";
 
-import { FORGE_STAGE_ASPECT, FORGE_STAGE_WIDTH } from "./forgeGeometry";
+import { FORGE_STAGE_ASPECT, FORGE_STAGE_MAX_WIDTH } from "./forgeGeometry";
 
-// Slot for the anvil the COOD card stands on.
+// Slot for the anvil in ForgeSection ("How it works").
 // Contract (see docs/ember-redesign/PLAN.md):
-// - Absolutely positioned in ForgeHero's forge block: bottom edge on the anvil's
-//   base, centred on the page axis, sized from --forge-card-w (2.6 card widths,
-//   aspect FORGE_STAGE_ASPECT), so it never shifts layout.
+// - In normal flow, centred, full width up to FORGE_STAGE_MAX_WIDTH with a fixed
+//   FORGE_STAGE_ASPECT, so mounting a scene never shifts layout. Nothing is
+//   drawn outside this box.
 // - `fallback` is server-rendered (AnvilStatic) and stays visible until a scene
 //   replaces it. Session B lazy-loads the R3F scene here with
 //   dynamic(() => import("./ForgeScene"), { ssr: false }) and keeps the fallback
 //   for loading, no-WebGL, reduced-motion, save-data and lost-context cases.
-// - Decorative: aria-hidden and pointer-events-none. The card, side cards, drip
-//   and hero text are HTML above it.
+// - Decorative: aria-hidden and pointer-events-none, so it never blocks page
+//   scroll or clicks.
 type ForgeStageProps = {
   fallback: React.ReactNode;
 };
@@ -21,8 +21,8 @@ export default function ForgeStage({ fallback }: ForgeStageProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2"
-      style={{ width: FORGE_STAGE_WIDTH, aspectRatio: FORGE_STAGE_ASPECT }}
+      className="pointer-events-none relative mx-auto w-full overflow-hidden"
+      style={{ maxWidth: FORGE_STAGE_MAX_WIDTH, aspectRatio: FORGE_STAGE_ASPECT }}
     >
       <div className="absolute inset-0">{fallback}</div>
     </div>

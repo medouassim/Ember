@@ -175,6 +175,38 @@
   }
 }
 
+/* Pre-paint guard. The scene is server-rendered in its final state; until
+   ForgeStory holds the start state and removes .forge-guarded, the animated
+   parts stay hidden so that state doesn't flash first. Never under reduced
+   motion; a <noscript> style in ForgeSection lifts it without JS; and if the
+   scripts never arrive, the release animation shows everything after 4s. */
+@media (prefers-reduced-motion: no-preference) {
+  .forge-guarded [data-forge-step],
+  .forge-guarded [data-forge-card],
+  .forge-guarded [data-forge-card-glow] {
+    opacity: 0;
+    animation: forge-guard-release 0s 4s forwards;
+  }
+
+  .forge-guarded [data-forge-heatline] {
+    transform: scaleY(0);
+    animation: forge-guard-release 0s 4s forwards;
+  }
+
+  .forge-guarded {
+    --forge-heat: 0;
+    animation: forge-guard-heat 0s 4s forwards;
+  }
+}
+
+@keyframes forge-guard-release {
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes forge-guard-heat {
+  to { --forge-heat: 1; }
+}
+
 /* Pinned: the scene fills the viewport, centred, while the pin holds it */
 @media (min-width: 1200px) and (min-height: 624px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .forge-scene {

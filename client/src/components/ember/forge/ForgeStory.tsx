@@ -46,9 +46,9 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
       const q = gsap.utils.selector(root);
       const body = q("[data-forge-scene-body]")[0] as HTMLElement;
       const anvil = q("[data-forge-anvil]")[0] as HTMLElement;
-      const svg = q("[data-forge-connectors]")[0] as SVGSVGElement;
+      const svg = root.querySelector<SVGSVGElement>("[data-forge-connectors]")!;
       const steps = q("[data-forge-step]") as HTMLElement[];
-      const lines = q("[data-forge-connector]") as SVGPathElement[];
+      const lines = [...root.querySelectorAll<SVGPathElement>("[data-forge-connector]")];
       const heatLines = q("[data-forge-heatline]");
       const card = q("[data-forge-card]");
       const glow = q("[data-forge-card-glow]");
@@ -192,8 +192,8 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
           else if (scene) playSceneOnce();
           else playStacked();
 
-          // GSAP now holds the start state; the pre-paint guard can go.
-          document.getElementById("forge-anim")?.remove();
+          // GSAP now holds the start state; lift the pre-paint guard.
+          root.classList.remove("forge-guarded");
 
           return () => {
             resize?.disconnect();
@@ -220,7 +220,7 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
 
   return (
     <ForgeHeatContext value={heat}>
-      <div ref={scope} className="forge-scene border-t border-forge-line pt-16 pb-20">
+      <div ref={scope} className="forge-scene forge-guarded border-t border-forge-line pt-16 pb-20">
         {children}
       </div>
     </ForgeHeatContext>

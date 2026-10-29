@@ -43,18 +43,15 @@ const STEPS = [
   },
 ];
 
-// Runs while the page is parsed, before the scene paints: a <style> in <head>
-// hides the animated parts so the final state doesn't flash before ForgeStory
-// resets it to the start (ForgeStory then removes it). A style element rather
-// than a class, because React would see a changed <html> class as a hydration
-// mismatch. Never under reduced motion; without JS it never runs; and if the
-// scripts never arrive, the timer shows everything.
-const FLASH_GUARD = `(function(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;var s=document.createElement("style");s.id="forge-anim";s.textContent="[data-forge-step],[data-forge-card],[data-forge-card-glow]{opacity:0}[data-forge-heatline]{transform:scaleY(0)}.forge-scene{--forge-heat:0}";document.head.appendChild(s);setTimeout(function(){s.remove()},4000)})()`;
+// Without JS the pre-paint guard (.forge-guarded in forge.css) is never lifted,
+// so this lifts it: everything shows in its final state.
+const NO_JS_REVEAL =
+  "<style>.forge-guarded [data-forge-step],.forge-guarded [data-forge-card],.forge-guarded [data-forge-card-glow]{opacity:1;animation:none}.forge-guarded [data-forge-heatline]{transform:none;animation:none}.forge-guarded{--forge-heat:1;animation:none}</style>";
 
 export default function ForgeSection() {
   return (
     <section id="how" aria-labelledby="how-title" className={`${EMBER_CONTAINER} scroll-mt-8`}>
-      <script dangerouslySetInnerHTML={{ __html: FLASH_GUARD }} />
+      <noscript dangerouslySetInnerHTML={{ __html: NO_JS_REVEAL }} />
       <ForgeStory>
         <SectionHeading id="how-title" title="How it works">
           Four steps from what you teach to your own academy on Ember.

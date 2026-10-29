@@ -1,44 +1,60 @@
 import ForgeButton from "../ForgeButton";
-import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL } from "../emberTheme";
-import AnvilStatic from "../forge/AnvilStatic";
-import ForgeStage from "../forge/ForgeStage";
-import { FORGE_BELOW_FACE } from "../forge/forgeGeometry";
+import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, EMBER_DEEP, EMBER_GRADIENT } from "../emberTheme";
 import AcademyShowcase from "./AcademyShowcase";
 import ForgeStages from "./ForgeStages";
-import LightCone from "./LightCone";
 
-// Server-rendered forge hero: headline under the short logo stream, then the
-// forge block (COOD standing on the anvil, example academies beside it), then
-// the forging stages. All motion is CSS (forge.css) and stops under reduced motion.
+// Server-rendered hero in the old landing's layout and warmth (main @ 21114a4):
+// copy on the left, the COOD card on the right from 1024px, stacked below that.
+// All motion is CSS (forge.css) and stops under reduced motion.
 export default function ForgeHero() {
   return (
-    <div className="relative overflow-hidden">
-      <div className="relative mx-auto max-w-[1280px] px-6 md:px-12">
-        <section aria-labelledby="forge-hero-title" className="relative pt-8 text-center">
-          <div className="relative z-[2]">
-            <p className="forge-intro flex items-center justify-center gap-4 font-forge-mono text-[13px] uppercase tracking-[0.18em] text-forge-heat-3">
-              <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[#4A2A18] sm:w-16" />
+    <>
+      {/* Clips sideways only, so the glow can spread up behind the nav without an edge */}
+      <div className="relative overflow-x-clip">
+        {/* The old hero's warm glow: same size, colour, opacity and blur */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/3 left-1/2 h-175 w-175 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-[140px]"
+          style={{ background: `radial-gradient(circle, ${EMBER_DEEP}, transparent 70%)` }}
+        />
+
+        <section
+          aria-labelledby="forge-hero-title"
+          className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-6 pt-6 pb-16 md:px-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16"
+        >
+          <div>
+            <p className="forge-intro flex items-center gap-4 font-forge-mono text-[13px] uppercase tracking-[0.18em] text-forge-heat-3">
+              <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[#4A2A18] sm:w-12" />
               <span>The forge for learning academies</span>
-              <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[#4A2A18] sm:w-16" />
             </p>
 
-            {/* One line from 1100px, two below; the <br> only exists below 1100px. */}
             <h1
               id="forge-hero-title"
-              className="forge-intro-move my-4 font-forge-display text-[clamp(60px,9vw,96px)] font-black uppercase leading-[0.86] tracking-[-0.005em] text-forge-text min-[1100px]:text-[clamp(88px,8vw,104px)]"
+              className="forge-intro-move mt-5 font-forge-display text-[clamp(44px,5.6vw,76px)] font-black uppercase leading-[0.92] text-forge-text"
             >
-              Forge your <br className="min-[1100px]:hidden" />
-              <span className="forge-ignite text-forge-heat-3 [text-shadow:0_0_56px_rgba(255,120,40,0.5)]">
-                academy.
+              We help you build{" "}
+              {/* drop-shadow, not text-shadow: a text-shadow would paint over the clipped gradient */}
+              <span
+                className="forge-ignite"
+                style={{
+                  backgroundImage: EMBER_GRADIENT,
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}
+              >
+                your own learning platform.
               </span>
             </h1>
 
-            <p className="forge-intro mx-auto max-w-[560px] text-[19px] leading-[1.6] text-[#C2B8AD] [--forge-intro-delay:0.15s] min-[1100px]:max-w-[780px]">
-              Bring your knowledge. Ember gives it shape: your brand, your instructors, your learning
-              paths, and a gamified experience that keeps students coming back.
+            <p className="forge-intro mt-5 max-w-[640px] text-[17px] leading-[1.6] text-[#C2B8AD] [--forge-intro-delay:0.15s] md:text-[19px]">
+              Build the school you wish you had. Instructors create the courses, students earn their way
+              through it — <span className="text-[#FFC145]">XP</span>,{" "}
+              <span className="text-[#FFC145]">AI tutor</span>,{" "}
+              <span className="text-[#FFC145]">leaderboard</span> included.
             </p>
 
-            <div className="forge-intro mt-6 flex flex-wrap items-center justify-center gap-4 [--forge-intro-delay:0.3s]">
+            <div className="forge-intro mt-8 flex flex-wrap items-center gap-4 [--forge-intro-delay:0.3s]">
               <ForgeButton href={EARLY_ACCESS_HREF} variant="primary">
                 {EARLY_ACCESS_LABEL}
               </ForgeButton>
@@ -51,21 +67,13 @@ export default function ForgeHero() {
             </div>
           </div>
 
-          {/* Forge block. In flow: the COOD card, then a spacer as tall as the anvil
-              under its face, so the card's bottom edge is exactly the face line.
-              The drip segment fills the 40px gap between the CTAs and the card. */}
-          <div className="relative z-[1] mt-10 [--forge-card-w:min(300px,calc(100vw_-_32px))] [--forge-drip-length:36px] [--forge-side-w:164px] lg:[--forge-side-w:190px]">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-0" style={{ bottom: FORGE_BELOW_FACE }}>
-              <LightCone />
-            </div>
-            <ForgeStage fallback={<AnvilStatic />} />
-            <AcademyShowcase />
-            <div aria-hidden="true" style={{ height: FORGE_BELOW_FACE }} />
-          </div>
+          <AcademyShowcase />
         </section>
+      </div>
 
+      <div className="relative mx-auto max-w-[1280px] px-6 md:px-12">
         <ForgeStages />
       </div>
-    </div>
+    </>
   );
 }

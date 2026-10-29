@@ -6,7 +6,7 @@ import ForgeHero from "@/components/ember/hero/ForgeHero";
 export default function Home() {
   return (
     <div className="min-h-screen bg-forge-bg font-forge-body text-forge-text">
-      <EmberNav stream />
+      <EmberNav />
       <main>
         <ForgeHero />
         <TempLanding />

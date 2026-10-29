@@ -35,79 +35,7 @@
   color: var(--forge-ink);
 }
 
-/* Fire stream pouring from the logo tip */
-.forge-stream {
-  background: repeating-linear-gradient(
-    to bottom,
-    #FFE2B0 0 8px,
-    #FF8A3D 8px 20px,
-    rgba(232, 100, 30, 0.25) 20px 28px
-  );
-  background-size: 2px 28px;
-  box-shadow: 0 0 12px 2px rgba(255, 140, 50, 0.55);
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  animation: forge-flow 0.9s linear infinite;
-}
-
-@keyframes forge-flow {
-  from { background-position: 0 0; }
-  to { background-position: 0 28px; }
-}
-
-.forge-drop,
-.forge-drip-drop {
-  position: absolute;
-  top: 0;
-  left: -1px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #FFD08A;
-  box-shadow: 0 0 10px 3px rgba(255, 140, 50, 0.8);
-  opacity: 0;
-  animation: forge-fall 1.8s ease-in infinite;
-}
-
-@keyframes forge-fall {
-  0% { transform: translateY(0); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translateY(var(--forge-fall, 150px)); opacity: 0; }
-}
-
-/* Second segment: drops from below the CTAs onto the COOD card's top edge.
-   They stay lit until they land, in step with the splash (3 drops, 0.6s apart). */
-.forge-drip-drop {
-  animation-name: forge-drip;
-}
-
-@keyframes forge-drip {
-  0% { transform: translateY(0); opacity: 0; }
-  20% { opacity: 1; }
-  94% { opacity: 1; }
-  100% { transform: translateY(var(--forge-drip-length, 40px)); opacity: 0; }
-}
-
-.forge-splash {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #FFB35C;
-  box-shadow: 0 0 6px 2px rgba(255, 140, 50, 0.7);
-  opacity: 0;
-  animation: forge-splash 0.6s ease-out infinite;
-}
-
-@keyframes forge-splash {
-  0% { transform: translate(0, 0); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translate(var(--forge-splash-x, 10px), var(--forge-splash-y, -12px)); opacity: 0; }
-}
-
-/* Light cone and hot-metal glow */
+/* Hot-metal glow */
 .forge-flicker {
   animation: forge-flicker 3.2s ease-in-out infinite;
 }
@@ -120,7 +48,7 @@
   84% { opacity: 0.85; }
 }
 
-/* Sparks rising from the hot seam (duration, delay and drift are set per spark) */
+/* Sparks rising from the hot bar (duration, delay and drift are set per spark) */
 .forge-spark {
   position: absolute;
   bottom: 0;
@@ -150,7 +78,10 @@
   animation: forge-intro-move 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+/* Glow on the gradient half of the h1. A drop-shadow, because a text-shadow
+   would paint over text whose fill is a clipped background. */
 .forge-ignite {
+  filter: drop-shadow(0 0 8px rgba(255, 138, 61, 0.45));
   animation: forge-ignite 1.4s ease-out 0.45s both;
 }
 
@@ -165,13 +96,12 @@
 }
 
 @keyframes forge-ignite {
-  0% { text-shadow: 0 0 0 rgba(255, 120, 40, 0); }
-  40% { text-shadow: 0 0 72px rgba(255, 140, 50, 0.85); }
-  100% { text-shadow: 0 0 56px rgba(255, 120, 40, 0.5); }
+  0% { filter: drop-shadow(0 0 0 rgba(255, 138, 61, 0)); }
+  35% { filter: drop-shadow(0 0 22px rgba(255, 138, 61, 0.9)); }
+  100% { filter: drop-shadow(0 0 8px rgba(255, 138, 61, 0.45)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .forge-stream,
   .forge-flicker,
   .forge-intro,
   .forge-intro-move,
@@ -179,9 +109,6 @@
     animation: none;
   }
 
-  .forge-drop,
-  .forge-drip-drop,
-  .forge-splash,
   .forge-spark {
     display: none;
   }

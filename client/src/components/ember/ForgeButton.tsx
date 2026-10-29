@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FORGE_FOCUS } from "./emberTheme";
+import { EMBER_GRADIENT, FORGE_FOCUS } from "./emberTheme";
 
 // Chamfer from hero-reference.html. clip-path also clips outlines and
 // box-shadows, so the cut lives on the inner span: the link itself keeps a
@@ -9,7 +9,8 @@ const CHAMFER_14 =
 
 type ForgeButtonProps = {
   href: string;
-  // "primary" is the single hottest element on screen: use it once per view.
+  // "primary" is filled with the old landing's orange gradient and glows:
+  // the main CTA, once per view.
   variant: "primary" | "secondary";
   size?: "md" | "lg";
   className?: string;
@@ -27,11 +28,11 @@ export default function ForgeButton({
     return (
       <Link
         href={href}
-        className={`inline-flex drop-shadow-[0_0_16px_rgba(255,150,60,0.45)] transition-[filter,translate] duration-250 hover:-translate-y-px hover:drop-shadow-[0_0_24px_rgba(255,150,60,0.65)] ${FORGE_FOCUS} ${className}`}
+        className={`inline-flex drop-shadow-[0_0_14px_rgba(255,94,26,0.5)] transition-[filter,translate] duration-250 hover:-translate-y-px hover:drop-shadow-[0_0_26px_rgba(255,94,26,0.7)] ${FORGE_FOCUS} ${className}`}
       >
         <span
-          className="inline-flex min-h-14 items-center bg-forge-heat-4 px-[30px] text-base font-semibold text-forge-ink"
-          style={{ clipPath: CHAMFER_14 }}
+          className="inline-flex min-h-14 items-center px-[30px] text-base font-semibold text-forge-ink"
+          style={{ clipPath: CHAMFER_14, background: EMBER_GRADIENT }}
         >
           {children}
         </span>

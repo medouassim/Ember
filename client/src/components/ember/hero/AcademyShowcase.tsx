@@ -51,8 +51,12 @@ function Floor({ label, state }: { label: string; state: FloorState }) {
   }
 
   // Locked text is #8A7F74 rather than the reference's #756B61, which fails AA.
+  // One-off border colours are inline: globals.css overrides border-[#…] classes.
   return (
-    <div className="flex items-center justify-between border border-[#241C17] px-3 py-1.5 text-sm text-[#8A7F74]">
+    <div
+      className="flex items-center justify-between border px-3 py-1.5 text-sm text-[#8A7F74]"
+      style={{ borderColor: "#241C17" }}
+    >
       <span>{label}</span>
       <LockIcon />
     </div>
@@ -78,7 +82,7 @@ export default function AcademyShowcase() {
           FORGED ON EMBER
         </div>
 
-        <div className="relative border border-[#4A2E1C] bg-forge-panel" style={{ clipPath: CHAMFER_20 }}>
+        <div className="relative border bg-forge-panel" style={{ clipPath: CHAMFER_20, borderColor: "#4A2E1C" }}>
           <div className="flex items-center justify-between border-b border-forge-line-2 px-4 pt-3 pb-2.5">
             <span className="font-forge-mono text-sm font-medium tracking-[0.12em]">COOD</span>
             <div className="flex gap-3 font-forge-mono text-[11px] text-forge-quiet">

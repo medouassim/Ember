@@ -34,6 +34,13 @@
   color: var(--forge-ink);
 }
 
+/* globals.css sets `* { border-color: var(--color-border) }` outside any cascade
+   layer, and unlayered rules beat every Tailwind utility. Elements that ask for
+   a forge border colour get it back: revert-layer falls through to the utility. */
+.ember-forge [class*="border-forge-"] {
+  border-color: revert-layer;
+}
+
 /* Sparks rising from the hot bar (duration, delay and drift are set per spark) */
 .forge-spark {
   position: absolute;

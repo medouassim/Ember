@@ -5,6 +5,7 @@ import {
   EARLY_ACCESS_LABEL,
   EMBER_AMBER,
   EMBER_BORDER,
+  EMBER_CONTAINER,
   EMBER_TEXT_FAINT,
   EMBER_TEXT_MUTED,
   FORGE_FOCUS,
@@ -14,7 +15,7 @@ import {
 export default function EmberFooter() {
   return (
     <footer className="border-t border-white/10">
-      <div className="max-w-6xl mx-auto px-6 py-12">
+      <div className={`${EMBER_CONTAINER} py-12`}>
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-10">
           {/* Brand */}
           <div className="max-w-xs">

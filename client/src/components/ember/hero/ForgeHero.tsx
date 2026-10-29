@@ -1,5 +1,5 @@
 import ForgeButton from "../ForgeButton";
-import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, EMBER_DEEP, EMBER_GRADIENT } from "../emberTheme";
+import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, EMBER_CONTAINER, EMBER_DEEP, EMBER_GRADIENT } from "../emberTheme";
 import AcademyShowcase from "./AcademyShowcase";
 
 // Server-rendered hero in the old landing's layout and warmth (main @ 21114a4):
@@ -18,7 +18,7 @@ export default function ForgeHero() {
 
       <section
         aria-labelledby="forge-hero-title"
-        className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-6 pt-6 pb-16 md:px-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16"
+        className={`relative grid items-center gap-12 pt-6 pb-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16 ${EMBER_CONTAINER}`}
       >
         <div>
           <p className="forge-intro flex items-center gap-4 font-forge-mono text-[13px] uppercase tracking-[0.18em] text-forge-heat-3">
@@ -47,7 +47,7 @@ export default function ForgeHero() {
 
           <p className="forge-intro mt-5 max-w-[640px] text-[17px] leading-[1.6] text-[#C2B8AD] [--forge-intro-delay:0.15s] md:text-[19px]">
             Build the school you wish you had. Instructors create the courses, students earn their way
-            through it — <span className="text-[#FFC145]">XP</span>,{" "}
+            through it: <span className="text-[#FFC145]">XP</span>,{" "}
             <span className="text-[#FFC145]">AI tutor</span>,{" "}
             <span className="text-[#FFC145]">leaderboard</span> included.
           </p>

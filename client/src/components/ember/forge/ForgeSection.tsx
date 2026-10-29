@@ -1,3 +1,5 @@
+import { EMBER_CONTAINER } from "../emberTheme";
+import SectionHeading from "../SectionHeading";
 import AnvilStatic from "./AnvilStatic";
 import ForgeStage from "./ForgeStage";
 
@@ -38,19 +40,11 @@ const STEPS = [
 
 export default function ForgeSection() {
   return (
-    <section id="how" aria-labelledby="how-title" className="mx-auto max-w-[1280px] scroll-mt-8 px-6 md:px-12">
+    <section id="how" aria-labelledby="how-title" className={`${EMBER_CONTAINER} scroll-mt-8`}>
       <div className="border-t border-forge-line pt-16 pb-20">
-        <div className="text-center">
-          <h2
-            id="how-title"
-            className="font-forge-display text-[clamp(40px,5vw,60px)] font-black uppercase leading-[0.9] text-forge-text"
-          >
-            How it works
-          </h2>
-          <p className="mx-auto mt-3 max-w-[560px] text-[17px] leading-[1.6] text-forge-muted">
-            Four steps from what you teach to your own academy on Ember.
-          </p>
-        </div>
+        <SectionHeading id="how-title" title="How it works">
+          Four steps from what you teach to your own academy on Ember.
+        </SectionHeading>
 
         <div className="mt-8">
           <ForgeStage fallback={<AnvilStatic />} />

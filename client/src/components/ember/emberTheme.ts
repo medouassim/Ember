@@ -29,6 +29,10 @@ export const NAV_LINKS: NavLink[] = [
 export const EARLY_ACCESS_LABEL = "Request early access";
 export const EARLY_ACCESS_HREF = "/#book";
 
+// One container for the nav, every landing section and the footer, so their
+// left edges line up.
+export const EMBER_CONTAINER = "mx-auto w-full max-w-[1280px] px-6 md:px-12";
+
 // Keyboard focus ring for forge links and buttons (light ring on the dark ground).
 export const FORGE_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forge-text";

@@ -2,14 +2,14 @@ import Link from "next/link";
 import EmberLogo from "./EmberLogo";
 import EmberNavMenu from "./EmberNavMenu";
 import ForgeButton from "./ForgeButton";
-import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, FORGE_FOCUS, NAV_LINKS } from "./emberTheme";
+import { EARLY_ACCESS_HREF, EARLY_ACCESS_LABEL, EMBER_CONTAINER, FORGE_FOCUS, NAV_LINKS } from "./emberTheme";
 
 // Wordmark left, mark alone in the exact centre, links + CTA right.
 // Full links from xl; below that the links move into EmberNavMenu, and below md
 // the CTA does too (the hero repeats it right underneath anyway).
 export default function EmberNav() {
   return (
-    <header className="relative z-30 mx-auto w-full max-w-[1280px] px-6 font-forge-body text-forge-text md:px-12">
+    <header className={`relative z-30 ${EMBER_CONTAINER} font-forge-body text-forge-text`}>
       {/* minmax(0,1fr) on both sides keeps the centre column truly centred */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-5 py-6">
         <div>

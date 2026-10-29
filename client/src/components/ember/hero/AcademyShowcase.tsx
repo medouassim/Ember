@@ -20,7 +20,7 @@ const FLOORS: { label: string; state: FloorState }[] = [
 // the Debugger rank (300–699 XP) just reached via +50 XP.
 const PREVIEW = { xp: "320", focusStreak: "12d", currentProgress: "68%", xpAwarded: "+50 XP" };
 
-function LockIcon() {
+export function LockIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
       <rect x="2.5" y="6" width="9" height="6.5" stroke="currentColor" />

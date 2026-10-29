@@ -30,5 +30,7 @@ export const FORGE_CONNECTOR_ENDS: readonly (readonly [number, number])[] = [
 // the story's final state, also used without JS and under reduced motion.
 export const FORGE_FINAL_HEAT = 1;
 
-// The four-corner scene layout. forge.css repeats this query; keep them in sync.
-export const FORGE_SCENE_QUERY = "(min-width: 1200px) and (min-height: 640px)";
+// The four-corner scene layout. Its min-height is the pinned scene's measured
+// height (599px at every width from 1200px) plus a 25px margin, so the scene
+// always fits the viewport while pinned. forge.css repeats this query.
+export const FORGE_SCENE_QUERY = "(min-width: 1200px) and (min-height: 624px)";

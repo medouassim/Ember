@@ -2,9 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { gsap, useGSAP } from "./gsapClient";
 import InquiryForm from "./InquiryForm";
 import SectionHeading from "./SectionHeading";
 import {
@@ -18,8 +16,6 @@ import {
   EMBER_BORDER_STRONG,
   EMBER_CONTAINER,
 } from "./emberTheme";
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const FEATURES = [
   {

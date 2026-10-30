@@ -16,8 +16,8 @@ const ForgeScene = dynamic(() => import("./ForgeScene"), { ssr: false });
 //   FORGE_STAGE_ASPECT, so mounting the scene never shifts layout. Nothing is
 //   drawn outside this box.
 // - `fallback` (AnvilStatic) is server-rendered and always stays in the DOM.
-//   The 3D scene loads only in the pinned version, once the stage is within a
-//   viewport of the screen and the browser is idle, and only where
+//   The 3D scene loads only in the pinned version, after the first scroll, once
+//   the stage is within a viewport of the screen and the browser is idle, and only where
 //   canRunForgeScene() allows it. It fades in over the fallback after its first
 //   frame; the fallback is then hidden (not removed) and comes back on a lost
 //   context, a failed load or a switch away from the pinned version.
@@ -39,7 +39,10 @@ export default function ForgeStage({ fallback }: ForgeStageProps) {
   const [fallbackHidden, setFallbackHidden] = useState(false);
   const pinned = mode === "pinned";
 
-  // Near the viewport, then idle: only then may the chunk be fetched.
+  // After the visitor's first scroll (or on a page that opens scrolled), with the
+  // stage within a viewport of the screen, then idle: only then may the chunk be
+  // fetched. On tall screens the stage's top edge sits at the fold, so without
+  // the scroll gate the landing's first load would fetch it.
   useEffect(() => {
     if (!pinned || wanted || failed || !canRunForgeScene()) return;
     let cancelIdle = () => {};
@@ -57,8 +60,11 @@ export default function ForgeStage({ fallback }: ForgeStageProps) {
       },
       { rootMargin: "100% 0px" },
     );
-    observer.observe(stage.current!);
+    const watch = () => observer.observe(stage.current!);
+    if (window.scrollY > 0) watch();
+    else window.addEventListener("scroll", watch, { once: true, passive: true });
     return () => {
+      window.removeEventListener("scroll", watch);
       observer.disconnect();
       cancelIdle();
     };

@@ -213,8 +213,12 @@ export default function AcademyDirectoryPage() {
             </p>
           )}
 
+          {/* Inline border colour: globals.css overrides border colour classes */}
           {error && (
-            <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3 max-w-md mx-auto text-center">
+            <p
+              className="text-sm text-red-400 bg-red-500/10 border rounded-lg px-4 py-3 max-w-md mx-auto text-center"
+              style={{ borderColor: "color-mix(in oklab, var(--color-red-500) 20%, transparent)" }}
+            >
               {axios.isAxiosError(error)
                 ? error.response?.data?.message || "Failed to load academies."
                 : "Failed to load academies."}

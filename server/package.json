@@ -14,6 +14,7 @@
     "migrate:user-indexes": "tsx src/scripts/migrateUserIndexes.ts",
     "migrate:student-profiles": "tsx src/scripts/migrateStudentProfiles.ts",
     "migrate:floors": "tsx src/scripts/migrateFloors.ts",
+    "reassign:seeded-content": "tsx src/scripts/reassignSeededContent.ts",
     "eval:written": "tsx scripts/evalWritten.ts"
   },
   "keywords": [],

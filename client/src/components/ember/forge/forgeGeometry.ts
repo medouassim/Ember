@@ -18,17 +18,22 @@ export const FORGE_ANVIL_LEFT = "23.594%";
 export const FORGE_ANVIL_TOP = "57%";
 export const FORGE_ANVIL_SPAN = "59.375%";
 
-// The forged card stands on the face line, centred on the bar (stage x 343).
+// The forged card is centred on the bar (stage x 343) and ends its rise above
+// the anvil, its bottom at half the stage's height (stage y 200), so the bar,
+// its glow, strikes and sparks stay visible beneath it. In container units of
+// the anvil block (the stage is 0.625 of its width tall), so the block can have
+// room above the stage for the card without moving it.
 export const FORGE_CARD_LEFT = "53.594%";
-export const FORGE_CARD_BOTTOM = "31.5%";
+export const FORGE_CARD_BOTTOM = "31.25cqw";
 
-// Where the step connectors meet the anvil, in stage units, in step order:
-// the bar's two ends, the horn tip and the heel under the face.
+// Where the step connectors end, in stage units, in step order: fixed dots just
+// outside the anvil's silhouette at rest (beyond the face's two ends, the horn
+// tip and the heel), so turning the 3D anvil never leaves a line hanging.
 export const FORGE_CONNECTOR_ENDS: readonly (readonly [number, number])[] = [
-  [263, 265],
-  [423, 265],
-  [153, 285],
-  [487, 308],
+  [205, 262],
+  [500, 262],
+  [141, 286],
+  [500, 308],
 ];
 
 // Heat on the token scale (0 = heat-0 … 4 = heat-4) when nothing drives it:

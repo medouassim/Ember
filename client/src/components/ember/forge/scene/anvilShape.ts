@@ -41,8 +41,6 @@ function anvilShape(): Shape {
 
 export type AnvilParts = {
   geometry: ExtrudeGeometry;
-  // An SVG point (ANVIL_PATH units) on the anvil's front face, in the centred geometry's units
-  frontPoint: (x: number, y: number) => [number, number, number];
   // The flat working face and the base, in the centred geometry's units
   top: number;
   bottom: number;
@@ -70,10 +68,6 @@ export function buildAnvil(): AnvilParts {
   const y = top + 0.07 + height / 2;
   return {
     geometry,
-    frontPoint: (x, y) => {
-      const [sx, sy] = toScene(x, y);
-      return [sx - cx, sy - cy, DEPTH / 2];
-    },
     top,
     bottom: geometry.boundingBox!.min.y,
     bar: { x: (192 - 190) / S - cx, y, top: y + height / 2, width: 2.1, height, depth: 0.34 },

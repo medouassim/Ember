@@ -84,9 +84,9 @@ export default function ForgeSection() {
             {STEPS.map((s) => (
               <path key={s.label} data-forge-connector strokeWidth="1.5" style={{ stroke: s.heat }} />
             ))}
-            {/* Tails from each drawn connector to its live point on the turning 3D anvil */}
+            {/* Each line ends on a dot just outside the anvil (r is set once laid out) */}
             {STEPS.map((s) => (
-              <line key={s.label} data-forge-tail strokeWidth="1.5" strokeLinecap="round" style={{ stroke: s.heat }} />
+              <circle key={s.label} data-forge-connector-dot r="0" style={{ fill: s.heat }} />
             ))}
           </svg>
 

@@ -115,6 +115,8 @@
   --forge-step-4: 3 / 2;
   --forge-anvil-area: 2 / 1 / 3 / 3;
   --forge-anvil-w: min(100%, 340px);
+  /* Room above the stage for the raised card, which overhangs the smaller sketch stage */
+  --forge-card-room: 56px;
   --forge-title-size: 15px;
   --forge-text-size: 13px;
 }
@@ -140,6 +142,7 @@
     --forge-step-4: 2 / 3;
     --forge-anvil-area: 1 / 2 / 3 / 3;
     --forge-anvil-w: 520px;
+    --forge-card-room: 0px;
     --forge-title-size: 18px;
     --forge-text-size: 15px;
   }
@@ -156,6 +159,7 @@
   --forge-step-4: 2 / 3;
   --forge-anvil-area: 1 / 2 / 3 / 3;
   --forge-anvil-w: 520px;
+  --forge-card-room: 0px;
   --forge-title-size: 18px;
   --forge-text-size: 15px;
 }
@@ -202,6 +206,9 @@
 .forge-anvil {
   grid-area: var(--forge-anvil-area);
   width: var(--forge-anvil-w);
+  padding-top: var(--forge-card-room);
+  /* The card's position is in its container units (FORGE_CARD_BOTTOM) */
+  container-type: inline-size;
   align-self: center;
   justify-self: center;
 }
@@ -251,6 +258,33 @@
 
 @keyframes forge-guard-heat {
   to { --forge-heat: 1; }
+}
+
+/* The forged card's cooling edge. ForgeStory adds .forge-card-cooling to
+   [data-forge-card] when the pin crosses the landing point going forward: the
+   border runs hot to cold through the heat scale over 1.5s, and a glow on the
+   unclipped wrapper (a drop-shadow, so it follows the chamfer) fades with it.
+   Without the class (static versions, before landing) the card is cooled. */
+[data-forge-card].forge-card-cooling {
+  animation: forge-cool-glow 1.5s ease-out both;
+}
+
+.forge-card-cooling [data-forge-card-panel] {
+  animation: forge-cool-border 1.5s ease-out both;
+}
+
+@keyframes forge-cool-border {
+  0% { border-color: var(--forge-heat-3); }
+  35% { border-color: var(--forge-heat-2); }
+  70% { border-color: var(--forge-heat-1); }
+  100% { border-color: var(--forge-line-3); }
+}
+
+@keyframes forge-cool-glow {
+  0% { filter: drop-shadow(0 0 9px var(--forge-heat-3)); }
+  35% { filter: drop-shadow(0 0 6px var(--forge-heat-2)); }
+  70% { filter: drop-shadow(0 0 3px var(--forge-heat-1)); }
+  100% { filter: drop-shadow(0 0 0 transparent); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { FORGE_CONNECTOR_ENDS, FORGE_FINAL_HEAT } from "./forgeGeometry";
+import { FORGE_FINAL_HEAT } from "./forgeGeometry";
 
 // One source of truth for the forging scene. ForgeStory owns it and its GSAP
 // timelines write it; readers poll it (the 3D scene in useFrame) instead of
@@ -18,16 +18,10 @@ export type ForgeHeat = {
   mode: ForgeMode;
   // The composition's CSS zoom (1 outside the scaled four-corner layout)
   zoom: number;
-  // Where the four connectors meet the anvil, x/y pairs in stage units. The 3D
-  // scene updates them every frame as the anvil turns; otherwise they are
-  // FORGE_CONNECTOR_ENDS. Poll them like heat.
-  anchors: Float32Array;
   // Called when mode or zoom changes, never for heat or progress (poll those)
   subscribe: (listener: () => void) => () => void;
   notify: () => void;
 };
-
-export const restAnchors = () => Float32Array.from(FORGE_CONNECTOR_ENDS.flat());
 
 export const createForgeHeat = (): ForgeHeat => {
   const listeners = new Set<() => void>();
@@ -36,7 +30,6 @@ export const createForgeHeat = (): ForgeHeat => {
     heat: FORGE_FINAL_HEAT,
     mode: "static",
     zoom: 1,
-    anchors: restAnchors(),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {

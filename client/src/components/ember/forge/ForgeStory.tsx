@@ -33,6 +33,8 @@ const HIDDEN = { opacity: 0, y: 24 };
 const SHOWN = { opacity: 1, y: 0, ease: "power2.out" };
 const UNDRAWN = { drawSVG: "0% 0%" };
 const DRAWN = { drawSVG: "0% 100%" };
+// Where the card's rise ends, as pin progress (its tween runs 66–80).
+const CARD_LANDING = 0.8;
 
 // Position of `el` inside `ancestor`, ignoring transforms (so it holds
 // mid-animation). Offsets inside the zoomed composition are all in its own
@@ -63,7 +65,8 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
       const svg = root.querySelector<SVGSVGElement>("[data-forge-connectors]")!;
       const steps = q("[data-forge-step]") as HTMLElement[];
       const lines = [...root.querySelectorAll<SVGPathElement>("[data-forge-connector]")];
-      const tails = [...root.querySelectorAll<SVGLineElement>("[data-forge-tail]")];
+      const dots = [...root.querySelectorAll<SVGCircleElement>("[data-forge-connector-dot]")];
+      const stageEl = anvil.firstElementChild as HTMLElement;
       const card = q("[data-forge-card]");
       const glow = q("[data-forge-card-glow]");
 
@@ -134,22 +137,20 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
       // (FORGE_CONNECTOR_ENDS). Corners: from the inner end of the step's top
       // border, as a horizontal S-curve. Sketch: from under steps 1–2 and from
       // the middle of 3–4's top border, as a vertical S-curve.
-      // The stage box in the body's coordinates, for the connectors and their tails.
-      const stageBox = { x: 0, y: 0, w: 1, h: 1 };
-      const toBody = (ux: number, uy: number): [number, number] => [
-        stageBox.x + (ux / FORGE_STAGE_UNITS.w) * stageBox.w,
-        stageBox.y + (uy / FORGE_STAGE_UNITS.h) * stageBox.h,
-      ];
-
       const layoutConnectors = (corners: boolean) => {
         svg.setAttribute("viewBox", `0 0 ${body.offsetWidth} ${body.offsetHeight}`);
-        const stage = offsetIn(anvil, body);
-        Object.assign(stageBox, { x: stage.x, y: stage.y, w: anvil.offsetWidth, h: anvil.offsetHeight });
+        // The stage itself, not the anvil block: the block may have room above it for the card.
+        const stage = offsetIn(stageEl, body);
         steps.forEach((step, i) => {
           const at = offsetIn(step, body);
           const [ux, uy] = FORGE_CONNECTOR_ENDS[i];
-          const ex = stage.x + (ux / FORGE_STAGE_UNITS.w) * anvil.offsetWidth;
-          const ey = stage.y + (uy / FORGE_STAGE_UNITS.h) * anvil.offsetHeight;
+          const ex = stage.x + (ux / FORGE_STAGE_UNITS.w) * stageEl.offsetWidth;
+          const ey = stage.y + (uy / FORGE_STAGE_UNITS.h) * stageEl.offsetHeight;
+          // Each line ends on a small dot just outside the anvil, so turning the
+          // 3D anvil never leaves it hanging.
+          dots[i].setAttribute("cx", String(ex));
+          dots[i].setAttribute("cy", String(ey));
+          dots[i].setAttribute("r", "3");
           if (corners) {
             const sx = i % 2 === 0 ? at.x + step.offsetWidth : at.x;
             const sy = at.y + 1.5;
@@ -164,36 +165,30 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
         });
       };
 
-      // While the 3D anvil turns, each fully drawn connector gets a tail from its
-      // fixed end to its live contact point (heat.anchors), so it keeps touching.
-      // The DrawSVG paths themselves never change shape mid-draw.
-      const draws: gsap.core.Tween[] = [];
-      const followAnchors = () => {
-        FORGE_CONNECTOR_ENDS.forEach(([ux, uy], i) => {
-          const tail = tails[i];
-          const [x1, y1] = toBody(ux, uy);
-          const [x2, y2] = toBody(heat.anchors[i * 2], heat.anchors[i * 2 + 1]);
-          const drawn = draws[i]?.progress() === 1;
-          tail.setAttribute("x1", String(x1));
-          tail.setAttribute("y1", String(y1));
-          tail.setAttribute("x2", String(drawn ? x2 : x1));
-          tail.setAttribute("y2", String(drawn ? y2 : y1));
-        });
+      // The card's cooling edge (forge.css) plays when the pin crosses the
+      // landing point going forward, and resets when it goes back above it.
+      const cardEl = card[0] as HTMLElement;
+      let landed = false;
+      const watchLanding = (progress: number) => {
+        if (progress >= CARD_LANDING && !landed) {
+          landed = true;
+          cardEl.classList.add("forge-card-cooling");
+        } else if (progress < CARD_LANDING && landed) {
+          landed = false;
+          cardEl.classList.remove("forge-card-cooling");
+        }
       };
-      const hideTails = () => tails.forEach((tail) => ["x1", "y1", "x2", "y2"].forEach((a) => tail.removeAttribute(a)));
 
       // Pinned: the pin opens with the heat rising toward step 2.
       const playPinned = () => {
         setHeat(0, 0);
-        draws.length = 0;
-        const approach = gsap
+        gsap
           .timeline({
             scrollTrigger: { trigger: root, start: "top 85%", end: "top 25%", scrub: 0.6, invalidateOnRefresh: true },
           })
-          .fromTo(steps[0], HIDDEN, SHOWN);
-        draws.push(gsap.fromTo(lines[0], UNDRAWN, { ...DRAWN, ease: "none" }));
-        approach.add(draws[0], 0.3);
-        gsap.ticker.add(followAnchors);
+          .fromTo(steps[0], HIDDEN, SHOWN)
+          .fromTo(lines[0], UNDRAWN, { ...DRAWN, ease: "none" }, 0.3)
+          .fromTo(dots[0], { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.9);
 
         const tl = gsap.timeline({
           defaults: { ease: "none" },
@@ -211,18 +206,22 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
           onUpdate: () => {
             heat.progress = tl.progress();
             write();
+            watchLanding(heat.progress);
           },
         });
         // Positions are % of the pin.
         tl.fromTo(heat, { heat: 0 }, { heat: 4, duration: 30, ease: "power1.in" }, 0)
           .fromTo(steps[1], HIDDEN, { ...SHOWN, duration: 12 }, 18)
-          .add((draws[1] = gsap.fromTo(lines[1], UNDRAWN, { ...DRAWN, duration: 12, ease: "none" })), 18)
+          .fromTo(lines[1], UNDRAWN, { ...DRAWN, duration: 12 }, 18)
+          .fromTo(dots[1], { opacity: 0 }, { opacity: 1, duration: 1 }, 30)
           .fromTo(heat, { heat: 4 }, { heat: 2, duration: 17, ease: "power1.inOut", immediateRender: false }, 38)
           .fromTo(steps[2], HIDDEN, { ...SHOWN, duration: 12 }, 42)
-          .add((draws[2] = gsap.fromTo(lines[2], UNDRAWN, { ...DRAWN, duration: 12, ease: "none" })), 42)
+          .fromTo(lines[2], UNDRAWN, { ...DRAWN, duration: 12 }, 42)
+          .fromTo(dots[2], { opacity: 0 }, { opacity: 1, duration: 1 }, 54)
           .fromTo(heat, { heat: 2 }, { heat: 1, duration: 25, ease: "power1.out", immediateRender: false }, 55)
           .fromTo(steps[3], HIDDEN, { ...SHOWN, duration: 12 }, 58)
-          .add((draws[3] = gsap.fromTo(lines[3], UNDRAWN, { ...DRAWN, duration: 12, ease: "none" })), 60)
+          .fromTo(lines[3], UNDRAWN, { ...DRAWN, duration: 12 }, 60)
+          .fromTo(dots[3], { opacity: 0 }, { opacity: 1, duration: 1 }, 72)
           .fromTo(card, { opacity: 0, y: 48 }, { opacity: 1, y: 0, duration: 14, ease: "power2.out" }, 66)
           .fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 14 }, 68)
           // Hold the final state until the pin ends.
@@ -269,8 +268,8 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
             root.classList.remove("forge-guarded");
 
             return () => {
-              gsap.ticker.remove(followAnchors);
-              hideTails();
+              cardEl.classList.remove("forge-card-cooling");
+              landed = false;
               resize?.disconnect();
               ScrollTrigger.removeEventListener("refreshInit", relayout);
               root.style.removeProperty("--forge-heat");

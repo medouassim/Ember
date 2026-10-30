@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Timer } from "lucide-react";
 import axios from "axios";
@@ -25,25 +25,6 @@ export default function PomodoroWidget() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [result, setResult] = useState<{ xpAwarded: number } | null>(null);
   const [error, setError] = useState("");
-
-  // Ticks the countdown while running — depends only on isRunning so it
-  // starts/stops cleanly without stale-closure issues from secondsLeft.
-  useEffect(() => {
-    if (!isRunning) return;
-    const id = setInterval(() => {
-      setSecondsLeft((s) => Math.max(0, s - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [isRunning]);
-
-  // Fires exactly once when the countdown naturally reaches zero.
-  useEffect(() => {
-    if (isRunning && secondsLeft === 0) {
-      setIsRunning(false);
-      handleComplete();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [secondsLeft, isRunning]);
 
   async function handleStart() {
     setError("");
@@ -98,6 +79,32 @@ export default function PomodoroWidget() {
       setSecondsLeft(DEFAULT_DURATION);
     }
   }
+
+  // Effect events: read the latest state from inside the interval without
+  // making it a dependency of the effect.
+  const readSecondsLeft = useEffectEvent(() => secondsLeft);
+  const finish = useEffectEvent(() => {
+    setIsRunning(false);
+    handleComplete();
+  });
+
+  // Ticks the countdown while running; depends only on isRunning, so pausing
+  // and resuming restart it from the current value. The tick that reaches zero
+  // clears the interval itself before finishing, so a session completes
+  // exactly once.
+  useEffect(() => {
+    if (!isRunning) return;
+    let left = readSecondsLeft();
+    const id = setInterval(() => {
+      left = Math.max(0, left - 1);
+      setSecondsLeft(left);
+      if (left === 0) {
+        clearInterval(id);
+        finish();
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [isRunning]);
 
   return (
     <>

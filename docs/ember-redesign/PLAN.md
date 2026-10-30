@@ -8,6 +8,7 @@ Session A.5 (done): the pinned scene scales to fit (zoom, down to 0.8) instead o
 Session B (done): the React Three Fiber anvil inside `ForgeStage`, driven by the shared heat, in the pinned version only.
 Session B.2 (done): drag to turn the anvil, fixed connector ends, the forged card raised above the anvil with a cooling edge and a flame hallmark.
 Session C (done): the lower sections. "One academy, three roles" around the three-tongue flame, with a small branding demo; the request section in two columns; the forge footer. The features cards, the COOD strip and TempLanding are gone.
+Session D (done): parked fixes. Academies show their own identity everywhere (no Ember, no COOD); emails name the academy and link from APP_URL; Ember pages no longer take academy colours; one honest plan on /pricing; a script to hand COOD's seeded content to an instructor; dead code (hints, refreshers, review fields, duels) and the last lint errors removed.
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -20,7 +21,7 @@ client/src/app/
   (ember)/layout.tsx          server: next/font (3 families), forge.css, Ember metadata + icons, .ember-forge wrapper
   (ember)/forge.css           forge tokens, the border-colour fix, keyframes, the scene layouts, the pre-paint guard, reduced-motion rules
   (ember)/page.tsx            /  : EmberNav → ForgeHero → ForgeSection → RolesSection → RequestSection → EmberFooter
-  (ember)/pricing/page.tsx    /pricing
+  (ember)/pricing/page.tsx    /pricing  server: one early-access plan (Session D)
   (ember)/academies/page.tsx  /academies (directory only)
   (ember)/admin/layout.tsx    title "Admin" for /admin and /admin/login
   (ember)/admin/page.tsx, (ember)/admin/login/page.tsx
@@ -34,7 +35,7 @@ client/src/components/ember/
   EmberNavMenu.tsx      client disclosure below xl
   EmberFooter.tsx       server, shared by /, /pricing, /academies; forge tokens, its rules inside the shared container
   emberTheme.ts         legacy TS colour constants + NAV_LINKS, EARLY_ACCESS_*, EMBER_CONTAINER, FORGE_FOCUS
-  SectionHeading.tsx    centred display h2 + subline, shared by every landing section (no hooks: server or client)
+  SectionHeading.tsx    centred display heading + subline, shared by every landing section and /pricing; `as` = h2 (default) or h1
   gsapClient.ts         client: registers ScrollTrigger, DrawSVGPlugin and useGSAP once; import GSAP from here
   InquiryForm.tsx       client: the request form (fields, validation and request unchanged), forge tokens
   EmberGrain.tsx, EmberSparks.tsx
@@ -561,6 +562,58 @@ It also changes /pricing and /academies.
 - "Request early access →" in the footer: 8.52:1.
 - The submit button: `forge-ink` on the gradient is at least 6.19:1 (computed at its darkest end, `#FF5E1A`).
 
+## Session D: tenant isolation, emails, pricing, clean-up
+
+### Students only ever see their academy
+
+- **Sidebar, login, register:** the academy's initial (`lib/academyInitial.ts`: first character of the name, upper-cased, emoji-safe) on the existing primary → secondary theme gradient. The sidebar shows the academy name in `text-text` with no subtitle. Measured: COOD "C" / "COOD", Physics "P" / "Physics", each on its own theme; no "Ember" or "Learning space" on either.
+- **The tutor's name** (`lib/tutorName.ts` on the client, `tutorDisplayName` in `buildTutorPrompt.ts` on the server): the owner's `aiTutorName` once the tutor is configured, otherwise "Tutor". It's used in the chat panel's header, placeholder and error, the button's and panel's aria-labels, the chat responses and the rate-limit message (which looks the academy up only when the limit is hit). Measured: COOD "Jimmy", Physics "Tutor".
+- **COOD-only strings** on other academies: "student@cood" in the academy hero is now `student@{slug}`; the atmosphere's "const cood = () =>" uses the slug as an identifier (`tech-pixou` → `techPixou`); the instructor form's placeholder is "instructor@example.com"; the settings page's "Highlighted word" placeholder is the academy's own name.
+- **Search** of `app/academies/[academySlug]/**`, `components/app/**`, `components/academy/**`, `components/instructor/**`, `lib/**` and the emails: no visible "Ember" remains for students. Left alone: "Your learning space" on the student dashboard (generic wording, not a brand); the owner welcome email says Ember (owners sign up with Ember); `localStorage` keys. So "Your students only ever see your academy." is back in the owner's role.
+
+### Emails (`server/src/emails/templates.ts`)
+
+- **`APP_URL`** (`server/src/config/appUrl.ts`, imported first by `index.ts`): the web app's public URL, no trailing slash. Unless `NODE_ENV` is exactly "development", a missing or non-http(s) value stops startup with a clear message; in development it falls back to `http://localhost:3000` with a warning. The effective value is logged at startup. Documented in `.env.example`. Measured: unset/production, unset/unset, `ftp://x` and "not a url" throw; staging and production with a URL start; development without one falls back.
+- **Templates** are pure functions returning `{ subject, html, fromName }`, so they can be rendered without sending. Every value is HTML-escaped and subjects and sender names are one line.
+
+| Email | Sender | Subject | Link |
+|---|---|---|---|
+| Instructor invite | "{Academy name}" <ember@pixou.tech> | You've been invited to teach on {Academy name} | `{APP_URL}/academies/{slug}/login`, "Log in to {Academy name}" |
+| Owner welcome (inquiry accepted) | "Ember" <ember@pixou.tech> | Your academy is accepted at Ember | `{APP_URL}/academies/{new slug}/login`, "Log in to {Academy name}" |
+
+These are the only two emails the server sends. Rendered for COOD and Physics with a dummy base URL; nothing was sent.
+
+### Ember pages and academy colours
+
+`AcademyProvider` writes `--color-*` onto `<html>` and they linger after client-side navigation. forge.css now sets everything globals.css takes from them, for Ember pages only (`:root:has(.ember-forge)`): selection, the body's background and text, the default border colour, and the scrollbar. The scrollbar rules stay bare, because Chrome ignores a qualified hover on the viewport's scrollbar; they read Ember-only variables that fall back to exactly what globals.css uses. Measured after Physics → `/` and `/pricing` client-side: track `#0B0806`, thumb `#3A2E25`, hover `#E8641E`, selection heat-2 on ink, body forge-bg; Physics itself, before and after, unchanged (hover `#DECACA`).
+
+### Borders
+
+The admin login's fields use `border-forge-line-2` and `focus:border-forge-heat-3` plus a 1px ring (measured `#FF8A3D` on focus). Its error box, and /academies', take their red border inline, since globals.css overrides border colour classes.
+
+### /pricing
+
+One plan: the h1 "Early access: free", the short text, an "Included" panel with six lines (all true today), the primary "Request early access" → `/#book`, and "Paid plans will come later, and we'll tell you before anything changes." No GSAP, grain or sparks; a server component titled "Pricing · Ember". Contrast 8.57:1 and up.
+
+### Scripts (not run against Atlas)
+
+- `npm run reassign:seeded-content -- --dry-run` (`INSTRUCTOR_EMAIL` required): hands COOD's paths and lessons owned by COOD's owner (`academy.ownerId`) to the instructor found by email **and** COOD's academyId **and** role. `updatedAt` is kept. Tested on a throwaway local MongoDB seeded by the repo's seed scripts: 6 paths and 7 lessons reassigned; a same-email instructor in another academy untouched; a second run changes nothing; an unknown email exits 1.
+- `npm run cleanup:legacy-fields -- --dry-run`: removes fields no schema reads any more (the learning state left on users; `duelRecord`, `lastReviewDate` and the floor fields on student profiles; `hintsUsed`, `needsReview`, `reviewAt` on progress). It refuses to run if any listed field is still in a schema. Written and typechecked, not run anywhere.
+
+### Removed code
+
+- The hint system: `hintsUsed` on progress, its validation, its scoring path and the tutor rule "If hintsUsed >= 2…". The client always sent 0.
+- `GET /progress/refreshers` (no client used it) and the tutor-prompt line "Memory refreshers bring concepts back…".
+- `needsReview`, `reviewAt` and `getReviewInterval`; only the refreshers endpoint read them.
+- `duelRecord` and `lastReviewDate` on student profiles, and the duel mentions.
+
+### Lint
+
+All four errors fixed; `eslint src` reports none.
+- **PomodoroWidget:** the interval keeps its own count and the tick that reaches zero clears the interval and finishes, so a session completes exactly once. It still counts ticks, as before, so a hidden tab (throttled by the browser) runs slower, as before. Tested dev-only in headless Chrome, with 1s intervals sped up 100× by a test script and the API answered locally: a full run, hidden mid-run then shown, and pause/resume each completed exactly once; a frozen page stopped ticking and resumed.
+- **useOptionalUser:** `useSyncExternalStore` with a `false` server snapshot, so hydration matches as before.
+- **AcceptedAcademyModal:** an escaped apostrophe.
+
 ## Removed in A.3, and why
 
 - **Anvil in the hero** (the forge block, `--forge-card-w`, the anvil spacer): the hero returned to the old two-column layout.
@@ -576,7 +629,7 @@ It also changes /pricing and /academies.
 
 1. Academy layout gets `generateMetadata` (title = academy name, no icon). /admin and /admin/login get the flame icon (via the group) and the "Admin" title.
 2. The nav's and footer's "How it works" links go to `/#how`, which is ForgeSection. The old strip and the old `#platform` section are gone.
-3. EmberGrain removed from `/` only; it stays on /pricing and /academies.
+3. EmberGrain removed from `/` only; it stays on /academies (removed from /pricing in Session D, decision 46).
 4. Copy: "Spaced repetition review" became "floors that unlock in order", and the "Flexible plans" feature card became "Your own branding". Preview shows 320 XP, +50 XP, NEW RANK · Debugger, label "Focus streak".
 5. Pricing: only "Get started" renamed to "Request early access". "Get in touch", "Talk to us" and the plan lines are untouched.
 6. Components in `components/ember/`, pages in the `(ember)` route group, moved with `git mv` in their own commit.
@@ -619,6 +672,13 @@ It also changes /pricing and /academies.
 38. (C) The request section is two columns from 1024px under the centred heading: "What happens next" left, the form right; stacked on phones. Step 2 doesn't promise acceptance.
 39. (C) The footer takes the forge tokens, with its rules inside the shared container.
 40. (C) Entrance animations below the scene are limited to the flame's one-off sequence (CSS plus an IntersectionObserver); no ScrollTriggers below the pin.
+41. (D) Academy pages show the academy's own initial and name; no Ember anywhere students look.
+42. (D) The tutor goes by the owner's chosen name in the UI and messages too (COOD: Jimmy; unconfigured: Tutor).
+43. (D) The instructor invite is sent as "{Academy name}" <ember@pixou.tech>; the owner welcome stays "Ember".
+44. (D) APP_URL is required unless NODE_ENV is exactly "development", and is logged at startup.
+45. (D) /pricing is one plan, "Early access: free", as the page's h1.
+46. (D) EmberGrain and EmberSparks are off /pricing (EmberSparks stays on /academies).
+47. (D) needsReview, reviewAt and getReviewInterval are removed; cleanupLegacyFields.ts removes them from old documents.
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -647,7 +707,7 @@ It also changes /pricing and /academies.
   - COOD floor names (the real ones exist only in the database; seeded floors are "Floor 1").
   - The XP, streak and progress numbers.
   - "The tower".
-- **Border colours elsewhere on Ember pages:** the global `* { border-color }` rule still overrides the remaining `border-*` colour classes on Ember pages. Examples: `border-white/10` on /pricing, and `border-[#2E2620]` plus `focus:border-[#FF8A3D]` in the admin login, whose focus border therefore never shows. Extending the forge.css rule to them would fix it. The landing, its form and the footer are fixed (Session C).
+- **Border colours on Ember pages:** the global `* { border-color }` rule still overrides `border-*` colour classes that aren't `border-forge-*`. The landing, the form, the footer, /pricing, the admin login and /academies' error box are fixed; new code should use `border-forge-*` or an inline colour.
 - **Session B, not verified:**
   - real devices, Safari and Firefox (only headless Chrome on this machine's Intel UHD 610, plus software rendering)
   - save-data and `prefers-reduced-data` (logic only, not emulated)
@@ -659,12 +719,10 @@ It also changes /pricing and /academies.
   - Firefox's `zoom` (it shipped in Firefox 126); only Chrome was measured
   - a classic 15px desktop scrollbar (headless hides scrollbars; the width threshold leaves 16px for one)
   - enlarged default text sizes. The full-size height is measured live, so the thresholds follow it, but the CSS fallback before JS uses the default-font numbers.
-- /pricing's own copy still has an em dash ("Tell us about your academy — we'll shape a plan around it."), outside the landing copy this pass covered.
-- /pricing, /academies and the admin pages still use the legacy `emberTheme.ts` colours.
+- /academies and the admin pages still use the legacy `emberTheme.ts` colours.
 - `ember-mark-three-tongues.svg` is now inlined by `roles/ThreeTongues.tsx`; the file stays as the source.
 - **Session C, not verified:** real devices, Safari and Firefox (`:has()` needs Firefox 121 or Safari 15.4; older browsers lose only the hover link); a screen reader's reading of the demo; an actual form submission, by request (no database writes).
-- Out of scope, reported only:
-  - The academy sidebar (`components/app/Sidebar.tsx`) and the academy login/register pages still hard-code an "E" mark and "Ember / Learning space". Students see Ember there. Once they don't, the owner's role can get back "Your students only ever see your academy."
-  - The instructor invite email (`server/src/controllers/instructor.controller.ts`) hard-codes COOD: the subject "You've been invited to teach on COOD", "Welcome to COOD" and a login link to `localhost:3001/academies/cood/login`. Instructors of every other academy get it. The owner's "add your instructors" depends on it.
-  - /pricing still lists "Unlimited students" and "Priority AI tutor access".
-  - Ember's scrollbar hover colour reads `--color-primary`, so it can show the last academy's colour after client-side navigation.
+- **To do on Atlas (by you):** run `reassign:seeded-content` with `INSTRUCTOR_EMAIL` (dry run first), and `cleanup:legacy-fields` (dry run first). Set `APP_URL` wherever `NODE_ENV` isn't "development", or the server won't start.
+- **Session D, not verified:** emails actually delivered by Resend (only rendered); the rate-limit message with a real 429; a real sign-in (the sidebar screenshots used a fake student for the browser's own API calls; the academies and themes were real); a frozen tab's completion after it is shown again (headless keeps a once-frozen page hidden); Safari and Firefox.
+- `components/academy/HowItWorks.tsx` is never rendered and still says "This is Cood"; delete it or fix it before using it.
+- The scrollbar colours apply to Chromium and Safari (`::-webkit-scrollbar`); Firefox draws its own, as before.

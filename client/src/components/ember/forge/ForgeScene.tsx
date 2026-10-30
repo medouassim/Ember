@@ -1,9 +1,9 @@
 "use client";
 
 import { Canvas, type EventManager } from "@react-three/fiber";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ForgeHeat } from "./forgeHeat";
+import ForgeBloom from "./scene/ForgeBloom";
 import { readForgePalette, type ForgePalette } from "./scene/forgeColors";
 import ForgeWorld, { type ForgeTier } from "./scene/ForgeWorld";
 
@@ -104,11 +104,7 @@ export default function ForgeScene({ heat, onReady, onLost }: ForgeSceneProps) {
           }}
         >
           <ForgeWorld heat={heat} palette={palette} tier={tier} onFirstFrame={onReady} onSlow={() => setTier("low")} />
-          {tier === "full" && (
-            <EffectComposer multisampling={4}>
-              <Bloom intensity={1.6} luminanceThreshold={0.6} luminanceSmoothing={0.15} mipmapBlur radius={0.7} />
-            </EffectComposer>
-          )}
+          {tier === "full" && <ForgeBloom />}
         </Canvas>
       )}
     </div>

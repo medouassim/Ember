@@ -287,7 +287,42 @@
   100% { filter: drop-shadow(0 0 0 transparent); }
 }
 
+/* "One academy, three roles" (roles/). Each tongue's lit copy rests evenly at
+   0.6 over its dim base; hovering its role, or focus inside it, brings it to
+   full. RolesFlame sets data-flame: "armed" holds the tongues dim until the
+   flame is in view, "lit" plays them once, left to right. The fill is
+   `backwards` only, so afterwards the rest and hover rules apply again. */
+.forge-tongue-lit {
+  opacity: 0.6;
+  transition: opacity 0.25s ease-out;
+}
+
+.forge-roles:has([data-role="owner"]:hover, [data-role="owner"]:focus-within) [data-tongue="owner"] .forge-tongue-lit,
+.forge-roles:has([data-role="instructor"]:hover) [data-tongue="instructor"] .forge-tongue-lit,
+.forge-roles:has([data-role="student"]:hover) [data-tongue="student"] .forge-tongue-lit {
+  opacity: 1;
+}
+
+.forge-roles-flame[data-flame="armed"] .forge-tongue-lit {
+  opacity: 0;
+}
+
+.forge-roles-flame[data-flame="lit"] .forge-tongue-lit {
+  animation: forge-tongue-light 0.9s ease-out backwards;
+  animation-delay: calc(var(--forge-tongue-i) * 0.18s);
+}
+
+@keyframes forge-tongue-light {
+  0% { opacity: 0; }
+  45% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .forge-tongue-lit {
+    transition: none;
+  }
+
   .forge-intro,
   .forge-intro-move,
   .forge-ignite {

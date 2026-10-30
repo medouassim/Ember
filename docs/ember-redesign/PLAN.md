@@ -6,6 +6,7 @@ Session A.3 (done): hybrid hero (the old hero's two-column layout, warmth and me
 Session A.4 (done): "How it works" became a pinned, scroll-driven forging scene with one shared heat value; the hero label became a signature line; one container and one heading style across the landing.
 Session A.5 (done): the pinned scene scales to fit (zoom, down to 0.8) instead of falling back; below that, a static sketch; quiet stage and temperature labels.
 Session B (done): the React Three Fiber anvil inside `ForgeStage`, driven by the shared heat, in the pinned version only.
+Session B.2 (done): drag to turn the anvil, fixed connector ends, the forged card raised above the anvil with a cooling edge and a flame hallmark.
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -150,7 +151,20 @@ ForgeSection renders the scene in its **final state** (all four steps, the card,
 - **Description:** the A.3 copy, 15px in the corners and 13px on phones (14px from 640px) in the sketch.
 - **Border:** each step has a 3px top border in its heat token, in both layouts.
 
-**The forged card** (`ForgedAcademyCard`) reads "Your academy" and "Your first path", with "Floor 1" open and "Floor 2" and "Floor 3" locked. It has no numbers, is not COOD, and is `aria-hidden`. It stands on the anvil's face over the cooled bar. A warm CSS glow under it comes up as it lands.
+**The forged card** (`ForgedAcademyCard`) reads "Your academy" and "Your first path", with "Floor 1" open and "Floor 2" and "Floor 3" locked. It has no numbers, is not COOD, and is `aria-hidden`.
+- **Position (B.2):** it ends its rise above the anvil, not on the face. Its bottom sits at half the stage's height (stage y 200), so the hot bar, its glow, strikes and the lower sparks stay visible beneath it, 47px of them at 1440 × 900. This is the same in every version.
+  - The position is in container units of the anvil block (`FORGE_CARD_BOTTOM = 31.25cqw`, half of the stage's 0.625 aspect).
+  - The block reserves room above the stage for the card, using the `--forge-card-room` variable: 56px in the sketch, where the card overhangs the smaller stage, and 0 in the corners, where it fits. In the sketch the card stays 36px clear of steps 1–2.
+  - The corners' full-size height is unchanged at 497px, so the pin thresholds are unchanged, and 1358 × 602 pins at scale 1.
+- **Underside:** a warm CSS glow below it, heat-3 into heat-2, lit from the bar, plus a faint heat-3 wash on its bottom edge, below the text.
+- **Cooling edge (B.2):** when the pin crosses the landing point (80% of the pin, where the rise ends) going forward, ForgeStory adds `.forge-card-cooling` to `[data-forge-card]`.
+  - The panel's border animates heat-3 → heat-2 → heat-1 → `forge-line-3` over 1.5s, by time, not by scroll.
+  - A `drop-shadow` glow on the unclipped wrapper fades with it, so it follows the chamfer.
+  - Scrolling back above the landing point removes the class; landing again replays it.
+  - Measured: hot orange at landing, heat-1 red at 0.75s, the normal border at 1.5s, reset and replayed.
+  - The static versions never get the class, so they show the cooled border.
+- **Hallmark (B.2):** the mono `EmberLogo` flame, 7 × 11px, in the card's square bottom-right corner, `forge-quiet` at 40% opacity, not animated, inside the `aria-hidden` card.
+- **Pointer events:** `pointer-events: none`, so presses that start on it reach the 3D canvas behind.
 
 ### Versions (A.5)
 
@@ -222,6 +236,7 @@ Before the pin, a scrubbed trigger (section top from 85% to 25% of the viewport)
 One SVG over the scene body, whose `viewBox` is the body's size. Each path is laid out from `offsetLeft/Top/Width/Height` inside the composition. Those offsets ignore transforms, so the paths hold mid-animation. They are also all in the zoomed composition's own coordinates, like the SVG's user space, so the lines meet their ends at any scale. `getBoundingClientRect` would return scaled values, so it isn't used.
 - **Corners:** from the inner end of the step's top border, as a horizontal S-curve to `FORGE_CONNECTOR_ENDS`.
 - **Sketch:** from 8px under steps 1–2, and from the middle of steps 3–4's top border, as vertical S-curves to the same ends.
+- **Ends (B.2):** each line ends on a small dot (r 3, in the step's heat colour) at a fixed point just outside the anvil's silhouette at rest: beyond the face's two ends, the horn tip and the heel. Turning the 3D anvil never leaves a line hanging; the live tails from Session B are gone. In the pinned scene each dot fades in as its line finishes drawing. The ends are measured from the stage element, not the anvil block, which may have room above the stage for the card.
 
 They are re-laid on every ScrollTrigger `refreshInit` when pinned, so DrawSVGPlugin re-measures them (`invalidateOnRefresh`). In the static versions a ResizeObserver re-lays them. Without JS they aren't drawn; the steps and the card still show.
 
@@ -266,8 +281,8 @@ export const FORGE_ANVIL_LEFT = "23.594%";   // AnvilStatic's drawing box in % o
 export const FORGE_ANVIL_TOP = "57%";
 export const FORGE_ANVIL_SPAN = "59.375%";
 export const FORGE_CARD_LEFT = "53.594%";    // the forged card's centre, and its bottom on the face line
-export const FORGE_CARD_BOTTOM = "31.5%";
-export const FORGE_CONNECTOR_ENDS = [[263, 265], [423, 265], [153, 285], [487, 308]];  // stage units
+export const FORGE_CARD_BOTTOM = "31.25cqw";  // half the stage's height, in the anvil block's container units
+export const FORGE_CONNECTOR_ENDS = [[205, 262], [500, 262], [141, 286], [500, 308]];  // stage units, dots just outside the anvil
 export const FORGE_FINAL_HEAT = 1;
 export const FORGE_SCENE_WIDTH = 1184;       // the corners' design width; FORGE_MIN_SCALE = 0.8
 export const FORGE_CORNERS_FALLBACK_QUERY = "(min-width: 1060px) and (min-height: 446px) and (pointer: fine)";
@@ -277,7 +292,6 @@ type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, requir
 useForgeHeat(): {
   progress: number; heat: number;          // polled every frame, never React state
   mode: "pinned" | "static"; zoom: number; // with subscribe(), notified only when these change
-  anchors: Float32Array;                   // the connectors' live contact points, stage units
 }
 // used in client/src/components/ember/forge/ForgeSection.tsx, inside the anvil block [data-forge-anvil]:
 //   <ForgeStage fallback={<AnvilStatic />} />  then  <ForgedAcademyCard />
@@ -304,7 +318,7 @@ The `fallback` prop is unchanged. `ANVIL_PATH` moved from AnvilStatic into forge
 | `ForgeSceneBoundary.tsx` | Error boundary: a failed chunk load or a scene crash goes back to static |
 | `forgeCapability.ts` | Plain module, no three: save-data, reduced data and motion, and a hardware-WebGL probe, once per page load |
 | `ForgeScene.tsx` | The `<Canvas>`: sizing, pixel ratio and zoom, pause, the performance tier, lost context, the edge fade |
-| `scene/ForgeWorld.tsx` | Camera framing, the anvil group and its pointer turn, strikes and clicks, live anchors, first-frame and tier timing |
+| `scene/ForgeWorld.tsx` | Camera framing, the anvil group, drag to turn, strikes on click, first-frame and tier timing |
 | `scene/anvilShape.ts` | `ANVIL_PATH` → `Shape` → the prototype's `ExtrudeGeometry` (depth 1.3, bevel 0.07 / 0.05 / 5, 32 curve segments, scale 70, centred) |
 | `scene/Anvil.tsx` | Iron mesh and the soft contact shadow |
 | `scene/HotBar.tsx` | The emissive bar and its point light, following the heat |
@@ -344,12 +358,19 @@ ForgeWorld, HotBar and Sparks read `heat.heat` (0 to 4) inside `useFrame`. Colou
 - **Pixel ratio:** `min(devicePixelRatio, 1.5) × zoom` (low tier `1 × zoom`). It follows `heat.zoom` through `subscribe()` and `devicePixelRatio` through a `resolution` media query, for example when the window moves to another monitor.
   - **Measured at device pixel ratio 2:** the buffer is 780 × 487 for 520 × 325 on screen at scale 1, and 661 × 413 for 441 × 276 at 0.848, so 1.5 times the screen pixels.
   - **Measured at device pixel ratio 1:** the buffer matches the screen pixels.
-- **Clicks:** R3F's event system is off (`events` returns a disabled manager). One canvas `click` listener converts `clientX/Y` against the canvas's `getBoundingClientRect` (screen pixels at any zoom) and raycasts against the anvil and bar meshes.
-  - A hit strikes from the hit point along the bar, clamped to its ends.
-  - A miss does nothing.
-  - Strikes are rate-limited to one per 250 ms.
-  - The cursor turns into a pointer only over the anvil.
-- **Tilt:** a passive `pointermove` on `window`, normalised to the window as in the prototype. Zoom doesn't affect it.
+- **Drag to turn (B.2):** replaces the prototype's window-wide hover tilt. R3F's event system is off (`events` returns a disabled manager); ForgeWorld uses pointer events with pointer capture on the canvas only.
+  - **Mapping:** about 1:1. The yaw is the drag distance divided by the anvil's half-width on screen (`167 / 640` of the canvas's on-screen width), so a point on its front follows the pointer at any CSS zoom: 136px per radian at scale 1, 115px at 0.85, 109px at 0.8.
+  - **Pitch:** the same mapping on the vertical drag.
+  - **Smoothing:** a 30 ms time constant. Measured with a 60px step: 63% of the target in 30–47 ms and 90% in 74–81 ms at all four test viewports (including the polling's few milliseconds).
+  - **Inertia:** a glide on release with a 0.15s decay, so it's gone within about 0.5s; none if the pointer was held still before release.
+  - **Limits:** ±0.6 rad of yaw and ±0.12 rad of pitch around the rest angle (−0.25). Past them a rubber band gives up to 0.15 rad more while held (measured 0.73), then springs back on release (80 ms).
+  - **Rest:** it stays where it's released, with the prototype's slow ±0.06 rad idle sway on top, and goes back to rest when the stage scrolls out of view (measured).
+  - **Click vs drag:** a press that moves less than 5px before release is a click. It raycasts from client coordinates against the canvas's on-screen box and strikes from the hit point along the bar, clamped to its ends. A miss does nothing, and strikes are rate-limited to one per 250 ms. Anything longer is a turn and never strikes. Measured: a 3px click on the bar threw 70 sparks; a 40px drag from the bar threw none.
+  - **Input hygiene:**
+    - `preventDefault` only on `pointerdown`, which stops text selection and native drag (measured: 0 characters selected while dragging).
+    - No wheel listener, so the wheel over the canvas scrolls the page (measured).
+    - Cursor: `grab` over the canvas, `grabbing` while dragging. The whole canvas is the grab area, since a drag anywhere on it turns the anvil.
+  - **Hint:** "Drag to turn · Click to strike", 13px body font, `forge-muted` (9.15:1), `aria-hidden`, centred under the anvil. It renders only once the 3D canvas is live, so never in the static versions.
 
 ### Layering and input
 
@@ -361,10 +382,7 @@ ForgeWorld, HotBar and Sparks read `heat.heat` (0 to 4) inside `useFrame`. Colou
   - The canvas has no `tabindex` and sits inside the `aria-hidden` stage.
   - No `wheel` or touch listener, no `touch-action` override, no `preventDefault`.
   - Measured: wheel events over the canvas scroll the page (y 963 → 1563).
-- **Live anchors:** the pointer turns the anvil by up to ±0.55 rad, but the connector ends are fixed points on the page.
-  - **In the scene:** ForgeWorld projects the four contact points (bar ends, horn tip, heel) every frame into `heat.anchors`.
-  - **On the page:** ForgeStory's GSAP ticker draws a short straight tail from each fully drawn connector's fixed end to its live point, so the lines keep touching the turning anvil.
-  - The DrawSVG paths themselves never change shape. Where a tail meets its curve there is a slight bend.
+- **Connector ends:** fixed dots just outside the anvil (see "Connectors"), so the drag never detaches them.
 
 ### Edges
 
@@ -437,8 +455,8 @@ Origin top-left; 1 unit = 1px at a 640px stage; everything scales by `stage widt
 | Anvil silhouette (SVG x 2–336, y 46–158) | 153–487 | 274–386 |
 | Anvil face line (SVG y 46, x 66–336) | 217–487 | 274 |
 | **Hot bar** (SVG rect x 112, y 30, 160 × 14, rx 3) | 263–423 (centre 343) | 258–272 |
-| **Forged card** (HTML, `clamp(140px, 40%, 208px)` wide) | centred on 343; 215–471 at a 520px stage | bottom on 274; top ≈ 83 |
-| Connector ends (steps 1–4), at rest | 263, 423, 153, 487 | 265, 265, 285, 308 |
+| **Forged card** (HTML, `clamp(140px, 40%, 208px)` wide) | centred on 343; 215–471 at a 520px stage | bottom at 200 (half the stage); top ≈ 10 at a 520px stage |
+| Connector end dots (steps 1–4) | 205, 500, 141, 500 | 262, 262, 286, 308 |
 
 SVG → stage mapping: (x, y) → (151 + x, 228 + y).
 
@@ -475,7 +493,7 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
 12. (A.3) "How it works" is ForgeSection, with the owner-journey copy and the subline "Four steps from what you teach to your own academy on Ember."
 13. (A.4) "How it works" is a pinned, scroll-driven forging scene on desktops with a fine pointer. Its A.4 size rule (1200 × 624 minimum, stacked below) was replaced by scale-to-fit in A.5 (decision 20).
 14. (A.4) Steps are labelled with forging temperatures, and step 4's title is "Students learn and come back". Since A.5 the label is the small "Raw · 20°C" line (decision 22).
-15. (A.4) A generic "Your academy" card ("Your first path", Floor 1 open, Floors 2–3 locked) stands on the face over the cooled bar, with a warm CSS glow as it lands.
+15. (A.4, moved in B.2 by decision 32) A generic "Your academy" card ("Your first path", Floor 1 open, Floors 2–3 locked) stands on the face over the cooled bar, with a warm CSS glow as it lands.
 16. (A.4) Step 1 is already visible when the pin starts (it fades in as the section approaches), and the pin opens with the heat rising toward step 2.
 17. (A.4, replaced in A.5 by decision 21) The stacked layout that revealed each step as it entered.
 18. (A.4) One shared heat store (progress and heat), written by the GSAP timeline, read by CSS now and by the 3D scene later.
@@ -495,6 +513,11 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
 27. (B) The anvil rests at −0.25 rad (the prototype: −0.45).
 28. (B) The quality tier comes from measured frame times (the first 60 frames above 20 ms on average drop to low for the page view), not from the core count.
 29. (B) The canvas's edges fade into the page, so its bloom haze shows no box.
+30. (B.2) Drag to turn replaces the hover tilt: about 1:1, light smoothing under 80 ms, a short glide, ±0.6 rad yaw and ±0.12 rad pitch with a rubber band, back to rest when scrolled away. A press under 5px is a click that strikes.
+31. (B.2) The connectors end on dots at fixed points just outside the anvil; the moving tails are gone.
+32. (B.2) The forged card rises to above the anvil (bottom at half the stage's height) in every version, with a warm underside, so the bar, glow and sparks stay visible.
+33. (B.2) On landing in the pinned scene the card's border cools heat-3 → heat-2 → heat-1 → normal over 1.5s, resetting when scrolled back above and replaying on the next landing. A small flame hallmark sits in its bottom-right corner. Static versions show the cooled card with the hallmark.
+34. (B.2) "Drag to turn · Click to strike" shows under the anvil only while the 3D scene is live.
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -515,7 +538,7 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
   - **Timed strikes:** only from heat 3.5; the trickle only past heat 3.
   - **Framing:** the camera is fitted to the 1.6:1 stage with a view offset, and the anvil group scaled to 0.86 so the base fits.
   - **Clicks:** only hits on the anvil or bar strike, rate-limited to one per 250 ms.
-  - **Connector tails:** short straight segments follow the turning anvil, so the lines bend slightly where tail meets curve.
+  - **Turning:** drag to turn instead of the prototype's hover tilt (decision 30).
 
 ## Open items and placeholders
 

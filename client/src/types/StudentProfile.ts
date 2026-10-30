@@ -22,16 +22,9 @@ export type StudentProfile = {
   xp: number;
   completedLessons: string[];
 
-  duelRecord: {
-    wins: number;
-    losses: number;
-    streak: number;
-  };
-
   pomodoroStreak: number;
   totalPomodoroSessions: number;
   lastPomodoroDate?: string;
-  lastReviewDate?: string;
 
   createdAt: string;
   updatedAt: string;

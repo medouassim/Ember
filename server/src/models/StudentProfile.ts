@@ -54,13 +54,6 @@ const StudentProfileSchema = new Schema<IStudentProfileDocument>(
       default: [],
     },
 
-    // Dueling Club
-    duelRecord: {
-      wins: { type: Number, default: 0 },
-      losses: { type: Number, default: 0 },
-      streak: { type: Number, default: 0 },
-    },
-
     // Pomodoro
     pomodoroStreak: {
       type: Number,
@@ -71,11 +64,6 @@ const StudentProfileSchema = new Schema<IStudentProfileDocument>(
       default: 0,
     },
     lastPomodoroDate: {
-      type: Date,
-    },
-
-    // Memory refresher
-    lastReviewDate: {
       type: Date,
     },
   },

@@ -30,7 +30,7 @@ export type User = {
   bio?: string;
   interests?: string[];
   socialLinks?: SocialLinks;
-  // Student learning state (xp, rank, paths, floors, duels, pomodoro) lives
+  // Student learning state (xp, rank, paths, floors, pomodoro) lives
   // here, nested rather than merged, so identity and learning data stay
   // distinct. Null for instructors and owners, who have no profile.
   studentProfile?: StudentProfile | null;

@@ -56,11 +56,9 @@ type RawUser = {
   currentFloor?: number;
   completedFloors?: number[];
   completedLessons?: mongoose.Types.ObjectId[];
-  duelRecord?: { wins?: number; losses?: number; streak?: number };
   pomodoroStreak?: number;
   totalPomodoroSessions?: number;
   lastPomodoroDate?: Date;
-  lastReviewDate?: Date;
 };
 
 async function migrate() {
@@ -112,18 +110,10 @@ async function migrate() {
         rank: toRank(student.rank),
         xp: student.xp ?? 0,
         completedLessons: student.completedLessons ?? [],
-        duelRecord: {
-          wins: student.duelRecord?.wins ?? 0,
-          losses: student.duelRecord?.losses ?? 0,
-          streak: student.duelRecord?.streak ?? 0,
-        },
         pomodoroStreak: student.pomodoroStreak ?? 0,
         totalPomodoroSessions: student.totalPomodoroSessions ?? 0,
         ...(student.lastPomodoroDate
           ? { lastPomodoroDate: student.lastPomodoroDate }
-          : {}),
-        ...(student.lastReviewDate
-          ? { lastReviewDate: student.lastReviewDate }
           : {}),
       };
 

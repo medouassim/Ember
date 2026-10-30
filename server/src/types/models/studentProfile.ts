@@ -31,20 +31,10 @@ export interface IStudentProfile {
   // Floor progress is derived from completedLessons + the path's floors.
   completedLessons: Types.ObjectId[];
 
-  // Dueling Club
-  duelRecord: {
-    wins: number;
-    losses: number;
-    streak: number;
-  };
-
   // Pomodoro
   pomodoroStreak: number;
   totalPomodoroSessions: number;
   lastPomodoroDate?: Date;
-
-  // Memory refresher
-  lastReviewDate?: Date;
 
   // Timestamps
   createdAt: Date;

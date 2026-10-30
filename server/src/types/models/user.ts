@@ -24,7 +24,7 @@ export interface IUser {
   role: "student" | "instructor" | "owner";
   academyId: Types.ObjectId;
 
-  // Student learning state (xp, rank, paths, floors, duels, pomodoro) lives on
+  // Student learning state (xp, rank, paths, floors, pomodoro) lives on
   // IStudentProfile — see types/models/studentProfile.ts.
 
   // Timestamps

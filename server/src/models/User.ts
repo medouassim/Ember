@@ -57,7 +57,7 @@ const UserSchema = new Schema<IUserDocument>(
       index: true,
     },
 
-    // Student learning state (xp, rank, paths, floors, duels, pomodoro) lives
+    // Student learning state (xp, rank, paths, floors, pomodoro) lives
     // on StudentProfile, keyed by userId — instructors and owners never had a
     // use for those fields.
   },

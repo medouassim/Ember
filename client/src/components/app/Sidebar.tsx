@@ -15,6 +15,8 @@ import {
   Flame,
 } from "lucide-react";
 import { useAuth, type User } from "@/lib/auth-context";
+import { useAcademy } from "@/lib/academy-context";
+import { academyInitial } from "@/lib/academyInitial";
 
 export default function Sidebar({
   user,
@@ -24,6 +26,7 @@ export default function Sidebar({
   academySlug: string;
 }) {
   const { logout } = useAuth();
+  const academy = useAcademy();
   const pathname = usePathname();
   const base = `/academies/${academySlug}/app`;
 
@@ -44,11 +47,12 @@ export default function Sidebar({
           className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-lg"
           style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}
         >
-          E
+          {academyInitial(academy.name)}
         </div>
         <div className="hidden xl:block min-w-0">
-          <p className="font-bold tracking-tight text-white leading-none">Ember</p>
-          <p className="text-[10px] uppercase tracking-[0.16em] text-text-muted mt-1">Learning space</p>
+          <p className="font-bold tracking-tight text-text leading-tight truncate" title={academy.name}>
+            {academy.name}
+          </p>
         </div>
       </div>
 

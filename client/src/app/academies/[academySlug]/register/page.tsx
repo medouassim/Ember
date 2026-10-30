@@ -6,11 +6,14 @@ import Link from "next/link";
 import api from "@/lib/api";
 import { saveToken } from "@/lib/auth";
 import { isAxiosError} from "axios";
+import { useAcademy } from "@/lib/academy-context";
+import { academyInitial } from "@/lib/academyInitial";
 
 export default function RegisterPage() {
   const router = useRouter();
   const params = useParams();
   const academySlug = params.academySlug as string;
+  const academy = useAcademy();
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -54,7 +57,7 @@ export default function RegisterPage() {
       <div className="absolute -top-32 -right-24 h-80 w-80 rounded-full bg-primary/15 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
       <div className="relative w-full max-w-md rounded-3xl border border-border bg-surface/85 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl text-white font-bold mb-6" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>E</div>
+        <div className="grid h-11 w-11 place-items-center rounded-2xl text-white font-bold mb-6" style={{ background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))" }}>{academyInitial(academy.name)}</div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary mb-3">Start your journey</p>
         <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Join the academy.</h1>
         <p className="text-text-muted mb-8">

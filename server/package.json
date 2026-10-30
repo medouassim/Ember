@@ -15,6 +15,7 @@
     "migrate:student-profiles": "tsx src/scripts/migrateStudentProfiles.ts",
     "migrate:floors": "tsx src/scripts/migrateFloors.ts",
     "reassign:seeded-content": "tsx src/scripts/reassignSeededContent.ts",
+    "cleanup:legacy-fields": "tsx src/scripts/cleanupLegacyFields.ts",
     "eval:written": "tsx scripts/evalWritten.ts"
   },
   "keywords": [],

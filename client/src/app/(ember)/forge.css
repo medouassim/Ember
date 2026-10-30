@@ -95,92 +95,124 @@
   100% { filter: drop-shadow(0 0 8px rgba(255, 138, 61, 0.45)); }
 }
 
-/* "How it works" (ForgeSection). Stacked by default, for phones, narrow and
-   short screens: the steps with a heat line beside them, then the anvil. The
-   four-corner layout needs FORGE_SCENE_QUERY (forgeGeometry.ts); keep the two
-   queries below in sync with it. */
+/* "How it works" (ForgeSection). Two layouts on one grid, switched by variables:
+   - sketch (default): steps 1–2 side by side above the anvil, 3–4 below it,
+     static. Phones, touch screens and anything too small for the corners.
+   - corners: the four-corner composition at its design size (1184px wide),
+     which ForgeStory scales to fit with CSS zoom, down to 0.8.
+   ForgeStory sets data-layout (corners | sketch) and data-mode (pinned | static)
+   from the measured composition. Before it runs, and without JS, the media
+   query below picks the same layout from the default-font measurement
+   (FORGE_CORNERS_FALLBACK_QUERY in forgeGeometry.ts; keep them in sync). */
+.forge-scene {
+  --forge-cols: minmax(0, 1fr) minmax(0, 1fr);
+  --forge-rows: auto auto auto;
+  --forge-col-gap: 20px;
+  --forge-row-gap: 32px;
+  --forge-step-1: 1 / 1;
+  --forge-step-2: 1 / 2;
+  --forge-step-3: 3 / 1;
+  --forge-step-4: 3 / 2;
+  --forge-anvil-area: 2 / 1 / 3 / 3;
+  --forge-anvil-w: min(100%, 340px);
+  --forge-title-size: 15px;
+  --forge-text-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .forge-scene {
+    --forge-col-gap: 40px;
+    --forge-title-size: 16px;
+    --forge-text-size: 14px;
+  }
+}
+
+/* The corners values, twice: by default (media query) and when ForgeStory says so */
+@media (min-width: 1060px) and (min-height: 446px) and (pointer: fine) {
+  .forge-scene:not([data-layout]) {
+    --forge-cols: minmax(0, 1fr) 520px minmax(0, 1fr);
+    --forge-rows: auto auto;
+    --forge-col-gap: 48px;
+    --forge-row-gap: 48px;
+    --forge-step-1: 1 / 1;
+    --forge-step-2: 1 / 3;
+    --forge-step-3: 2 / 1;
+    --forge-step-4: 2 / 3;
+    --forge-anvil-area: 1 / 2 / 3 / 3;
+    --forge-anvil-w: 520px;
+    --forge-title-size: 18px;
+    --forge-text-size: 15px;
+  }
+}
+
+.forge-scene[data-layout="corners"] {
+  --forge-cols: minmax(0, 1fr) 520px minmax(0, 1fr);
+  --forge-rows: auto auto;
+  --forge-col-gap: 48px;
+  --forge-row-gap: 48px;
+  --forge-step-1: 1 / 1;
+  --forge-step-2: 1 / 3;
+  --forge-step-3: 2 / 1;
+  --forge-step-4: 2 / 3;
+  --forge-anvil-area: 1 / 2 / 3 / 3;
+  --forge-anvil-w: 520px;
+  --forge-title-size: 18px;
+  --forge-text-size: 15px;
+}
+
+/* The corners are a fixed design: its heading keeps its full size whatever the
+   viewport width, and the whole composition scales with zoom instead. */
+.forge-scene[data-layout="corners"] h2 {
+  font-size: 60px;
+}
+
+@media (min-width: 1060px) and (min-height: 446px) and (pointer: fine) {
+  .forge-scene:not([data-layout]) h2 {
+    font-size: 60px;
+  }
+}
+
 .forge-scene-body {
-  display: flex;
-  flex-direction: column;
-  gap: 56px;
+  display: grid;
+  grid-template-columns: var(--forge-cols);
+  grid-template-rows: var(--forge-rows);
+  column-gap: var(--forge-col-gap);
+  row-gap: var(--forge-row-gap);
 }
 
+/* The steps share the body's grid, so the anvil can take a cell between them */
 .forge-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-  padding-left: 28px;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
 }
 
-/* Each step's segment of the heat line, through the gap to the next step */
-[data-forge-heatline] {
-  position: absolute;
-  top: 6px;
-  bottom: -34px;
-  left: -28px;
-  width: 2px;
-  background: var(--forge-step-heat);
-  transform-origin: top;
+.forge-steps > li {
+  border-top: 3px solid var(--forge-step-heat);
+  padding-top: 16px;
 }
 
-.forge-steps > li:last-child [data-forge-heatline] {
-  bottom: 0;
+.forge-steps > li:nth-child(1) { grid-area: var(--forge-step-1); }
+.forge-steps > li:nth-child(2) { grid-area: var(--forge-step-2); }
+.forge-steps > li:nth-child(3) { grid-area: var(--forge-step-3); }
+.forge-steps > li:nth-child(4) { grid-area: var(--forge-step-4); }
+
+.forge-anvil {
+  grid-area: var(--forge-anvil-area);
+  width: var(--forge-anvil-w);
+  align-self: center;
+  justify-self: center;
 }
 
-.forge-connectors {
-  display: none;
-}
-
-@media (min-width: 1200px) and (min-height: 624px) {
-  .forge-scene-body {
-    display: grid;
-    --forge-scene-stage: clamp(420px, 38vw, 520px);
-  }
-
-  /* Steps and anvil share one grid cell: the anvil sits in the steps' middle column */
-  .forge-scene-body > * {
-    grid-area: 1 / 1;
-  }
-
-  .forge-steps {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--forge-scene-stage) minmax(0, 1fr);
-    column-gap: 48px;
-    row-gap: 48px;
-    padding-left: 0;
-  }
-
-  .forge-steps > li {
-    border-top: 3px solid var(--forge-step-heat);
-    padding-top: 18px;
-  }
-
-  .forge-steps > li:nth-child(1) { grid-area: 1 / 1; }
-  .forge-steps > li:nth-child(2) { grid-area: 1 / 3; }
-  .forge-steps > li:nth-child(3) { grid-area: 2 / 1; }
-  .forge-steps > li:nth-child(4) { grid-area: 2 / 3; }
-
-  [data-forge-heatline] {
-    display: none;
-  }
-
-  .forge-anvil {
-    width: var(--forge-scene-stage);
-    align-self: center;
-    justify-self: center;
-  }
-
-  .forge-connectors {
-    display: block;
-  }
-}
-
-/* Pre-paint guard. The scene is server-rendered in its final state; until
-   ForgeStory holds the start state and removes .forge-guarded, the animated
-   parts stay hidden so that state doesn't flash first. Never under reduced
-   motion; a <noscript> style in ForgeSection lifts it without JS; and if the
-   scripts never arrive, the release animation shows everything after 4s. */
-@media (prefers-reduced-motion: no-preference) {
+/* Pre-paint guard. The scene is server-rendered in its final state; where it
+   may be pinned, the animated parts stay hidden until ForgeStory holds the
+   start state and removes .forge-guarded, so that state doesn't flash first.
+   Never under reduced motion; a <noscript> style in ForgeSection lifts it
+   without JS; and if the scripts never arrive, the release animation shows
+   everything after 4s. */
+@media (min-width: 1060px) and (min-height: 446px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .forge-guarded [data-forge-step],
   .forge-guarded [data-forge-card],
   .forge-guarded [data-forge-card-glow] {
@@ -188,35 +220,37 @@
     animation: forge-guard-release 0s 4s forwards;
   }
 
-  .forge-guarded [data-forge-heatline] {
-    transform: scaleY(0);
-    animation: forge-guard-release 0s 4s forwards;
-  }
-
   .forge-guarded {
     --forge-heat: 0;
     animation: forge-guard-heat 0s 4s forwards;
   }
-}
 
-@keyframes forge-guard-release {
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes forge-guard-heat {
-  to { --forge-heat: 1; }
-}
-
-/* Pinned: the scene fills the viewport, centred, while the pin holds it */
-@media (min-width: 1200px) and (min-height: 624px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .forge-scene {
+  /* Pinned by default here: the scene fills the viewport, centred */
+  .forge-scene:not([data-mode]) {
     display: flex;
     min-height: 100vh;
     flex-direction: column;
     justify-content: center;
-    padding-top: 32px;
-    padding-bottom: 32px;
+    padding-top: 24px;
+    padding-bottom: 24px;
   }
+}
+
+.forge-scene[data-mode="pinned"] {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+@keyframes forge-guard-release {
+  to { opacity: 1; }
+}
+
+@keyframes forge-guard-heat {
+  to { --forge-heat: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

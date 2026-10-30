@@ -30,7 +30,20 @@ export const FORGE_CONNECTOR_ENDS: readonly (readonly [number, number])[] = [
 // the story's final state, also used without JS and under reduced motion.
 export const FORGE_FINAL_HEAT = 1;
 
-// The four-corner scene layout. Its min-height is the pinned scene's measured
-// height (599px at every width from 1200px) plus a 25px margin, so the scene
-// always fits the viewport while pinned. forge.css repeats this query.
-export const FORGE_SCENE_QUERY = "(min-width: 1200px) and (min-height: 624px)";
+// The four-corner composition is designed at the container's full content
+// width and scaled with CSS zoom to fit smaller viewports, never above 1 and
+// pinned only down to FORGE_MIN_SCALE. ForgeStory measures its full-size height
+// and derives the pin thresholds from it.
+export const FORGE_SCENE_WIDTH = 1184;
+export const FORGE_MIN_SCALE = 0.8;
+// EMBER_CONTAINER's side padding from 768px, and room for a classic scrollbar
+// (media queries measure the viewport including it).
+export const FORGE_SECTION_PAD_X = 48;
+export const FORGE_SCROLLBAR_ALLOWANCE = 16;
+// The pinned scene's top and bottom padding inside the viewport.
+export const FORGE_PIN_PAD_Y = 24;
+
+// What forge.css uses before ForgeStory has measured, and without JS: the same
+// thresholds from the default-font measurement (full height 497px, so
+// 1184 × 0.8 + 96 + 16 wide and 497 × 0.8 + 48 tall). Keep forge.css in sync.
+export const FORGE_CORNERS_FALLBACK_QUERY = "(min-width: 1060px) and (min-height: 446px) and (pointer: fine)";

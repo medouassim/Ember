@@ -8,8 +8,8 @@ import ForgeStory from "./ForgeStory";
 // "How it works": the owner's four steps, labelled with forging stages and
 // temperatures (the heat colour is on the dot, border and connector, not the text),
 // set around the anvil (static now, the 3D scene from Session B) and the academy
-// forged on it. Server-rendered in its final state; ForgeStory plays it.
-// Layout (forge.css): four corners from FORGE_SCENE_QUERY, stacked below it.
+// forged on it. Server-rendered in its final state; ForgeStory picks the layout
+// (forge.css: four corners scaled to fit, or the static sketch) and plays it.
 // Target of the nav's and footer's "/#how".
 const STEPS = [
   {
@@ -41,7 +41,7 @@ const STEPS = [
 // Without JS the pre-paint guard (.forge-guarded in forge.css) is never lifted,
 // so this lifts it: everything shows in its final state.
 const NO_JS_REVEAL =
-  "<style>.forge-guarded [data-forge-step],.forge-guarded [data-forge-card],.forge-guarded [data-forge-card-glow]{opacity:1;animation:none}.forge-guarded [data-forge-heatline]{transform:none;animation:none}.forge-guarded{--forge-heat:1;animation:none}</style>";
+  "<style>.forge-guarded [data-forge-step],.forge-guarded [data-forge-card],.forge-guarded [data-forge-card-glow]{opacity:1;animation:none}.forge-guarded{--forge-heat:1;animation:none}</style>";
 
 export default function ForgeSection() {
   return (
@@ -61,18 +61,19 @@ export default function ForgeSection() {
                 className="relative"
                 style={{ "--forge-step-heat": s.heat } as React.CSSProperties}
               >
-                <span aria-hidden="true" data-forge-heatline />
                 <p className="flex items-center gap-2 text-[13px] leading-5 text-forge-muted">
                   <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: s.heat }} />
                   {s.label}
                 </p>
-                <h3 className="mt-2 text-[18px] font-semibold leading-snug text-forge-text">{s.title}</h3>
-                <p className="mt-1.5 text-[15px] leading-[1.6] text-forge-muted">{s.text}</p>
+                <h3 className="mt-2 text-[length:var(--forge-title-size)] font-semibold leading-snug text-forge-text">
+                  {s.title}
+                </h3>
+                <p className="mt-1.5 text-[length:var(--forge-text-size)] leading-[1.6] text-forge-muted">{s.text}</p>
               </li>
             ))}
           </ol>
 
-          {/* Step → anvil connectors; ForgeStory lays out the paths in the four-corner layout */}
+          {/* Step → anvil connectors; ForgeStory lays out the paths for the current layout */}
           <svg
             aria-hidden="true"
             data-forge-connectors
@@ -84,7 +85,7 @@ export default function ForgeSection() {
             ))}
           </svg>
 
-          <div data-forge-anvil className="forge-anvil relative mx-auto w-full max-w-[640px]">
+          <div data-forge-anvil className="forge-anvil relative">
             <ForgeStage fallback={<AnvilStatic />} />
             <ForgedAcademyCard />
           </div>

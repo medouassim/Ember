@@ -77,21 +77,32 @@ export default function ForgeStage({ fallback }: ForgeStageProps) {
   }, []);
 
   return (
-    <div
-      ref={stage}
-      aria-hidden="true"
-      className="pointer-events-none relative mx-auto w-full overflow-hidden"
-      style={{ maxWidth: FORGE_STAGE_MAX_WIDTH, aspectRatio: FORGE_STAGE_ASPECT }}
-    >
-      <div className="absolute inset-0" style={fallbackHidden ? { visibility: "hidden" } : undefined}>
-        {fallback}
+    <>
+      <div
+        ref={stage}
+        aria-hidden="true"
+        className="pointer-events-none relative mx-auto w-full overflow-hidden"
+        style={{ maxWidth: FORGE_STAGE_MAX_WIDTH, aspectRatio: FORGE_STAGE_ASPECT }}
+      >
+        <div className="absolute inset-0" style={fallbackHidden ? { visibility: "hidden" } : undefined}>
+          {fallback}
+        </div>
+        {pinned && wanted && !failed && (
+          <ForgeSceneBoundary onError={fail}>
+            <ForgeSceneLayer heat={heat} onLost={fail} onFallbackHidden={setFallbackHidden} />
+          </ForgeSceneBoundary>
+        )}
       </div>
-      {pinned && wanted && !failed && (
-        <ForgeSceneBoundary onError={fail}>
-          <ForgeSceneLayer heat={heat} onLost={fail} onFallbackHidden={setFallbackHidden} />
-        </ForgeSceneBoundary>
+      {/* Only while the 3D anvil is live: it is the only version that turns or strikes */}
+      {fallbackHidden && (
+        <p
+          aria-hidden="true"
+          className="forge-intro pointer-events-none absolute inset-x-0 top-full mt-2 text-center text-[13px] leading-5 text-forge-muted"
+        >
+          Drag to turn · Click to strike
+        </p>
       )}
-    </div>
+    </>
   );
 }
 

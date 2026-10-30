@@ -2,7 +2,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Euler, Raycaster, Vector2, Vector3, type Group, type Mesh, type PerspectiveCamera } from "three";
-import { restAnchors, type ForgeHeat } from "../forgeHeat";
+import type { ForgeHeat } from "../forgeHeat";
 import { FORGE_STAGE_UNITS } from "../forgeGeometry";
 import Anvil from "./Anvil";
 import { buildAnvil } from "./anvilShape";
@@ -20,15 +20,32 @@ type ForgeWorldProps = {
   heat: ForgeHeat;
   palette: ForgePalette;
   tier: ForgeTier;
+  // False while the stage is scrolled away: the anvil goes back to its rest angle
+  onScreen: boolean;
   onFirstFrame: () => void;
   // The first 60 frames averaged over 20ms: drop to the low tier for this page view
   onSlow: () => void;
 };
 
 // A gentler resting turn than the prototype's −0.45 rad, so the HTML card's
-// footing on the face reads well; the pointer turns it ±0.55 rad as there.
+// footing on the face reads well.
 const REST_YAW = -0.25;
-const TURN_YAW = 0.55;
+// Dragging turns it around that rest angle: about 1:1 with the pointer (a point
+// on the anvil's front follows it), within ±0.6 rad of yaw and ±0.12 rad of
+// pitch, past which a rubber band gives a little and springs back.
+const YAW_LIMIT = 0.6;
+const PITCH_LIMIT = 0.12;
+const RUBBER = 0.35;
+const RUBBER_MAX = 0.15;
+// Light smoothing (time constant, about 30ms to 63%) and a short inertia glide.
+const FOLLOW_TAU = 0.03;
+const GLIDE_TAU = 0.15;
+const SPRING_TAU = 0.08;
+// Less than this between press and release is a click, which strikes.
+const CLICK_SLOP_PX = 5;
+// Half the anvil's width in stage units (silhouette x 153–487): the radius that
+// makes the drag 1:1.
+const DRAG_RADIUS_UNITS = 167;
 // The bar's centre lands where AnvilStatic draws it (stage units).
 const BAR_CENTRE = { x: 343, y: 265 };
 // Smaller than the prototype (which fills a window) so the base clears the
@@ -37,7 +54,7 @@ const FORGE_SCALE = 0.86;
 const STRIKE_GAP_MS = 250;
 const SLOW_FRAME_MS = 20;
 
-export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }: ForgeWorldProps) {
+export default function ForgeWorld({ heat, palette, tier, onScreen, onFirstFrame, onSlow }: ForgeWorldProps) {
   const parts = useMemo(() => buildAnvil(), []);
   useEffect(() => () => parts.geometry.dispose(), [parts]);
 
@@ -49,8 +66,15 @@ export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }
   const state = useMemo(
     () => ({
       pointer: new Vector2(),
-      // Where the pointer is, −1…1 across the window, for the turn
-      turn: { x: 0, y: 0 },
+      // The turn, as offsets from the rest angle: where it is, where it's going,
+      // and the glide's velocity (rad/s) after a release
+      yaw: 0,
+      pitch: 0,
+      targetYaw: 0,
+      targetPitch: 0,
+      velocityYaw: 0,
+      velocityPitch: 0,
+      drag: null as null | { id: number; x: number; y: number; yaw: number; pitch: number; radius: number; moved: number; lastT: number },
       lastStrike: 0,
       nextStrike: 2.6,
       frames: 0,
@@ -60,19 +84,6 @@ export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }
     }),
     [],
   );
-  // The connectors' contact points on the anvil (bar ends, horn tip, heel), in
-  // forge-group units, projected every frame into heat.anchors (stage units).
-  const anchorPoints = useMemo(() => {
-    const { bar } = parts;
-    return [
-      new Vector3(bar.x - bar.width / 2, bar.y, bar.depth / 2),
-      new Vector3(bar.x + bar.width / 2, bar.y, bar.depth / 2),
-      new Vector3(...parts.frontPoint(2, 57)),
-      new Vector3(...parts.frontPoint(336, 80)),
-    ];
-  }, [parts]);
-  const projected = useMemo(() => new Vector3(), []);
-  useEffect(() => () => heat.anchors.set(restAnchors()), [heat]);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const canvas = useThree((s) => s.gl.domElement);
 
@@ -105,19 +116,25 @@ export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }
   );
 
   // Input without R3F's event system (it is switched off, so it adds no wheel
-  // or pointer listeners): the pointer turn reads window-relative coordinates,
-  // and clicks raycast from client coordinates against the canvas's on-screen
-  // box, which already includes the CSS zoom, so they land at any scale.
+  // listener): pointer events with capture on the canvas only. Positions come
+  // from client coordinates against the canvas's on-screen box, which already
+  // includes the CSS zoom, so drags and clicks map correctly at any scale.
   useEffect(() => {
     const raycaster = new Raycaster();
-    const hitTest = (event: MouseEvent) => {
+    const hitTest = (event: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
       state.pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
       raycaster.setFromCamera(state.pointer, camera);
       const targets = [anvilMesh.current, barMesh.current].filter((m): m is Mesh => m !== null);
       return raycaster.intersectObjects(targets, false)[0];
     };
-    const onClick = (event: MouseEvent) => {
+    // A soft stop: free inside the limit, then a stiffening give.
+    const rubber = (value: number, limit: number) => {
+      const over = Math.abs(value) - limit;
+      if (over <= 0) return value;
+      return Math.sign(value) * (limit + Math.min(over * RUBBER, RUBBER_MAX));
+    };
+    const strikeAt = (event: PointerEvent) => {
       const hit = hitTest(event);
       if (!hit || !forge.current) return;
       const now = performance.now();
@@ -127,22 +144,88 @@ export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }
       const half = parts.bar.width / 2;
       strike(Math.min(Math.max(local.x, parts.bar.x - half), parts.bar.x + half));
     };
-    const onHover = (event: PointerEvent) => {
-      canvas.style.cursor = hitTest(event) ? "pointer" : "";
+
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 0 || state.drag) return;
+      // Stops text selection and native drag; this is a press, not a scroll.
+      event.preventDefault();
+      canvas.setPointerCapture(event.pointerId);
+      const box = canvas.getBoundingClientRect();
+      state.drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        yaw: state.targetYaw,
+        pitch: state.targetPitch,
+        radius: (DRAG_RADIUS_UNITS / FORGE_STAGE_UNITS.w) * box.width,
+        moved: 0,
+        lastT: event.timeStamp,
+      };
+      state.velocityYaw = state.velocityPitch = 0;
+      canvas.style.cursor = "grabbing";
     };
     const onMove = (event: PointerEvent) => {
-      state.turn.x = (event.clientX / window.innerWidth) * 2 - 1;
-      state.turn.y = (event.clientY / window.innerHeight) * 2 - 1;
+      const drag = state.drag;
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+      const yaw = rubber(drag.yaw + dx / drag.radius, YAW_LIMIT);
+      const pitch = rubber(drag.pitch + dy / drag.radius, PITCH_LIMIT);
+      const dt = Math.max((event.timeStamp - drag.lastT) / 1000, 0.001);
+      // Smoothed release velocity for the glide
+      state.velocityYaw = state.velocityYaw * 0.6 + ((yaw - state.targetYaw) / dt) * 0.4;
+      state.velocityPitch = state.velocityPitch * 0.6 + ((pitch - state.targetPitch) / dt) * 0.4;
+      state.targetYaw = yaw;
+      state.targetPitch = pitch;
+      drag.lastT = event.timeStamp;
     };
-    canvas.addEventListener("click", onClick);
-    canvas.addEventListener("pointermove", onHover, { passive: true });
-    window.addEventListener("pointermove", onMove, { passive: true });
+    const onUp = (event: PointerEvent) => {
+      const drag = state.drag;
+      if (!drag || event.pointerId !== drag.id) return;
+      state.drag = null;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      canvas.style.cursor = "grab";
+      // Held still before letting go: no glide.
+      if (event.timeStamp - drag.lastT > 80) state.velocityYaw = state.velocityPitch = 0;
+      if (drag.moved < CLICK_SLOP_PX) {
+        state.velocityYaw = state.velocityPitch = 0;
+        strikeAt(event);
+      }
+    };
+    const onCancel = (event: PointerEvent) => {
+      if (state.drag?.id !== event.pointerId) return;
+      state.drag = null;
+      state.velocityYaw = state.velocityPitch = 0;
+      canvas.style.cursor = "grab";
+    };
+
+    canvas.style.cursor = "grab";
+    canvas.style.userSelect = "none";
+    canvas.style.setProperty("-webkit-user-select", "none");
+    canvas.style.setProperty("-webkit-user-drag", "none");
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove, { passive: true });
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointercancel", onCancel);
+    canvas.addEventListener("lostpointercapture", onCancel);
     return () => {
-      canvas.removeEventListener("click", onClick);
-      canvas.removeEventListener("pointermove", onHover);
-      window.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointercancel", onCancel);
+      canvas.removeEventListener("lostpointercapture", onCancel);
     };
   }, [camera, canvas, parts, state, strike]);
+
+  // Scrolled away: back to the rest angle (the loop is paused, so set it here).
+  useEffect(() => {
+    if (onScreen) return;
+    state.drag = null;
+    state.yaw = state.pitch = state.targetYaw = state.targetPitch = 0;
+    state.velocityYaw = state.velocityPitch = 0;
+    forge.current?.rotation.set(0, REST_YAW, 0);
+  }, [onScreen, state]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -151,16 +234,31 @@ export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }
 
     const group = forge.current;
     if (group) {
-      const ease = 1 - Math.pow(0.95, dt * 60);
-      const yaw = REST_YAW + state.turn.x * TURN_YAW + Math.sin(fx.time * 0.35) * 0.06;
-      group.rotation.y += (yaw - group.rotation.y) * ease;
-      group.rotation.x += (state.turn.y * 0.08 - group.rotation.x) * ease;
-      group.updateMatrixWorld();
-      anchorPoints.forEach((point, i) => {
-        projected.copy(point).applyMatrix4(group.matrixWorld).project(camera);
-        heat.anchors[i * 2] = ((projected.x + 1) / 2) * FORGE_STAGE_UNITS.w;
-        heat.anchors[i * 2 + 1] = ((1 - projected.y) / 2) * FORGE_STAGE_UNITS.h;
-      });
+      if (!state.drag) {
+        // The glide after a release, then a spring back from past the limits.
+        state.targetYaw += state.velocityYaw * dt;
+        state.targetPitch += state.velocityPitch * dt;
+        const decay = Math.exp(-dt / GLIDE_TAU);
+        state.velocityYaw *= decay;
+        state.velocityPitch *= decay;
+        const spring = 1 - Math.exp(-dt / SPRING_TAU);
+        for (const [key, velocity, limit] of [
+          ["targetYaw", "velocityYaw", YAW_LIMIT],
+          ["targetPitch", "velocityPitch", PITCH_LIMIT],
+        ] as const) {
+          const value = state[key];
+          if (Math.abs(value) > limit) {
+            state[velocity] = 0;
+            state[key] = value + (Math.sign(value) * limit - value) * spring;
+          }
+        }
+      }
+      const follow = 1 - Math.exp(-dt / FOLLOW_TAU);
+      state.yaw += (state.targetYaw - state.yaw) * follow;
+      state.pitch += (state.targetPitch - state.pitch) * follow;
+      // The prototype's slow idle sway stays on top of the turn.
+      group.rotation.y = REST_YAW + state.yaw + Math.sin(fx.time * 0.35) * 0.06;
+      group.rotation.x = state.pitch;
     }
 
     // The prototype's hammer strike every 2.4–4s, only while the bar is near white-hot.
@@ -189,7 +287,7 @@ export default function ForgeWorld({ heat, palette, tier, onFirstFrame, onSlow }
   return (
     <>
       <ForgeLighting palette={palette} />
-      <group ref={forge} rotation-y={REST_YAW} scale={FORGE_SCALE}>
+      <group ref={forge} name="forge" rotation-y={REST_YAW} scale={FORGE_SCALE}>
         <Anvil parts={parts} palette={palette} meshRef={anvilMesh} />
         <HotBar parts={parts} palette={palette} heat={heat} fx={fx} meshRef={barMesh} />
         <Sparks ref={sparks} parts={parts} palette={palette} heat={heat} limit={tier === "full" ? SPARK_POOL : SPARK_POOL / 2} />

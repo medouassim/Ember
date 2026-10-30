@@ -13,8 +13,9 @@ import ForgeWorld, { type ForgeTier } from "./scene/ForgeWorld";
 //   on-screen box, and renders at devicePixelRatio × zoom (capped at 1.5, or 1
 //   in the low tier), so it is sharp at every scale of the composition.
 // - Rendering pauses while the stage is off-screen or the tab is hidden.
-// - R3F's event system is off; ForgeWorld listens for clicks on the canvas only,
-//   and nothing here captures the wheel or touch, so the page scrolls over it.
+// - R3F's event system is off; ForgeWorld handles drags and clicks with pointer
+//   events on the canvas only, and nothing captures the wheel, so the page
+//   still scrolls over it.
 type ForgeSceneProps = {
   heat: ForgeHeat;
   onReady: () => void;
@@ -103,7 +104,14 @@ export default function ForgeScene({ heat, onReady, onLost }: ForgeSceneProps) {
             );
           }}
         >
-          <ForgeWorld heat={heat} palette={palette} tier={tier} onFirstFrame={onReady} onSlow={() => setTier("low")} />
+          <ForgeWorld
+            heat={heat}
+            palette={palette}
+            tier={tier}
+            onScreen={onScreen}
+            onFirstFrame={onReady}
+            onSlow={() => setTier("low")}
+          />
           {tier === "full" && <ForgeBloom />}
         </Canvas>
       )}

@@ -124,7 +124,6 @@ export async function submitQuiz(
       lesson,
       profile: enrollment.profile,
       score: graded.score,
-      hintsUsed: 0,
     });
     if (!result) {
       errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND);

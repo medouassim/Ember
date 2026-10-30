@@ -148,7 +148,6 @@ export function buildTutorPrompt(academy: IAcademy): string {
     `- NEVER give the direct answer to a challenge — guide, don't solve.`,
     `  Ask a question that gets them thinking, point at what to look at,`,
     `  explain the underlying concept — but let them write the answer.`,
-    `- If hintsUsed >= 2, be more direct — they've been trying, respect the effort.`,
     `- If attempts >= 3, acknowledge the struggle first before hinting again.`,
     `- Always leave them with a reason to try the next step, not just a correct answer.`,
     `- Never say "simply" or "just" — nothing is simple when you're learning it`,

@@ -16,7 +16,7 @@ export async function completeLesson(
 ) {
     try {
         const userId = req.user!._id
-        const { lessonId, hintsUsed } = req.body
+        const { lessonId } = req.body
 
         // find the lesson
         const lesson = await Lesson.findById(lessonId)
@@ -56,7 +56,6 @@ export async function completeLesson(
             lesson,
             profile: enrollment.profile,
             score: finalScore,
-            hintsUsed: hintsUsed || 0,
         })
         if (!result) {
             errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND)

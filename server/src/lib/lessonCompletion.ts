@@ -5,18 +5,13 @@ import StudentProfile from "../models/StudentProfile.js";
 import type { ILessonDocument } from "../models/Lesson.js";
 import type { IStudentProfile, StudentRank } from "../types/models/studentProfile.js";
 
-function getReviewInterval(
-  score: number,
-  attempts: number,
-  hintsUsed: number
-): number {
+function getReviewInterval(score: number, attempts: number): number {
   let interval = 0;
   if (score >= 90) interval = 7;
   else if (score >= 70) interval = 5;
   else if (score >= 50) interval = 3;
   else interval = 1;
 
-  interval -= hintsUsed * 0.5;
   interval -= (attempts - 1);
 
   return Math.max(1, Math.round(interval));
@@ -83,9 +78,8 @@ export async function recordLessonCompletion(params: {
   lesson: ILessonDocument;
   profile: IStudentProfile;
   score: number;
-  hintsUsed: number;
 }): Promise<CompletionResult | null> {
-  const { userId, lesson, profile, score, hintsUsed } = params;
+  const { userId, lesson, profile, score } = params;
   const lessonId = lesson._id;
 
   // Read once for attempt-based review scheduling (as before).
@@ -99,12 +93,12 @@ export async function recordLessonCompletion(params: {
       : 0;
 
   // Spaced repetition always follows the latest score.
-  const isPerfect = score === 100 && attempts === 1 && hintsUsed === 0;
+  const isPerfect = score === 100 && attempts === 1;
   const needsReview = lesson.type !== "theory" && !isPerfect;
   const reviewAt = needsReview
     ? (() => {
         const date = new Date();
-        date.setDate(date.getDate() + getReviewInterval(score, attempts, hintsUsed));
+        date.setDate(date.getDate() + getReviewInterval(score, attempts));
         return date;
       })()
     : null;
@@ -117,7 +111,6 @@ export async function recordLessonCompletion(params: {
       $set: {
         completed: true,
         score,
-        hintsUsed,
         needsReview,
         reviewAt,
       },

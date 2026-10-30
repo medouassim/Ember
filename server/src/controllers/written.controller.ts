@@ -215,7 +215,6 @@ export async function submitWritten(req: Request, res: Response, next: NextFunct
       lesson,
       profile: enrollment.profile,
       score,
-      hintsUsed: 0,
     });
     if (!completion) {
       errorResponse(res, "Student profile not found", StatusCodes.NOT_FOUND);

@@ -19,10 +19,6 @@ const ProgressSchema = new Schema<IProgressDocument>(
       type: Boolean,
       default: false,
     },
-    hintsUsed: {
-      type: Number,
-      default: 0,
-    },
     attempts: {
       type: Number,
       default: 0,

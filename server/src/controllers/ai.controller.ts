@@ -49,7 +49,6 @@ CURRENT LESSON CONTEXT:
 - Floor: ${floorName}
 - Lesson: ${context?.lessonTitle || "unknown"}
 - Lesson Type: ${lessonType || "unknown"}
-- Hints used: ${context?.hintsUsed ?? 0}
 - Attempts: ${context?.attempts ?? 0}
 `;
 

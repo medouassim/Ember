@@ -132,7 +132,6 @@ export default function LessonPage() {
       const res = await api.post("/progress/complete", {
         lessonId,
         score: 100,
-        hintsUsed: 0,
       });
       return res.data.data as CompleteResult;
     },

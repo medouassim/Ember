@@ -11,7 +11,6 @@ export type JimmyContextData = {
   floor?: string;
   lessonTitle?: string;
   lessonType?: string;
-  hintsUsed?: number;
   attempts?: number;
 };
 

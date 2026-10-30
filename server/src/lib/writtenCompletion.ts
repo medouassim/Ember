@@ -39,7 +39,6 @@ export async function reconcileWrittenCompletion(
     lesson,
     profile: enrollment.profile,
     score: submission.score,
-    hintsUsed: 0,
   });
   if (!completion) return none;
 

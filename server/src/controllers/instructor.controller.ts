@@ -4,8 +4,10 @@ import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Lesson from "../models/Lesson.js";
 import Path from "../models/Path.js";
 import User from "../models/User.js";
+import Academy from "../models/Academy.js";
 import bcrypt from "bcryptjs";
 import { sendEmail } from "../config/resend.js";
+import { instructorInviteEmail } from "../emails/templates.js";
 import { buildLessonSlug } from "../lib/lessonSlug.js";
 import { reconcileQuizIds, reconcileWrittenIds } from "../lib/subdocIds.js";
 import { nextOrderInFloor, renumberFloor } from "../lib/lessonOrdering.js";
@@ -302,6 +304,13 @@ export async function createInstructor(
       return;
     }
 
+    // The invite names the owner's academy and links to its own login page.
+    const academy = await Academy.findById(req.user?.academyId).select("name slug");
+    if (!academy) {
+      errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
+      return;
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
 
     const instructor = await User.create({
@@ -313,14 +322,13 @@ export async function createInstructor(
     });
     await sendEmail({
       to: email,
-      subject: "You've been invited to teach on COOD",
-      html: `
-        <h1>Welcome to COOD, ${username}!</h1>
-        <p>Your instructor account has been created. Here are your login details:</p>
-        <p><strong>Email:</strong> ${email}</p>
-        <p><strong>Password:</strong> ${password}</p>
-        <p>Log in here: <a href="http://localhost:3001/academies/cood/login">COOD Login</a></p>
-      `,
+      ...instructorInviteEmail({
+        username,
+        email,
+        password,
+        academyName: academy.name,
+        academySlug: academy.slug,
+      }),
     });
 
     const userObj = instructor.toObject() as unknown as Record<string, unknown>;

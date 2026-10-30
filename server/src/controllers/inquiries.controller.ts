@@ -9,6 +9,7 @@ import { getInquiriesQuerySchema } from "../validation/inquiries.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import { generateUniqueSlug, slugify } from "../utils/slug.js";
 import { sendEmail } from "../config/resend.js";
+import { ownerWelcomeEmail } from "../emails/templates.js";
 import { email } from "zod";
 
 // Escapes regex metacharacters so search input is matched literally —
@@ -196,14 +197,13 @@ export async function acceptInquiry(
     await inquiry.save();
     await sendEmail({
       to: inquiry.email,
-      subject: "Your academy is accepted at Ember",
-      html: `
-        <h1>Welcome to Ember, ${username}!</h1>
-        <p>Your owner account has been created. Here are your login details:</p>
-        <p><strong>Email:</strong> ${inquiry.email}</p>
-        <p><strong>Password:</strong> ${temporaryPassword}</p>
-        <p>Log in here: <a href="http://localhost:3001/academies/cood/login">Ember Login</a></p>
-      `,
+      ...ownerWelcomeEmail({
+        username,
+        email: inquiry.email,
+        temporaryPassword,
+        academyName: academy.name,
+        academySlug: academy.slug,
+      }),
     })
     successResponse(
       res,

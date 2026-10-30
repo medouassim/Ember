@@ -4,18 +4,28 @@ if (!process.env.RESEND_API_KEY) {
 }
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
+// The display name is quoted, and characters that would break the header are
+// dropped, since it can be an academy's name.
+function fromHeader(name: string): string {
+    const safe = name.replace(/["\\<>\r\n]/g, "").trim() || "Ember";
+    return `"${safe}" <ember@pixou.tech>`;
+}
+
 export async function sendEmail({
     to,
     subject,
     html,
+    fromName = "Ember",
 }: {
     to: string,
     subject: string,
-    html: string
+    html: string,
+    fromName?: string,
 }) {
     try {
         const {data, error} = await resend.emails.send({
-            from: "Ember <ember@pixou.tech>",
+            from: fromHeader(fromName),
             to,
             subject,
             html,

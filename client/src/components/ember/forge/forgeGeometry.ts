@@ -5,6 +5,11 @@ export const FORGE_STAGE_MAX_WIDTH = "640px";
 export const FORGE_STAGE_UNITS = { w: 640, h: 400 };
 export const FORGE_STAGE_ASPECT = `${FORGE_STAGE_UNITS.w} / ${FORGE_STAGE_UNITS.h}`;
 
+// The anvil's silhouette from hero-reference.html (SVG units, 380×160 box). The
+// flat AnvilStatic draws it and the 3D scene extrudes it, as forge-3d-reference.html does.
+export const ANVIL_PATH =
+  "M66 46 L336 46 L336 80 L276 80 C254 80 244 94 244 112 L244 124 L286 124 L298 158 L86 158 L98 124 L140 124 L140 112 C140 94 130 80 108 80 L76 80 C46 80 22 70 2 57 C24 52 44 46 66 46 Z";
+
 // AnvilStatic's 380×160 drawing (hero-reference.html) inside the stage, in % of
 // the stage. The silhouette's bounding box (SVG x 2–336) is centred, as
 // forge-3d-reference.html centres the extruded anvil; the drawing spans stage

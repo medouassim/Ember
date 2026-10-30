@@ -73,15 +73,20 @@ export default function ForgeSection() {
             ))}
           </ol>
 
-          {/* Step → anvil connectors; ForgeStory lays out the paths for the current layout */}
+          {/* Step → anvil connectors, above the (opaque) 3D canvas and below the forged card;
+              ForgeStory lays out the paths for the current layout */}
           <svg
             aria-hidden="true"
             data-forge-connectors
-            className="forge-connectors pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+            className="forge-connectors pointer-events-none absolute inset-0 z-[1] h-full w-full overflow-visible"
             fill="none"
           >
             {STEPS.map((s) => (
               <path key={s.label} data-forge-connector strokeWidth="1.5" style={{ stroke: s.heat }} />
+            ))}
+            {/* Tails from each drawn connector to its live point on the turning 3D anvil */}
+            {STEPS.map((s) => (
+              <line key={s.label} data-forge-tail strokeWidth="1.5" strokeLinecap="round" style={{ stroke: s.heat }} />
             ))}
           </svg>
 

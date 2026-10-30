@@ -12,7 +12,7 @@ import {
   FORGE_SECTION_PAD_X,
   FORGE_STAGE_UNITS,
 } from "./forgeGeometry";
-import { createForgeHeat, ForgeHeatContext } from "./forgeHeat";
+import { createForgeHeat, ForgeHeatContext, type ForgeMode } from "./forgeHeat";
 
 // Lays out and plays "How it works" over ForgeSection's server-rendered final
 // state, and owns the shared heat (forgeHeat.tsx). From the four-corner
@@ -63,6 +63,7 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
       const svg = root.querySelector<SVGSVGElement>("[data-forge-connectors]")!;
       const steps = q("[data-forge-step]") as HTMLElement[];
       const lines = [...root.querySelectorAll<SVGPathElement>("[data-forge-connector]")];
+      const tails = [...root.querySelectorAll<SVGLineElement>("[data-forge-tail]")];
       const card = q("[data-forge-card]");
       const glow = q("[data-forge-card-glow]");
 
@@ -74,6 +75,13 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
         heat.heat = value;
         heat.progress = progress;
         write();
+      };
+      // Tells ForgeStage (and the 3D scene) which version shows and at what zoom.
+      const publish = (mode: ForgeMode, zoom: number) => {
+        if (heat.mode === mode && heat.zoom === zoom) return;
+        heat.mode = mode;
+        heat.zoom = zoom;
+        heat.notify();
       };
 
       // The four-corner composition's height at full size (scale 1), whatever
@@ -109,13 +117,13 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
       };
 
       const scaleToFit = (fullHeight: number) => {
-        const scale = Math.min(
-          1,
-          availableWidth() / FORGE_SCENE_WIDTH,
-          (window.innerHeight - 2 * FORGE_PIN_PAD_Y) / fullHeight,
+        const scale = Math.max(
+          FORGE_MIN_SCALE,
+          Math.min(1, availableWidth() / FORGE_SCENE_WIDTH, (window.innerHeight - 2 * FORGE_PIN_PAD_Y) / fullHeight),
         );
         fit.style.width = `${FORGE_SCENE_WIDTH}px`;
-        fit.style.zoom = String(Math.max(FORGE_MIN_SCALE, scale));
+        fit.style.zoom = String(scale);
+        return scale;
       };
       const unscale = () => {
         fit.style.removeProperty("width");
@@ -126,9 +134,17 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
       // (FORGE_CONNECTOR_ENDS). Corners: from the inner end of the step's top
       // border, as a horizontal S-curve. Sketch: from under steps 1–2 and from
       // the middle of 3–4's top border, as a vertical S-curve.
+      // The stage box in the body's coordinates, for the connectors and their tails.
+      const stageBox = { x: 0, y: 0, w: 1, h: 1 };
+      const toBody = (ux: number, uy: number): [number, number] => [
+        stageBox.x + (ux / FORGE_STAGE_UNITS.w) * stageBox.w,
+        stageBox.y + (uy / FORGE_STAGE_UNITS.h) * stageBox.h,
+      ];
+
       const layoutConnectors = (corners: boolean) => {
         svg.setAttribute("viewBox", `0 0 ${body.offsetWidth} ${body.offsetHeight}`);
         const stage = offsetIn(anvil, body);
+        Object.assign(stageBox, { x: stage.x, y: stage.y, w: anvil.offsetWidth, h: anvil.offsetHeight });
         steps.forEach((step, i) => {
           const at = offsetIn(step, body);
           const [ux, uy] = FORGE_CONNECTOR_ENDS[i];
@@ -148,15 +164,36 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
         });
       };
 
+      // While the 3D anvil turns, each fully drawn connector gets a tail from its
+      // fixed end to its live contact point (heat.anchors), so it keeps touching.
+      // The DrawSVG paths themselves never change shape mid-draw.
+      const draws: gsap.core.Tween[] = [];
+      const followAnchors = () => {
+        FORGE_CONNECTOR_ENDS.forEach(([ux, uy], i) => {
+          const tail = tails[i];
+          const [x1, y1] = toBody(ux, uy);
+          const [x2, y2] = toBody(heat.anchors[i * 2], heat.anchors[i * 2 + 1]);
+          const drawn = draws[i]?.progress() === 1;
+          tail.setAttribute("x1", String(x1));
+          tail.setAttribute("y1", String(y1));
+          tail.setAttribute("x2", String(drawn ? x2 : x1));
+          tail.setAttribute("y2", String(drawn ? y2 : y1));
+        });
+      };
+      const hideTails = () => tails.forEach((tail) => ["x1", "y1", "x2", "y2"].forEach((a) => tail.removeAttribute(a)));
+
       // Pinned: the pin opens with the heat rising toward step 2.
       const playPinned = () => {
         setHeat(0, 0);
-        gsap
+        draws.length = 0;
+        const approach = gsap
           .timeline({
             scrollTrigger: { trigger: root, start: "top 85%", end: "top 25%", scrub: 0.6, invalidateOnRefresh: true },
           })
-          .fromTo(steps[0], HIDDEN, SHOWN)
-          .fromTo(lines[0], UNDRAWN, { ...DRAWN, ease: "none" }, 0.3);
+          .fromTo(steps[0], HIDDEN, SHOWN);
+        draws.push(gsap.fromTo(lines[0], UNDRAWN, { ...DRAWN, ease: "none" }));
+        approach.add(draws[0], 0.3);
+        gsap.ticker.add(followAnchors);
 
         const tl = gsap.timeline({
           defaults: { ease: "none" },
@@ -179,13 +216,13 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
         // Positions are % of the pin.
         tl.fromTo(heat, { heat: 0 }, { heat: 4, duration: 30, ease: "power1.in" }, 0)
           .fromTo(steps[1], HIDDEN, { ...SHOWN, duration: 12 }, 18)
-          .fromTo(lines[1], UNDRAWN, { ...DRAWN, duration: 12 }, 18)
+          .add((draws[1] = gsap.fromTo(lines[1], UNDRAWN, { ...DRAWN, duration: 12, ease: "none" })), 18)
           .fromTo(heat, { heat: 4 }, { heat: 2, duration: 17, ease: "power1.inOut", immediateRender: false }, 38)
           .fromTo(steps[2], HIDDEN, { ...SHOWN, duration: 12 }, 42)
-          .fromTo(lines[2], UNDRAWN, { ...DRAWN, duration: 12 }, 42)
+          .add((draws[2] = gsap.fromTo(lines[2], UNDRAWN, { ...DRAWN, duration: 12, ease: "none" })), 42)
           .fromTo(heat, { heat: 2 }, { heat: 1, duration: 25, ease: "power1.out", immediateRender: false }, 55)
           .fromTo(steps[3], HIDDEN, { ...SHOWN, duration: 12 }, 58)
-          .fromTo(lines[3], UNDRAWN, { ...DRAWN, duration: 12 }, 60)
+          .add((draws[3] = gsap.fromTo(lines[3], UNDRAWN, { ...DRAWN, duration: 12, ease: "none" })), 60)
           .fromTo(card, { opacity: 0, y: 48 }, { opacity: 1, y: 0, duration: 14, ease: "power2.out" }, 66)
           .fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 14 }, 68)
           // Hold the final state until the pin ends.
@@ -209,9 +246,11 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
             root.dataset.mode = pinned ? "pinned" : "static";
 
             const relayout = () => {
-              if (corners) scaleToFit(fullHeight);
+              let zoom = 1;
+              if (corners) zoom = scaleToFit(fullHeight);
               else unscale();
               layoutConnectors(corners);
+              publish(pinned ? "pinned" : "static", zoom);
             };
             relayout();
 
@@ -230,6 +269,8 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
             root.classList.remove("forge-guarded");
 
             return () => {
+              gsap.ticker.remove(followAnchors);
+              hideTails();
               resize?.disconnect();
               ScrollTrigger.removeEventListener("refreshInit", relayout);
               root.style.removeProperty("--forge-heat");

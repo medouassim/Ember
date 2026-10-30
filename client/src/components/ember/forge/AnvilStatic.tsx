@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { FORGE_ANVIL_LEFT, FORGE_ANVIL_SPAN, FORGE_ANVIL_TOP, FORGE_FINAL_HEAT } from "./forgeGeometry";
+import { ANVIL_PATH, FORGE_ANVIL_LEFT, FORGE_ANVIL_SPAN, FORGE_ANVIL_TOP, FORGE_FINAL_HEAT } from "./forgeGeometry";
 
 // Flat anvil and hot bar from hero-reference.html: the same silhouette
 // forge-3d-reference.html extrudes, so the 3D scene can replace it in place.
@@ -7,8 +7,6 @@ import { FORGE_ANVIL_LEFT, FORGE_ANVIL_SPAN, FORGE_ANVIL_TOP, FORGE_FINAL_HEAT }
 //
 // The bar, its glow and the sparks follow --forge-heat (0 = heat-0 … 4 = heat-4),
 // which ForgeStory writes on the section. Unset, the anvil shows the final state.
-const ANVIL_PATH =
-  "M66 46 L336 46 L336 80 L276 80 C254 80 244 94 244 112 L244 124 L286 124 L298 158 L86 158 L98 124 L140 124 L140 112 C140 94 130 80 108 80 L76 80 C46 80 22 70 2 57 C24 52 44 46 66 46 Z";
 
 const HEAT = `var(--forge-heat, ${FORGE_FINAL_HEAT})`;
 

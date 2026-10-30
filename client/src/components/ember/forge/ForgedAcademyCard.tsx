@@ -3,7 +3,8 @@ import { FORGE_CARD_BOTTOM, FORGE_CARD_LEFT } from "./forgeGeometry";
 
 // The forged result: a generic academy standing on the anvil's face, over the
 // cooled bar, at the end of "How it works". Not COOD and no numbers. Decorative,
-// since the steps tell the story. ForgeStory animates [data-forge-card] and
+// since the steps tell the story, and it never takes clicks (the 3D canvas
+// under it does). ForgeStory animates [data-forge-card] and
 // [data-forge-card-glow]; the server HTML is the final state.
 const CHAMFER_12 =
   "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))";
@@ -14,7 +15,7 @@ export default function ForgedAcademyCard() {
   return (
     <div
       aria-hidden="true"
-      className="absolute w-[clamp(140px,40%,208px)] -translate-x-1/2"
+      className="pointer-events-none absolute z-[2] w-[clamp(140px,40%,208px)] -translate-x-1/2"
       style={{ left: FORGE_CARD_LEFT, bottom: FORGE_CARD_BOTTOM }}
     >
       {/* Warm glow where it lands, so the cooled end of the story isn't its darkest moment */}

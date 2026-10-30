@@ -16,8 +16,11 @@ import {
 } from "@/components/ember/emberTheme";
 import EmberLogo from "@/components/ember/EmberLogo";
 
+// Border colours are border-forge-* classes, which forge.css lets through the
+// global `* { border-color }` rule, so the focus border shows. focus:outline-none
+// is replaced by that border plus a 1px ring.
 const FIELD_CLASS =
-  "w-full px-4 py-2.5 rounded-lg bg-[#171310] border border-[#2E2620] text-white placeholder:text-[#6B6259] focus:outline-none focus:border-[#FF8A3D] transition-colors";
+  "w-full px-4 py-2.5 rounded-lg bg-[#171310] border border-forge-line-2 text-white placeholder:text-[#6B6259] focus:outline-none focus:border-forge-heat-3 focus:shadow-[0_0_0_1px_var(--forge-heat-3)] transition-[border-color,box-shadow]";
 const LABEL_CLASS = "text-sm text-[#9C9186] block mb-1.5";
 
 export default function PlatformAdminLoginPage() {
@@ -110,8 +113,12 @@ export default function PlatformAdminLoginPage() {
             />
           </div>
 
+          {/* Inline border colour: globals.css overrides border colour classes */}
           {error && (
-            <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+            <p
+              className="text-sm text-red-400 bg-red-500/10 border rounded-lg px-3 py-2"
+              style={{ borderColor: "color-mix(in oklab, var(--color-red-500) 20%, transparent)" }}
+            >
               {error}
             </p>
           )}

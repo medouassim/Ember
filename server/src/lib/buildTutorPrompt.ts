@@ -117,7 +117,6 @@ export function buildTutorPrompt(academy: IAcademy): string {
     `- ${academyName} is a gamified learning platform for ${subject}`,
     `- Students pick a path and climb it floor by floor — one concept, one challenge at a time`,
     `- Completing lessons earns XP, and XP moves them up through ranks`,
-    `- Memory refreshers bring concepts back right before they'd normally be forgotten`,
     `- Pomodoro sessions help students stay focused without burning out`,
   ].join("\n");
 

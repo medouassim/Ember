@@ -4,7 +4,6 @@ import Lesson from "../models/Lesson.js";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import Progress from "../models/Progress.js";
 import { getEnrolledProfile, recordLessonCompletion } from "../lib/lessonCompletion.js";
-import { ANSWER_KEY_FIELDS } from "../lib/sanitizeLesson.js";
 import { assertLessonAccessible } from "../lib/lessonAccess.js";
 import { computePathState } from "../lib/pathState.js";
 import Path from "../models/Path.js";
@@ -75,30 +74,6 @@ export async function completeLesson(
     catch (error) {
         next(error)
     }
-}
-
-export async function getRefreshers(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
-  try {
-    const userId = req.user?._id;
-
-    const refreshers = await Progress.find({
-      userId,
-      needsReview: true,
-      reviewAt: { $lte: new Date() },
-    })
-      // Metadata only — no answer keys or rubrics leave here.
-      .populate("lessonId", ANSWER_KEY_FIELDS)
-      .limit(10)
-      .sort({ reviewAt: 1 });
-
-    successResponse(res, refreshers, "Refreshers retrieved");
-  } catch (error) {
-    next(error);
-  }
 }
 
 export async function getPathProgress(

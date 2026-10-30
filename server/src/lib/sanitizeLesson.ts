@@ -33,7 +33,7 @@ export type StudentLesson = Omit<ILesson, "quiz" | "written" | "challenge"> & {
 /**
  * Mongoose projection that drops every answer-key-bearing sub-document.
  * Use it on any query whose lessons can reach a non-instructor and only need
- * metadata (lists, progress, refreshers).
+ * metadata (lists, progress).
  */
 export const ANSWER_KEY_FIELDS = "-quiz -written -challenge";
 

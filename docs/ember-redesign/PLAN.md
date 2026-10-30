@@ -7,6 +7,7 @@ Session A.4 (done): "How it works" became a pinned, scroll-driven forging scene 
 Session A.5 (done): the pinned scene scales to fit (zoom, down to 0.8) instead of falling back; below that, a static sketch; quiet stage and temperature labels.
 Session B (done): the React Three Fiber anvil inside `ForgeStage`, driven by the shared heat, in the pinned version only.
 Session B.2 (done): drag to turn the anvil, fixed connector ends, the forged card raised above the anvil with a cooling edge and a flame hallmark.
+Session C (done): the lower sections. "One academy, three roles" around the three-tongue flame, with a small branding demo; the request section in two columns; the forge footer. The features cards, the COOD strip and TempLanding are gone.
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -18,7 +19,7 @@ Ember-side pages live in the `(ember)` route group. URLs did not change.
 client/src/app/
   (ember)/layout.tsx          server: next/font (3 families), forge.css, Ember metadata + icons, .ember-forge wrapper
   (ember)/forge.css           forge tokens, the border-colour fix, keyframes, the scene layouts, the pre-paint guard, reduced-motion rules
-  (ember)/page.tsx            /  : EmberNav → ForgeHero → ForgeSection → TempLanding → EmberFooter
+  (ember)/page.tsx            /  : EmberNav → ForgeHero → ForgeSection → RolesSection → RequestSection → EmberFooter
   (ember)/pricing/page.tsx    /pricing
   (ember)/academies/page.tsx  /academies (directory only)
   (ember)/admin/layout.tsx    title "Admin" for /admin and /admin/login
@@ -28,15 +29,20 @@ client/src/app/
 
 client/src/components/ember/
   EmberLogo.tsx         flame mark, variant "heat" | "mono", per-instance gradient id (useId)
-  ForgeButton.tsx       chamfered primary (old orange gradient + glow) / bordered secondary, focus ring survives the clip
+  ForgeButton.tsx       chamfered primary (old orange gradient + glow) / bordered secondary, focus ring survives the clip; exports CHAMFER_14
   EmberNav.tsx          server, no props
   EmberNavMenu.tsx      client disclosure below xl
-  EmberFooter.tsx       shared by /, /pricing, /academies
+  EmberFooter.tsx       server, shared by /, /pricing, /academies; forge tokens, its rules inside the shared container
   emberTheme.ts         legacy TS colour constants + NAV_LINKS, EARLY_ACCESS_*, EMBER_CONTAINER, FORGE_FOCUS
   SectionHeading.tsx    centred display h2 + subline, shared by every landing section (no hooks: server or client)
   gsapClient.ts         client: registers ScrollTrigger, DrawSVGPlugin and useGSAP once; import GSAP from here
-  TempLanding.tsx       client: features, COOD strip, form (GSAP ScrollTrigger reveals)
-  InquiryForm.tsx, EmberGrain.tsx, EmberSparks.tsx
+  InquiryForm.tsx       client: the request form (fields, validation and request unchanged), forge tokens
+  EmberGrain.tsx, EmberSparks.tsx
+  roles/RolesSection.tsx    server: "One academy, three roles", id="roles": heading, flame, the three roles
+  roles/ThreeTongues.tsx    server: the three-tongue mark as inline SVG (tokens only); exports ROLE_TONGUES and Role
+  roles/RolesFlame.tsx      client: lights the tongues once on first view (IntersectionObserver)
+  roles/BrandingDemo.tsx    client: the owner's mock academy screen and its four colour swatches
+  request/RequestSection.tsx  server: id="book": heading, "What happens next" beside the form
   hero/ForgeHero.tsx    server: the old hero's warm glow, h1, copy, CTAs, signature line (left), COOD card (right)
   hero/AcademyShowcase.tsx  server: the COOD card; also exports LockIcon
   forge/ForgeSection.tsx    server: "How it works", id="how": heading, the four steps, connector SVG, anvil + forged card
@@ -76,7 +82,7 @@ Rule (A.3, replaces HANDOFF's "hottest colour only on the main CTA"): the primar
 
 One-off mockup colours (card browns, the locked floors' border and text) stay as literal values in the component that uses them, as in hero-reference.html. A.4 added no new hex values: the scene uses the tokens, the approved `#D9654A` and `#8A7F74`, and the literals AnvilStatic already had.
 
-**Border colours:** `globals.css` has `* { border-color: var(--color-border) }` outside any cascade layer. Unlayered rules beat every Tailwind utility, so `border-forge-*` and `border-[#…]` classes never applied. forge.css fixes this on Ember pages only: `.ember-forge [class*="border-forge-"] { border-color: revert-layer }`, so any element with a `border-forge-*` class gets its utility colour back. The scene's step borders are plain CSS (`border-top: 3px solid var(--forge-step-heat)`), which outranks the global rule. Other `border-*` colour classes on Ember pages are untouched and still render `#2E2E2E`; see open items.
+**Border colours:** `globals.css` has `* { border-color: var(--color-border) }` outside any cascade layer. Unlayered rules beat every Tailwind utility, so `border-forge-*` and `border-[#…]` classes never applied. forge.css fixes this on Ember pages only: `.ember-forge [class*="border-forge-"] { border-color: revert-layer }`, so any element with a `border-forge-*` class gets its utility colour back. The scene's step borders are plain CSS (`border-top: 3px solid var(--forge-step-heat)`), which outranks the global rule. Other `border-*` colour classes on Ember pages are untouched and still render `#2E2E2E`; see open items. Since Session C the inquiry form uses `border-forge-line-3`, `hover:border-forge-heat-0` and `focus:border-forge-heat-2`, so its focus border shows (measured: `rgb(232, 100, 30)` on focus).
 
 **Scene variables** (written by ForgeStory on `.forge-scene`, read by CSS):
 - `--forge-heat`: the bar's heat, 0 (heat-0) to 4 (heat-4). Unset, AnvilStatic shows the final state, `FORGE_FINAL_HEAT` = 1.
@@ -116,9 +122,9 @@ The layout wrapper only sets the variables. Pages opt in with `font-forge-body` 
 
 ## Layout: one container and one heading style (A.4)
 
-- **`EMBER_CONTAINER`** (`mx-auto w-full max-w-[1280px] px-6 md:px-12`, in emberTheme.ts) is used by the nav, the hero, "How it works", the features, the COOD strip, the form section and the footer. Measured content left edge: x 128 for all of them at 1440, and x 83 at 1350. On /pricing and /academies the footer now lines up with the nav (x 128 at 1440); their centred content is unchanged.
-- The lower sections keep their divider line on an inner `border-t border-forge-line` div, as "How it works" does, so the lines span the content width.
-- **`SectionHeading`**: centred h2 in Big Shoulders black, uppercase, `clamp(40px, 5vw, 60px)`, with a centred 17px `forge-muted` subline (max 560px). Used by "How it works", "Built for real academies" and "Ready to build your academy?".
+- **`EMBER_CONTAINER`** (`mx-auto w-full max-w-[1280px] px-6 md:px-12`, in emberTheme.ts) is used by the nav, the hero, "How it works", the roles, the request section and the footer. Measured content left edge: x 128 for all of them at 1440, x 87 at 1358 and x 24 at 390. On /pricing and /academies the footer now lines up with the nav (x 128 at 1440); their centred content is unchanged.
+- The lower sections keep their divider line on an inner `border-t border-forge-line` div, as "How it works" does, so the lines span the content width. Since Session C the footer does the same.
+- **`SectionHeading`**: centred h2 in Big Shoulders black, uppercase, `clamp(40px, 5vw, 60px)`, with a centred 17px `forge-muted` subline (max 560px). Used by "How it works", "One academy, three roles" and "Ready to build your academy?".
 - **Em dashes** in the landing copy became colons and commas (decision 19). The footer and the form had none.
 
 ## The hero
@@ -135,7 +141,7 @@ The layout wrapper only sets the variables. Pages opt in with `font-forge-body` 
 
 ## How it works: the forging scene (A.4, A.5)
 
-ForgeSection renders the scene in its **final state** (all four steps, the card, heat 1). ForgeStory then lays it out and plays it. Screen readers get all four steps in every version: the animation changes only opacity, transforms, SVG stroke drawing and the heat variables, never `visibility`, `display` or layout. Nothing in the scene is focusable (measured: 0), so Tab goes from the hero's CTAs straight to the COOD strip's link and can't get stuck in the pin.
+ForgeSection renders the scene in its **final state** (all four steps, the card, heat 1). ForgeStory then lays it out and plays it. Screen readers get all four steps in every version: the animation changes only opacity, transforms, SVG stroke drawing and the heat variables, never `visibility`, `display` or layout. Nothing in the scene is focusable (measured: 0), so Tab goes from the hero's CTAs straight to the branding demo's swatches and can't get stuck in the pin.
 
 **Steps** (an `<ol>`; DOM order = reading order 1, 2, 3, 4 in both layouts):
 
@@ -251,13 +257,20 @@ They are re-laid on every ScrollTrigger `refreshInit` when pinned, so DrawSVGPlu
 
 ### Keeping the other ScrollTriggers right
 
-- The pin is created first, in ForgeStory's layout effect, which runs before TempLanding's. It also has `refreshPriority: 1`, so it is measured first even when `gsap.matchMedia` rebuilds it after a resize or a font-height change.
+- Since Session C the page's only ScrollTriggers are ForgeStory's: the approach and the pin. The roles flame uses an IntersectionObserver, which doesn't depend on scroll positions, and the request section and footer have no entrance animations.
+- The pin keeps `refreshPriority: 1`, so it is measured first even when `gsap.matchMedia` rebuilds it after a resize or a font-height change, should a later trigger ever be added.
 - `ScrollTrigger.refresh()` runs after `document.fonts.ready`, or the query is rebuilt.
 - GSAP plugins are registered once, in `gsapClient.ts`.
 - **Measured** (A.5):
   - **1440 × 900:** 4 triggers and 1 pin spacer. The Features triggers start at 2043, exactly the section's top minus 85% of the viewport. Its header is hidden 60px before that point and shown 60px after it.
   - **Resizes:** after resizing to 1100 × 620, 1024 × 700 and back, the starts are exactly as expected each time (1611, 790, 2043).
   - **Navigation:** `/` → `/pricing` (client-side) → `/` leaves 0 triggers and 0 spacers on /pricing, then 4 triggers, 1 spacer, 0 stale and the same positions on `/`. The scene plays normally afterwards, and the console is clean.
+- **Measured** (Session C):
+  - **1440 × 900:** 2 triggers, 1 pin spacer, 0 stale; the pin runs 558 → 1908. 10px past its end, the roles section starts exactly at the scene's bottom (gap 0, progress 1).
+  - **1358 × 602:** corners, pinned at zoom 1; 2 triggers, 1 spacer; the pin runs 558 → 1461; gap 0 after it.
+  - **Resizes:** 1100 × 620 pins (2 triggers); 1024 × 700 is the static sketch (0 triggers, 0 spacers); back at 1440 × 900 the starts are the same as on load.
+  - **Navigation:** `/` → `/pricing` → `/`: 0 triggers and 0 spacers on /pricing, then 2 triggers, 1 spacer and 0 stale on `/`; the scene plays (75% into the pin, all four steps shown). Console clean.
+  - No sideways scroll at 1440, 1358, 1100, 1024 or 390.
 
 ### Pre-paint guard
 
@@ -466,6 +479,88 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
 - The anvil group is scaled to 0.86 so its base clears the stage bottom.
 - At rest the 3D bar ends, horn tip and heel project within a few units of the flat drawing's points.
 
+## Three roles, the request and the footer (Session C)
+
+### Copy, checked against the app
+
+Every sentence was checked against the code. Change the copy only after checking again.
+
+- **Heading:** "One academy, three roles". **Subline:** "Owners shape it, instructors fill it, students climb it."
+- **Owner, "Run your academy":** "Set your academy's colors and tagline, add your instructors, and give your AI tutor its own name and personality."
+  - Colours and tagline: `PUT /academies/settings` (owner only, `updateAcademySettingsSchema`). The academy **name** isn't in that schema, so the copy doesn't offer it.
+  - Instructors: `POST /instructor/create-instructor` (owner only). AI tutor: `aiTutorName`, tone, formality, humour and a custom description.
+  - "Your students only ever see your academy." was dropped: the academy sidebar still shows "Ember / Learning space". It can come back once the sidebar stops showing Ember (see open items).
+- **Instructor, "Build the paths":** "Create paths and floors, then write lessons, checkpoints and one-to-ones that the AI grades. Reorder floors and lessons by drag and drop. No code."
+  - One-to-ones are the `written` lesson type, graded by `evaluateWritten`; checkpoints are the quizzes.
+  - Only floors and lessons can be dragged (`PathFloorsEditor`, dnd-kit), not paths, hence not "everything".
+- **Student, "Climb floor by floor":** "Unlock floors in order, earn XP and ranks, ask the AI tutor when stuck, focus with a Pomodoro timer and see where you stand on the leaderboard." All five exist.
+- **Request:** heading "Ready to build your academy?", subline "Tell us what you teach and who it's for."
+- **What happens next:**
+  1. "We read your request."
+  2. "If it's a good fit, we open your academy and email you your owner account." Requests can be declined, so it doesn't promise acceptance. On acceptance `acceptInquiry` creates the owner and emails the login details.
+  3. "You add your instructors and start building."
+- No response times are promised. The form's own success text ("We'll reach out about {academy} shortly.") is unchanged.
+
+### Three roles (`roles/`)
+
+- **Layout:** the centred heading, then the flame (120px wide), then three columns from 1024px with thin vertical `forge-line` rules between them (no cards, no boxes). Below 1024px the roles stack under the flame with thin horizontal rules.
+- **Role style:** the "How it works" step-label style, a heat-3 dot then "Owner" in 13px `forge-muted` (no uppercase, no mono). Then the title in 20px semibold `forge-text`, and the text in 15px `forge-muted`.
+- **Tongue → role:** in the subline's order and by position: the left tongue is the owner, the tallest middle tongue the instructor, the right tongue the student.
+- **Flame:** `ThreeTongues` inlines the SVG. The bar is `forge-line-3`. Each tongue has a dim `forge-heat-1` base and a lit copy, a heat-4 → heat-3 → heat-2 gradient (hottest at the base, as in the main mark) with a soft SVG blur glow.
+  - **Rest:** every lit copy at opacity 0.6, evenly lit.
+  - **Hover:** hovering a role, or focus inside it (only the owner's column has focusable controls), brings its tongue to 1 over 0.25s. Pure CSS with `:has()` on `.forge-roles`. The instructor and student text isn't made focusable.
+  - **First view:** `RolesFlame` sets `data-flame="armed"` on mount (tongues dim), then `"lit"` once the flame is fully in view. Each tongue plays 0 → 1 → 0.6 over 0.9s, 0.18s apart, left to right. The fill is `backwards` only, so the rest and hover rules apply afterwards. It never replays (measured: no animations when scrolled back).
+  - **Reduced motion, or no JS:** no arming, no sequence, no transition; evenly lit at 0.6 (measured: 0.60/0.60/0.60, 0 animations). Hover still brightens, instantly.
+- **Branding demo** (`BrandingDemo`, in the owner's column, at most 280px wide):
+  - **Content:** a mock academy screen: a square mark and "Your academy", a "Leaderboard" nav item with an accent bar, a progress bar at 60% with no number, and a "Continue" button. Below it, "Try a color" and four round swatch buttons. No names, no numbers.
+  - **Colour:** in a local `--demo-primary` (and `--demo-on-primary` for the button text) on the demo's own wrapper. It never writes to `<html>` or the academy theme variables (measured: `<html>` has no style attribute after every click). 0.2s colour transitions, none under reduced motion.
+  - **Presets** (demo colours standing for a tenant's own; the button text is whichever of `forge-ink` or `forge-text` passes AA):
+
+    | Swatch | Hex | Button text | Measured |
+    |---|---|---|---|
+    | Amber (default) | `#F59E0B` | forge-ink | 8.82:1 |
+    | Violet | `#7C3AED` | forge-text | 4.60:1 |
+    | Teal | `#0D9488` | forge-ink | 5.06:1 |
+    | Crimson | `#B91C1C` | forge-text | 5.23:1 |
+
+    Crimson is Tailwind's red-700: the brighter `#DC2626` fails with either text colour (about 3.9:1).
+  - **Accessibility:** the swatches are `<button>`s, 24px, in a `role="group"` labelled by "Try a color". Each is named ("Amber", …) with `aria-pressed`. The pressed one has a light ring; the focus ring is `FORGE_FOCUS` (2px `forge-text`, offset 4). The mock is `role="img"` named "An academy screen in amber" (and so on).
+
+### Request section (`request/RequestSection.tsx`, `id="book"`)
+
+- The centred `SectionHeading`, then two columns from 1024px (5fr / 7fr, 64px gap): "What happens next" on the left, the form on the right. Below 1024px the steps sit above the form.
+- **Steps:** an `<ol>`. The numbers are Big Shoulders 28px black, rising through the heat scale (heat-2, heat-3, heat-4) and `aria-hidden`, since the list numbers them. The text is 15px `forge-muted`, with thin `forge-line` rules between the steps.
+- **Form** (`InquiryForm`): styling only. Its fields, validation, request, success and error logic are unchanged.
+  - Square fields on `forge-panel` with a `forge-line-3` border, heat-0 on hover, and a heat-2 border plus a 1px heat-2 ring on focus.
+  - Labels `forge-muted`, "(optional)" `forge-quiet`, placeholders `forge-quiet`.
+  - The submit button is the primary chamfer (gradient, `forge-ink`, glow, `FORGE_FOCUS` on the unclipped button). "Sending..." is unchanged.
+  - The error box uses heat-1 and gained `role="alert"`. The success panel uses forge tokens.
+  - The form no longer centres itself at 576px; its column sets the width.
+
+### Footer
+
+Same structure, links and flame:
+- The rules sit inside the shared container.
+- Column labels are 13px semibold `forge-text` (no uppercase mono).
+- Links are `forge-muted`, heat-4 on hover, with `FORGE_FOCUS`; "Request early access →" is heat-3.
+- The copyright is `forge-quiet`.
+
+It also changes /pricing and /academies.
+
+### Removed
+
+- `TempLanding.tsx`: the "Built for real academies" cards (and their `onMouseEnter` styling), the "Running on Ember" COOD strip and its GSAP reveals. Nothing linked to `#features`.
+- `ORANGE` in emberTheme.ts (already unused). The other legacy constants are still used by /pricing, /academies and the admin pages.
+
+### Contrast (measured on the rendered page, 1440 × 900)
+
+- `forge-muted` text (sublines, role labels and text, steps, form labels, footer links): 9.15:1.
+- `forge-text` (titles, "What happens next", footer labels): 16.13:1. On the demo's panel: 15.11:1; on its nav item: 12.62:1.
+- "(optional)" and the copyright in `forge-quiet`: 6.42:1.
+- Step numbers: 5.97:1, 8.52:1 and 13.92:1.
+- "Request early access →" in the footer: 8.52:1.
+- The submit button: `forge-ink` on the gradient is at least 6.19:1 (computed at its darkest end, `#FF5E1A`).
+
 ## Removed in A.3, and why
 
 - **Anvil in the hero** (the forge block, `--forge-card-w`, the anvil spacer): the hero returned to the old two-column layout.
@@ -518,6 +613,12 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
 32. (B.2) The forged card rises to above the anvil (bottom at half the stage's height) in every version, with a warm underside, so the bar, glow and sparks stay visible.
 33. (B.2) On landing in the pinned scene the card's border cools heat-3 → heat-2 → heat-1 → normal over 1.5s, resetting when scrolled back above and replaying on the next landing. A small flame hallmark sits in its bottom-right corner. Static versions show the cooled card with the hallmark.
 34. (B.2) "Drag to turn · Click to strike" shows under the anvil only while the 3D scene is live.
+35. (C) "Built for real academies" became "One academy, three roles" around the three-tongue flame (left tongue owner, middle instructor, right student). It has the copy in "Three roles, the request and the footer", the step-label role style, and thin rules instead of cards.
+36. (C) The owner's role carries a small branding demo with four swatches (Amber, Violet, Teal, Crimson), scoped to its own variables.
+37. (C) The "Running on Ember" COOD strip is removed. COOD stays in the hero card, the footer and /academies.
+38. (C) The request section is two columns from 1024px under the centred heading: "What happens next" left, the form right; stacked on phones. Step 2 doesn't promise acceptance.
+39. (C) The footer takes the forge tokens, with its rules inside the shared container.
+40. (C) Entrance animations below the scene are limited to the flame's one-off sequence (CSS plus an IntersectionObserver); no ScrollTriggers below the pin.
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -546,7 +647,7 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
   - COOD floor names (the real ones exist only in the database; seeded floors are "Floor 1").
   - The XP, streak and progress numbers.
   - "The tower".
-- **Border colours elsewhere on Ember pages:** the global `* { border-color }` rule still overrides the remaining `border-*` colour classes on Ember pages. Examples: `border-white/10` in the COOD strip, the footer and /pricing, and `border-[#2E2620]` plus `focus:border-[#FF8A3D]` in InquiryForm and the admin login, whose focus border therefore never shows. Extending the forge.css rule to them would fix it.
+- **Border colours elsewhere on Ember pages:** the global `* { border-color }` rule still overrides the remaining `border-*` colour classes on Ember pages. Examples: `border-white/10` on /pricing, and `border-[#2E2620]` plus `focus:border-[#FF8A3D]` in the admin login, whose focus border therefore never shows. Extending the forge.css rule to them would fix it. The landing, its form and the footer are fixed (Session C).
 - **Session B, not verified:**
   - real devices, Safari and Firefox (only headless Chrome on this machine's Intel UHD 610, plus software rendering)
   - save-data and `prefers-reduced-data` (logic only, not emulated)
@@ -559,9 +660,11 @@ SVG → stage mapping: (x, y) → (151 + x, 228 + y).
   - a classic 15px desktop scrollbar (headless hides scrollbars; the width threshold leaves 16px for one)
   - enlarged default text sizes. The full-size height is measured live, so the thresholds follow it, but the CSS fallback before JS uses the default-font numbers.
 - /pricing's own copy still has an em dash ("Tell us about your academy — we'll shape a plan around it."), outside the landing copy this pass covered.
-- The lower sections (features, COOD strip, form, footer) still use the legacy `emberTheme.ts` colours and rounded shapes. They are slated for the forge redesign later.
-- `ember-mark-three-tongues.svg` stays in this folder for a future "three roles" section.
+- /pricing, /academies and the admin pages still use the legacy `emberTheme.ts` colours.
+- `ember-mark-three-tongues.svg` is now inlined by `roles/ThreeTongues.tsx`; the file stays as the source.
+- **Session C, not verified:** real devices, Safari and Firefox (`:has()` needs Firefox 121 or Safari 15.4; older browsers lose only the hover link); a screen reader's reading of the demo; an actual form submission, by request (no database writes).
 - Out of scope, reported only:
-  - The academy sidebar (`components/app/Sidebar.tsx`) and the academy login/register pages still hard-code an "E" mark and "Ember / Learning space". Students see Ember there.
+  - The academy sidebar (`components/app/Sidebar.tsx`) and the academy login/register pages still hard-code an "E" mark and "Ember / Learning space". Students see Ember there. Once they don't, the owner's role can get back "Your students only ever see your academy."
+  - The instructor invite email (`server/src/controllers/instructor.controller.ts`) hard-codes COOD: the subject "You've been invited to teach on COOD", "Welcome to COOD" and a login link to `localhost:3001/academies/cood/login`. Instructors of every other academy get it. The owner's "add your instructors" depends on it.
   - /pricing still lists "Unlimited students" and "Priority AI tutor access".
   - Ember's scrollbar hover colour reads `--color-primary`, so it can show the last academy's colour after client-side navigation.

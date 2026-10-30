@@ -3,13 +3,15 @@
 import { useState } from "react";
 import axios from "axios";
 import api from "@/lib/api";
+import { CHAMFER_14 } from "./ForgeButton";
+import { EMBER_GRADIENT, FORGE_FOCUS } from "./emberTheme";
 
-// Ember's warm palette — deliberately not COOD's purple.
-const EMBER_GRADIENT = "linear-gradient(135deg, #FF5E1A, #FFC145)";
-
+// Forge tokens throughout. The border colours are border-forge-* classes, which
+// forge.css lets through the global `* { border-color }` rule, so the focus
+// border shows. focus:outline-none is replaced by that border plus a 1px ring.
 const FIELD_CLASS =
-  "w-full px-4 py-2.5 rounded-lg bg-[#171310] border border-[#2E2620] text-white placeholder:text-[#6B6259] focus:outline-none focus:border-[#FF8A3D] transition-colors";
-const LABEL_CLASS = "text-sm text-[#9C9186] block mb-1.5";
+  "w-full px-4 py-2.5 bg-forge-panel border border-forge-line-3 text-forge-text placeholder:text-forge-quiet hover:border-forge-heat-0 focus:outline-none focus:border-forge-heat-2 focus:shadow-[0_0_0_1px_var(--forge-heat-2)] transition-[border-color,box-shadow]";
+const LABEL_CLASS = "text-sm text-forge-muted block mb-1.5";
 
 type InquiryFormData = {
   name: string;
@@ -68,12 +70,9 @@ export default function InquiryForm() {
 
   if (submitted) {
     return (
-      <div
-        className="max-w-xl mx-auto rounded-lg border p-8 text-center"
-        style={{ borderColor: "#3A2E22", background: "#171310" }}
-      >
+      <div className="border border-forge-line-3 bg-forge-panel p-8 text-center">
         <div
-          className="w-10 h-10 rounded-full mx-auto mb-4 flex items-center justify-center"
+          className="w-10 h-10 rounded-full mx-auto mb-4 flex items-center justify-center text-forge-ink"
           style={{ background: EMBER_GRADIENT }}
         >
           <svg
@@ -81,16 +80,16 @@ export default function InquiryForm() {
             height="18"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#0D0805"
+            stroke="currentColor"
             strokeWidth="3"
           >
             <path d="M20 6L9 17l-5-5" />
           </svg>
         </div>
-        <p className="text-white font-semibold text-lg">
+        <p className="text-forge-text font-semibold text-lg">
           Thanks! We&apos;ll be in touch.
         </p>
-        <p className="text-sm text-[#9C9186] mt-2">
+        <p className="text-sm text-forge-muted mt-2">
           We&apos;ll reach out about {formData.academyName} shortly.
         </p>
       </div>
@@ -98,10 +97,7 @@ export default function InquiryForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="max-w-xl mx-auto space-y-5 text-left"
-    >
+    <form onSubmit={handleSubmit} className="space-y-5 text-left">
       <div className="grid md:grid-cols-2 gap-4">
         <div>
           <label htmlFor="inquiry-name" className={LABEL_CLASS}>
@@ -138,7 +134,7 @@ export default function InquiryForm() {
       <div className="grid md:grid-cols-2 gap-4">
         <div>
           <label htmlFor="inquiry-phone" className={LABEL_CLASS}>
-            Phone <span className="text-[#6B6259]">(optional)</span>
+            Phone <span className="text-forge-quiet">(optional)</span>
           </label>
           <input
             id="inquiry-phone"
@@ -170,7 +166,7 @@ export default function InquiryForm() {
       <div>
         <label htmlFor="inquiry-message" className={LABEL_CLASS}>
           Tell us about your academy{" "}
-          <span className="text-[#6B6259]">(optional)</span>
+          <span className="text-forge-quiet">(optional)</span>
         </label>
         <textarea
           id="inquiry-message"
@@ -183,18 +179,23 @@ export default function InquiryForm() {
       </div>
 
       {error && (
-        <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+        <p role="alert" className="text-sm text-forge-text bg-forge-heat-1/15 border border-forge-heat-1 px-3 py-2">
           {error}
         </p>
       )}
 
+      {/* The chamfer is on the span so the focus ring on the button isn't clipped */}
       <button
         type="submit"
         disabled={loading}
-        className="text-sm font-semibold px-6 py-3 rounded-lg text-black transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 shadow-[0_0_0_rgba(255,94,26,0)] hover:shadow-[0_0_35px_6px_rgba(255,94,26,0.45)]"
-        style={{ background: EMBER_GRADIENT }}
+        className={`inline-flex cursor-pointer drop-shadow-[0_0_14px_rgba(255,94,26,0.5)] transition-[filter,translate,opacity] duration-250 hover:-translate-y-px hover:drop-shadow-[0_0_26px_rgba(255,94,26,0.7)] disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:drop-shadow-[0_0_14px_rgba(255,94,26,0.5)] ${FORGE_FOCUS}`}
       >
-        {loading ? "Sending..." : "Request early access"}
+        <span
+          className="inline-flex min-h-14 items-center px-[30px] text-base font-semibold text-forge-ink"
+          style={{ clipPath: CHAMFER_14, background: EMBER_GRADIENT }}
+        >
+          {loading ? "Sending..." : "Request early access"}
+        </span>
       </button>
     </form>
   );

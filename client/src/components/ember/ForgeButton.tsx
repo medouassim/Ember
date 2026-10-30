@@ -4,7 +4,8 @@ import { EMBER_GRADIENT, FORGE_FOCUS } from "./emberTheme";
 // Chamfer from hero-reference.html. clip-path also clips outlines and
 // box-shadows, so the cut lives on the inner span: the link itself keeps a
 // visible focus ring and carries the glow as a drop-shadow that follows the cut.
-const CHAMFER_14 =
+// InquiryForm's submit button reuses it.
+export const CHAMFER_14 =
   "polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px))";
 
 type ForgeButtonProps = {

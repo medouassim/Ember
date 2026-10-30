@@ -9,8 +9,6 @@ export interface IProgress {
   // Highest quiz score ever reached; quiz XP is paid out on improvements to it.
   bestScore?: number;
   completedAt?: Date;
-  needsReview?: boolean;
-  reviewAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

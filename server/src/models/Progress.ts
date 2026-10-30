@@ -36,13 +36,6 @@ const ProgressSchema = new Schema<IProgressDocument>(
       min: 0,
       max: 100,
     },
-    needsReview: {
-      type: Boolean,
-      default: false,
-    },
-    reviewAt: {
-      type: Date,
-    },
     completedAt: {
       type: Date,
     },

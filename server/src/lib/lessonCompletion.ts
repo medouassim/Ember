@@ -5,18 +5,6 @@ import StudentProfile from "../models/StudentProfile.js";
 import type { ILessonDocument } from "../models/Lesson.js";
 import type { IStudentProfile, StudentRank } from "../types/models/studentProfile.js";
 
-function getReviewInterval(score: number, attempts: number): number {
-  let interval = 0;
-  if (score >= 90) interval = 7;
-  else if (score >= 70) interval = 5;
-  else if (score >= 50) interval = 3;
-  else interval = 1;
-
-  interval -= (attempts - 1);
-
-  return Math.max(1, Math.round(interval));
-}
-
 function rankForXp(xp: number): StudentRank {
   if (xp >= 1500) return "architect";
   if (xp >= 700) return "builder";
@@ -71,7 +59,7 @@ export interface CompletionResult {
  * for theory or quiz lessons. Returns null if the profile vanished mid-request.
  *
  * XP is paid once, on the first completion. Replays (incl. quiz retakes)
- * still refresh the score, bestScore, attempts and review fields.
+ * still refresh the score, bestScore and attempts.
  */
 export async function recordLessonCompletion(params: {
   userId: Types.ObjectId;
@@ -82,26 +70,14 @@ export async function recordLessonCompletion(params: {
   const { userId, lesson, profile, score } = params;
   const lessonId = lesson._id;
 
-  // Read once for attempt-based review scheduling (as before).
+  // Read once, for the legacy best-score fallback below.
   const existingProgress = await Progress.findOne({ userId, lessonId });
-  const attempts = existingProgress ? existingProgress.attempts + 1 : 1;
 
   // Records from before bestScore existed: treat their score as the best.
   const legacyBest =
     existingProgress?.completed && existingProgress.bestScore === undefined
       ? existingProgress.score
       : 0;
-
-  // Spaced repetition always follows the latest score.
-  const isPerfect = score === 100 && attempts === 1;
-  const needsReview = lesson.type !== "theory" && !isPerfect;
-  const reviewAt = needsReview
-    ? (() => {
-        const date = new Date();
-        date.setDate(date.getDate() + getReviewInterval(score, attempts));
-        return date;
-      })()
-    : null;
 
   // Returns the document as it was *before* this update, so alreadyCompleted
   // comes from the same atomic write — a double-clicked submit can't pay twice.
@@ -111,8 +87,6 @@ export async function recordLessonCompletion(params: {
       $set: {
         completed: true,
         score,
-        needsReview,
-        reviewAt,
       },
       $max: { bestScore: Math.max(score, legacyBest) },
       // $min keeps the first completion's timestamp; a replay is a review

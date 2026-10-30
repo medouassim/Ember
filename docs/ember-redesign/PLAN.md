@@ -5,9 +5,9 @@ Session A.2 (done, superseded by A.3): the academies stood on the anvil in a com
 Session A.3 (done): hybrid hero (the old hero's two-column layout, warmth and message, with the COOD card and no anvil) and a forge "How it works" section that holds the anvil.
 Session A.4 (done): "How it works" became a pinned, scroll-driven forging scene with one shared heat value; the hero label became a signature line; one container and one heading style across the landing.
 Session A.5 (done): the pinned scene scales to fit (zoom, down to 0.8) instead of falling back; below that, a static sketch; quiet stage and temperature labels.
-Session B (next): the React Three Fiber anvil inside `ForgeStage`, driven by the scene's shared heat, in the pinned version only.
+Session B (done): the React Three Fiber anvil inside `ForgeStage`, driven by the shared heat, in the pinned version only.
 
-HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo, what was decided, and what Session B must respect.
+HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
 ## Routes and file layout
 
@@ -43,8 +43,12 @@ client/src/components/ember/
   forge/forgeHeat.tsx       client: the heat store type, its context, useForgeHeat()
   forge/ForgedAcademyCard.tsx  server: the generic "Your academy" card that rises onto the anvil
   forge/forgeGeometry.ts    plain module: stage size, anvil and card placement, connector ends, scale-to-fit constants
-  forge/ForgeStage.tsx      client: the anvil slot (contract below)
+  forge/ForgeStage.tsx      client: the anvil slot and the 3D loader (see "ForgeStage and the 3D anvil")
   forge/AnvilStatic.tsx     server: flat SVG anvil whose bar, glow and sparks follow --forge-heat
+  forge/ForgeSceneBoundary.tsx  client: error boundary around the 3D scene
+  forge/forgeCapability.ts  plain module: save-data, reduced data or motion, hardware WebGL
+  forge/ForgeScene.tsx      client, three.js: the R3F canvas (lazy chunk, pinned version only)
+  forge/scene/*             client, three.js: world, anvil, hot bar, sparks, lighting, bloom, colours
 
 client/public/ember/icon.svg, apple-icon.png
 ```
@@ -221,13 +225,13 @@ One SVG over the scene body, whose `viewBox` is the body's size. Each path is la
 
 They are re-laid on every ScrollTrigger `refreshInit` when pinned, so DrawSVGPlugin re-measures them (`invalidateOnRefresh`). In the static versions a ResizeObserver re-lays them. Without JS they aren't drawn; the steps and the card still show.
 
-### Shared heat (for Session B)
+### Shared heat
 
 - **The store:** `ForgeHeat = { progress: number; heat: number }` in `forge/forgeHeat.tsx`. ForgeStory creates one per section (`useState(createForgeHeat)`, starting at the final state) and provides it through `ForgeHeatContext`. `useForgeHeat()` returns it.
 - **One writer:** the pinned timeline tweens `heat.heat` directly and sets `heat.progress` to its own progress in `onUpdate`. Each update mirrors both to `--forge-heat` / `--forge-progress` on `.forge-scene`. The static versions set the final state, heat 1 and progress 1. Nothing is React state, so writing never re-renders.
 - **Readers:**
   - AnvilStatic, a server component, reads only CSS. Four bar layers over a heat-0 base glow in at heat 0, 1, 2 and 3, so the bar runs heat-0 → heat-1 → heat-2 → heat-3 → white-hot. A deep-red glow gives way to the bright glow, and the sparks show only past heat 3.
-  - The 3D scene must poll the store every frame: `const heat = useForgeHeat(); useFrame(() => { /* use heat.heat */ })`. Never copy it into React state, and don't create ScrollTriggers of its own.
+  - The 3D scene polls the store every frame in `useFrame`. It never copies it into React state, and owns no timeline or ScrollTrigger.
 - **Layout and mode:** ForgeStory sets `data-layout` (`corners` | `sketch`) and `data-mode` (`pinned` | `static`) on `.forge-scene`, and changes them on resize.
 
 ### Keeping the other ScrollTriggers right
@@ -250,10 +254,11 @@ The scene's root renders with a `forge-guarded` class:
 
 Measured with the JS bundles blocked: hidden at 1.5s, visible at 5.5s. Reduced motion: visible at once. JS disabled: all four steps and the card visible, heat 1.
 
-## ForgeStage slot contract (for Session B)
+## ForgeStage and the 3D anvil (Session B)
 
 ```tsx
 // client/src/components/ember/forge/forgeGeometry.ts  (plain module, shared by server and client)
+export const ANVIL_PATH = "M66 46 L336 46 …";      // the silhouette AnvilStatic draws and the 3D scene extrudes
 export const FORGE_STAGE_MAX_WIDTH = "640px";
 export const FORGE_STAGE_UNITS = { w: 640, h: 400 };
 export const FORGE_STAGE_ASPECT = "640 / 400";
@@ -269,90 +274,179 @@ export const FORGE_CORNERS_FALLBACK_QUERY = "(min-width: 1060px) and (min-height
 // client/src/components/ember/forge/ForgeStage.tsx  ("use client")
 type ForgeStageProps = { fallback: React.ReactNode };   // the only prop, required (unchanged)
 // client/src/components/ember/forge/forgeHeat.tsx  ("use client")
-useForgeHeat(): { progress: number; heat: number }       // poll it in useFrame
+useForgeHeat(): {
+  progress: number; heat: number;          // polled every frame, never React state
+  mode: "pinned" | "static"; zoom: number; // with subscribe(), notified only when these change
+  anchors: Float32Array;                   // the connectors' live contact points, stage units
+}
 // used in client/src/components/ember/forge/ForgeSection.tsx, inside the anvil block [data-forge-anvil]:
 //   <ForgeStage fallback={<AnvilStatic />} />  then  <ForgedAcademyCard />
 ```
 
-The `fallback` prop is unchanged. A.5 replaced `FORGE_SCENE_QUERY` with the measured scale-to-fit thresholds (`FORGE_SCENE_WIDTH`, `FORGE_MIN_SCALE`, `FORGE_SECTION_PAD_X`, `FORGE_SCROLLBAR_ALLOWANCE`, `FORGE_PIN_PAD_Y`, `FORGE_CORNERS_FALLBACK_QUERY`).
+The `fallback` prop is unchanged. `ANVIL_PATH` moved from AnvilStatic into forgeGeometry so the flat drawing and the 3D extrusion share one path.
 
-- **Location:** ForgeStage sits in the anvil block (`.forge-anvil`, `relative`), followed by the forged card, inside `<section id="how">` (the only element with that id).
-- **Box:** `relative mx-auto w-full overflow-hidden`, `max-width: 640px`, `aspect-ratio: 640 / 400`. Its height is fixed by its width, so mounting the scene cannot shift layout.
-- **Measured stage size:**
+### Installed (in `client/`, exact versions)
 
-  | Version | Stage, layout size | On screen |
-  |---|---|---|
-  | pinned or static four-corner | 520 × 325 | 520 × 325 × scale: 441 × 276 at 0.848, 416 × 260 at 0.801 |
-  | sketch, 640px wide and up | 340 × 213 (65% of the corners) | same |
-  | sketch at 360px | 312 × 195 (the column's full width) | same |
+| Package | Version | Why |
+|---|---|---|
+| `three` | 0.186.1 | `postprocessing` accepts three below 0.187 |
+| `@types/three` | 0.186.0 | matches three |
+| `@react-three/fiber` | 9.8.1 | v9 is the React 19 line (peer React ≥ 19 < 19.4); 9.8.1 rather than 9.8.2, which was nine days old (decision 25) |
+| `postprocessing` | 6.39.5 | bloom; peer three 0.168 to 0.186 |
 
-- **Stage units** (origin top-left; 1 unit = 1px at a 640px stage; everything scales by `stage width / 640`):
+`@react-three/drei` is not used: the prototype needs nothing from it. `@react-three/postprocessing` was tried and removed. Its single entry file imports its N8AO effect, and n8ao declares no `sideEffects`, so unused code rode along in the 3D chunk. ForgeBloom drives `postprocessing` directly instead.
 
-  | Element | x | y |
-  |---|---|---|
-  | Stage | 0–640 | 0–400 |
-  | AnvilStatic drawing box (SVG viewBox 0 0 380 160) | 151–531 | 228–388 |
-  | Anvil silhouette (SVG x 2–336, y 46–158) | 153–487 | 274–386 |
-  | Anvil face line (SVG y 46, x 66–336) | 217–487 | 274 |
-  | **Hot bar** (SVG rect x 112, y 30, 160 × 14, rx 3) | 263–423 (centre 343) | 258–272 |
-  | Deep-red glow (300 × 90, blur 12px) | 193–493 | 220–310 |
-  | Bright glow (440 × 110, blur 12px) | 123–563 | 210–320 |
-  | Sparks (5, from the bar's top edge, past heat 3) | 276, 307, 341, 368, 402 | rise from 258 to ≈ 163 |
-  | Base line (SVG y 124, x 98–286) | 249–437 | 352 |
-  | **Forged card** (HTML, `clamp(140px, 40%, 208px)` wide, content-driven height) | centred on 343; 215–471 at a 520px stage | bottom on 274; top ≈ 83 at a 520px stage |
-  | Connector ends (steps 1–4) | 263, 423, 153, 487 | 265, 265, 285, 308 |
+### Structure (`client/src/components/ember/forge/`)
 
-  SVG → stage mapping: (x, y) → (151 + x, 228 + y). The silhouette's bounding box (SVG x 2–336) is centred on the stage, as `forge-3d-reference.html` centres the extruded anvil, so the bar sits 23 units right of the stage centre.
-- **The bar is the scene's heat.** Model the emissive bar on the face as in `forge-3d-reference.html`, covering stage x 263–423 at y 258–272, and drive it from `useForgeHeat().heat`: colour and emissive strength along the heat tokens (heat-0 cold to heat-4 white-hot), sparks only past heat 3, bloom and point light rising with heat. The CSS glows in AnvilStatic are the fallback's version of the same mapping.
-- **The forged card is HTML above the canvas.** WebGL bloom cannot glow over it, so its landing glow stays CSS (`[data-forge-card-glow]`). Don't model a card in 3D; anything drawn behind stage x 215–471, y 83–274 is hidden once it lands. ForgeStory animates the card; the scene doesn't.
-- **The canvas must follow the scale (A.5).** In the four-corner versions the stage sits inside the zoomed `[data-forge-fit]` wrapper.
-  - Size the canvas from the stage's layout box (`offsetWidth` / `offsetHeight`, which are in the composition's own pixels), not `getBoundingClientRect`, which returns zoomed values. R3F measures with `getBoundingClientRect` by default; inside a zoomed parent that would apply the zoom twice. Give R3F the layout size, or divide by the zoom.
-  - For sharpness, render at `devicePixelRatio × zoom`, still capped at 2.
-  - Raycasting from pointer events needs the zoomed rectangle: client coordinates are on screen.
-  - Re-read the zoom on resize: ForgeStory changes it in every `refreshInit`, and it is `fit.style.zoom` on `[data-forge-fit]`.
-- **The 3D scene mounts only in the pinned version.** Never in the static sketch, and never in the static four-corner (reduced motion). Mount when `.forge-scene[data-mode="pinned"]`, and unmount back to the fallback when it changes, since resizes switch versions live. A `mode` field on the heat store would be the cleanest signal; add it in Session B if needed.
-- **Stacking and pointer events:**
-  - **Order** inside the anvil block, back to front: ForgeStage (the fallback, then the canvas), then the forged card and its glow (`absolute`). In the scene body, back to front: the steps `<ol>` (a subgrid of the body), the connector SVG, then the anvil block in its own grid cell. In the corners that cell is the middle column, spanning both rows; in the sketch it is the middle row, spanning both columns. While pinned, ScrollTrigger fixes `.forge-scene` to the viewport; the nav is not sticky, so nothing covers it.
-  - **Rule: the stage must never block page scroll or clicks.** This is critical, because scrolling is what plays the pinned scene.
-    - The stage wrapper stays `aria-hidden` and `pointer-events: none`.
-    - Set `pointer-events: auto` on the `<canvas>` only, if click-to-strike or the pointer turn is kept. Click-to-strike counts only hits on the canvas itself; never use window or document click handlers.
-    - The pointer turn may listen to `pointermove` on `window` with a passive listener.
-    - No `wheel` listener and no zoom or orbit controls. Don't copy the prototype's `touch-action: none`. Never `preventDefault` pointer, touch or wheel events.
-    - No `tabindex` on the canvas; it stays inside the `aria-hidden` stage.
-- **Heat-scale tokens:** read them once on mount from the stage element, e.g. `getComputedStyle(stageEl).getPropertyValue("--forge-heat-3").trim()` → `new THREE.Color(...)`. They are defined on the `.ember-forge` wrapper, not on `:root`.
+| File | Role |
+|---|---|
+| `ForgeStage.tsx` | The loader. Renders `next/dynamic(() => import("./ForgeScene"), { ssr: false })` only when allowed (see the fallback matrix), crossfades, and falls back on errors. |
+| `ForgeSceneBoundary.tsx` | Error boundary: a failed chunk load or a scene crash goes back to static |
+| `forgeCapability.ts` | Plain module, no three: save-data, reduced data and motion, and a hardware-WebGL probe, once per page load |
+| `ForgeScene.tsx` | The `<Canvas>`: sizing, pixel ratio and zoom, pause, the performance tier, lost context, the edge fade |
+| `scene/ForgeWorld.tsx` | Camera framing, the anvil group and its pointer turn, strikes and clicks, live anchors, first-frame and tier timing |
+| `scene/anvilShape.ts` | `ANVIL_PATH` → `Shape` → the prototype's `ExtrudeGeometry` (depth 1.3, bevel 0.07 / 0.05 / 5, 32 curve segments, scale 70, centred) |
+| `scene/Anvil.tsx` | Iron mesh and the soft contact shadow |
+| `scene/HotBar.tsx` | The emissive bar and its point light, following the heat |
+| `scene/Sparks.tsx` | One fixed pool of 220 points: trickle, timed strikes, click bursts |
+| `scene/ForgeLighting.tsx` | The prototype's room environment (PMREM), background and fog, plus the rim, key and ambient lights |
+| `scene/ForgeBloom.tsx` | postprocessing `EffectComposer` + `RenderPass` + `BloomEffect`, rendering at frame priority 1 |
+| `scene/forgeColors.ts` | Reads the forge tokens once; blends between them into existing objects, so frames never allocate |
 
-  | Token | Value | Heat | Also used for |
-  |---|---|---|---|
-  | `--forge-heat-0` | `#4A3A2E` | 0, cold | the cold bar; step 1's dot, border, connector |
-  | `--forge-heat-1` | `#8E2A12` | 1, deep red (final) | the bar's ends; step 4's dot, border, connector |
-  | `--forge-heat-2` | `#E8641E` | 2, orange | step 3; the open floors' borders; the stamp |
-  | `--forge-heat-3` | `#FF8A3D` | 3, bright orange | the bar's shoulders; the card's landing glow |
-  | `--forge-heat-4` | `#FFD08A` | 4, yellow-white | step 2's dot, border, connector |
-  | `--forge-bg` | `#0B0806` | page ground | clear colour / fog |
+Nothing outside `ForgeScene.tsx` and `scene/` imports three. `ForgeStage` reaches it only through `next/dynamic`.
 
-  The bar's white-hot centre (`#FFF1D6`) is hotter than any token and stays a literal.
-- **Fallback rule:**
-  1. **Static first.** The server HTML always contains AnvilStatic. ForgeStage decides only after mount, so SSR and hydration always show the static anvil.
-  2. **Static only, and never import the 3D chunk,** when any of these holds:
-     - the version is not pinned (the sketch, or the static four-corner)
-     - `prefers-reduced-motion: reduce`
-     - save-data: `navigator.connection?.saveData === true` or `prefers-reduced-data: reduce`; where neither is supported, treat it as off
-     - no WebGL: probe a throwaway canvas for `webgl2`, then `webgl`
-     - the chunk fails to load
-  3. **Fade in on the first rendered frame.** The canvas mounts at `opacity: 0` over the visible fallback and fades to 1 over about 400ms only after its first frame has rendered. Then hide the fallback with `visibility: hidden`, but keep it mounted, and keep it following `--forge-heat`, so it can come back in the same state.
-  4. **Lost context.** On `webglcontextlost`, show the fallback immediately and unmount the canvas. Don't retry during that page view.
-  5. **Live switch.** If reduced motion turns on, or a resize leaves the pinned version, go back to static.
-- **Session B must:**
-  1. Add `three`, `@react-three/fiber` v9 (React is 19.2.8), `@react-three/drei` and `@react-three/postprocessing`, at versions compatible with React 19 and Next 16.3.
-  2. Create `forge/ForgeScene.tsx` and load it inside ForgeStage with `dynamic(() => import("./ForgeScene"), { ssr: false })`, layered over the fallback (absolute, inset 0), in the pinned version only.
-  3. Follow the fallback rule above.
-  4. Read the heat with `useForgeHeat()` inside `useFrame`; never own a timeline or ScrollTrigger, and never write the store.
-  5. Follow the scale: size the canvas from the layout box, render at `devicePixelRatio × zoom` (capped at 2), and verify it at 0.8.
-  6. Import the chunk only when the stage comes within about one viewport of the screen (IntersectionObserver with a root margin), and pause rendering while it is off-screen. Keep frames cheap and particle counts modest.
-  7. Follow the pointer rule under "Stacking and pointer events".
-  8. Use a transparent canvas or clear colour `#0B0806` (`--forge-bg`).
-  9. Reuse the prototype's anvil path and hot bar (`ANVIL_PATH` and the bar rect in AnvilStatic), framed as in the stage-units table, and leave room above the face for the HTML card.
-  10. Drop the prototype's molten drops that fall "from the Ember logo"; there is no logo stream.
+### How heat drives the scene
+
+ForgeWorld, HotBar and Sparks read `heat.heat` (0 to 4) inside `useFrame`. Colours come from the tokens, read once with `getComputedStyle` from an element inside `.ember-forge`.
+
+| Heat | Bar glow colour (emissive) | Bar glow and light strength | Sparks |
+|---|---|---|---|
+| 0 | heat-0 at strength 0: the cold bar shows its heat-0 base | 0 | none |
+| 1 | heat-1 | 0.35 | none |
+| 2 | heat-2 | 0.7 | none |
+| 3 | heat-3 | 0.9 | the trickle starts |
+| 4 | white-hot `#FFF1D6` | 1 (emissive 2.2, the prototype's) | full trickle, 22 a second, plus a hammer strike every 2.4–4s from heat 3.5 |
+
+- **Gradient:** the bar's emissive map is the prototype's heat gradient built from the tokens (dark heat-1 ends, heat-1, heat-3, white-hot centre). The emissive colour tints it, so at heat 4 it is the prototype's bar.
+- **Flicker:** the prototype's two sines on the bar and its point light, plus a strike flash.
+- **Spark colours:** each spark cools heat-4 → heat-3 → heat-1 over its life, bright enough to bloom while young.
+- **Clicks:** a strike's power follows the heat (`max(0.25, heat / 4)`), so a cold bar throws a few sparks.
+- **Other colours:**
+  - iron: `forge-line`
+  - rim light: heat-2
+  - key light and side environment panel: `forge-muted` (the prototype's were cool, with no token)
+  - ambient: `forge-line-3`
+  - clear colour, background and fog: `forge-bg`
+
+### CSS zoom
+
+- **Size:** the canvas measures its layout box with `resize={{ offsetSize: true }}`, which is 520 × 325 at every scale. It doesn't use `getBoundingClientRect`, which returns zoomed values and would apply the zoom twice.
+- **Pixel ratio:** `min(devicePixelRatio, 1.5) × zoom` (low tier `1 × zoom`). It follows `heat.zoom` through `subscribe()` and `devicePixelRatio` through a `resolution` media query, for example when the window moves to another monitor.
+  - **Measured at device pixel ratio 2:** the buffer is 780 × 487 for 520 × 325 on screen at scale 1, and 661 × 413 for 441 × 276 at 0.848, so 1.5 times the screen pixels.
+  - **Measured at device pixel ratio 1:** the buffer matches the screen pixels.
+- **Clicks:** R3F's event system is off (`events` returns a disabled manager). One canvas `click` listener converts `clientX/Y` against the canvas's `getBoundingClientRect` (screen pixels at any zoom) and raycasts against the anvil and bar meshes.
+  - A hit strikes from the hit point along the bar, clamped to its ends.
+  - A miss does nothing.
+  - Strikes are rate-limited to one per 250 ms.
+  - The cursor turns into a pointer only over the anvil.
+- **Tilt:** a passive `pointermove` on `window`, normalised to the window as in the prototype. Zoom doesn't affect it.
+
+### Layering and input
+
+- **Inside the anvil block, back to front:** the static anvil, then the canvas (ForgeStage), then the connector SVG (`z-[1]`), then the forged card and its glow (`z-[2]`).
+  - The canvas is opaque, so the connectors now sit above the stage, or it would hide their ends.
+  - The card is above them and has `pointer-events: none`. It is invisible for most of the pin, and it used to swallow clicks on the bar.
+- **Pointer events:**
+  - Only the `<canvas>` element has `pointer-events: auto`; the stage and R3F's wrapper keep `none`.
+  - The canvas has no `tabindex` and sits inside the `aria-hidden` stage.
+  - No `wheel` or touch listener, no `touch-action` override, no `preventDefault`.
+  - Measured: wheel events over the canvas scroll the page (y 963 → 1563).
+- **Live anchors:** the pointer turns the anvil by up to ±0.55 rad, but the connector ends are fixed points on the page.
+  - **In the scene:** ForgeWorld projects the four contact points (bar ends, horn tip, heel) every frame into `heat.anchors`.
+  - **On the page:** ForgeStory's GSAP ticker draws a short straight tail from each fully drawn connector's fixed end to its live point, so the lines keep touching the turning anvil.
+  - The DrawSVG paths themselves never change shape. Where a tail meets its curve there is a slight bend.
+
+### Edges
+
+The canvas clears to `--forge-bg`. At white heat, though, bloom spreads a faint haze over the whole canvas, about 2 colour levels, which outlined its box.
+- **The fix:** a CSS mask fades the canvas's edges into the page (6% at the sides, 8% at the top, 5% at the bottom).
+- **Measured afterwards:** pixels 3px inside and outside each edge, at heat 4 and heat 1, at all four test viewports, differ by a median of 0–1 levels, and the corners match exactly. The only larger single values are content: a connector line crossing the right edge at an angle, and the anvil's base near the bottom.
+
+### Fallback matrix
+
+| Trigger | Result | Verified |
+|---|---|---|
+| Version not pinned (sketch, static four-corner, reduced motion) | ForgeStage never renders the scene: no chunk, no WebGL context | yes: reduced motion at 1440 × 900, the sketch at 1024 × 700 and 390 × 844, touch emulation; 0 contexts, no chunk |
+| Save-data or `prefers-reduced-data` | no chunk | logic only |
+| No WebGL | no chunk, static anvil | yes (`--disable-webgl`) |
+| Software-only WebGL (`failIfMajorPerformanceCaveat` fails) | no chunk, static anvil | yes (`--disable-gpu`, Microsoft Basic Render Driver) |
+| Chunk fails to load, or the scene throws | the error boundary returns to static for the page view | logic only |
+| `webglcontextlost` while mounted | static immediately, the canvas unmounts, no retry | yes (forced with `WEBGL_lose_context`) |
+| Leaving the pinned version on resize | unmounts back to static | yes |
+| Unmount (navigation) | releases the context, which fires `webglcontextlost`; a disposing flag keeps that from counting as a failure | yes: back on `/` the scene comes back |
+| Stage off-screen, tab hidden | `frameloop="never"`, resumes cleanly | yes: about 1,270 draw calls a second on screen, 0 scrolled away, 0 with the tab hidden |
+
+- **When the chunk is fetched:** only after the visitor's first scroll (or straight away on a page that opens scrolled), then once an IntersectionObserver with a one-viewport margin sees the stage, then at idle (`requestIdleCallback`, with a 200 ms timeout where it's missing).
+  - Without the scroll gate, the 1440 × 900 first load fetched three, because the stage's top edge sits at the fold.
+- **Crossfade:** the canvas fades in over 400 ms after its first rendered frame. Then the static anvil gets `visibility: hidden` but stays mounted and keeps following `--forge-heat`.
+
+### Quality tier
+
+- **Full** (start): pixel ratio `min(devicePixelRatio, 1.5) × zoom`, bloom (intensity 1.6, threshold 0.6, mip-map blur), 4× multisampling, 220 sparks.
+- **Low:** pixel ratio `1 × zoom`, no bloom (the bar's own emissive glow stays), 110 sparks.
+- **The switch:**
+  - After a 5-frame warm-up, ForgeWorld averages the next 60 frame times, ignoring gaps from a paused loop.
+  - Above 20 ms it drops to low for the rest of the page view; it never switches back up.
+  - The current tier is exposed as `data-forge-tier` on the canvas wrapper.
+- **Measured:** this machine's Intel UHD 610 (headless Chrome, real GPU) stays **full** at 1440 × 900 and 1358 × 602. With the CPU throttled 8× it drops to **low**.
+
+### Cleanup
+
+- **Disposal:** R3F disposes what JSX creates. Everything built by hand is disposed on unmount: the extruded geometry, the bar, shadow and spark textures, the spark buffers and material, the PMREM environment and its room, and the bloom composer.
+- **WebGL contexts:** the capability probe's throwaway context is released at once.
+  - Strict Mode in dev creates no extra context (2 created, 1 released = 1 live).
+  - **`/` → `/pricing` → `/`:** 0 live contexts and 0 pin spacers on /pricing, then 1 live context (3 created, 2 released) and 1 pin spacer back on `/`.
+
+### Bundle
+
+Measured on production builds.
+- **Before and after:** the scripts each prerendered page references up front, before (the A.5 commit, built in a temporary worktree) and after (this session).
+- **Runtime:** a production server, recording every script loaded while the page loads and after scrolling into the scene.
+
+| Page | Before (A.5) | After (Session B) |
+|---|---|---|
+| `/` | 11 scripts, 249.4 kB gzipped | 12 scripts, 252.0 kB gzipped (+2.6 kB: the loader) |
+| `/pricing` | 9 scripts, 212.1 kB | identical |
+| `/academies` | 10 scripts, 232.4 kB | identical |
+| `/admin` | 9 scripts, 205.3 kB | identical |
+
+- **The 3D chunk:** three.js, R3F and postprocessing in one chunk, 965 kB raw, 252 kB gzipped. Only `/`'s `react-loadable-manifest.json` references it, which is how `next/dynamic` finds it; no page's HTML preloads it.
+- **At runtime:**
+  - The first load of `/` at 1440 × 900, 1358 × 602 and 1100 × 620 downloads no three.
+  - Scrolling into the pinned scene downloads that one chunk (254 kB transferred).
+  - `/pricing`, `/academies`, `/admin` and `/academies/cood` never download it.
+
+### Stage units
+
+Origin top-left; 1 unit = 1px at a 640px stage; everything scales by `stage width / 640`.
+
+| Element | x | y |
+|---|---|---|
+| Stage | 0–640 | 0–400 |
+| AnvilStatic drawing box (SVG viewBox 0 0 380 160) | 151–531 | 228–388 |
+| Anvil silhouette (SVG x 2–336, y 46–158) | 153–487 | 274–386 |
+| Anvil face line (SVG y 46, x 66–336) | 217–487 | 274 |
+| **Hot bar** (SVG rect x 112, y 30, 160 × 14, rx 3) | 263–423 (centre 343) | 258–272 |
+| **Forged card** (HTML, `clamp(140px, 40%, 208px)` wide) | centred on 343; 215–471 at a 520px stage | bottom on 274; top ≈ 83 |
+| Connector ends (steps 1–4), at rest | 263, 423, 153, 487 | 265, 265, 285, 308 |
+
+SVG → stage mapping: (x, y) → (151 + x, 228 + y).
+
+**3D framing:**
+- The camera is the prototype's: fov 32, at (0, 1.5, 9), looking at (0, 0.3, 0).
+- A view offset then places the bar's centre at stage (343, 265) at the rest turn (−0.25 rad).
+- The anvil group is scaled to 0.86 so its base clears the stage bottom.
+- At rest the 3D bar ends, horn tip and heel project within a few units of the flat drawing's points.
 
 ## Removed in A.3, and why
 
@@ -394,6 +488,13 @@ The `fallback` prop is unchanged. A.5 replaced `FORGE_SCENE_QUERY` with the meas
 20. (A.5) The pinned scene scales to fit instead of falling back. The four-corner composition keeps its full-size design and is scaled uniformly with CSS zoom, never above 1, and pins whenever it fits at 0.8 or more, with a fine pointer and no reduced motion. Thresholds come from the measured full-size height (497px) and are recomputed on resize.
 21. (A.5) Below that, on every touch screen, and under reduced motion when it doesn't fit, a static sketch: steps 1–2 side by side above a smaller anvil (about 65%) with the card, 3–4 below, connectors drawn, no animation, 15/13px type on phones. With reduced motion on large screens, the four corners in their final state.
 22. (A.5) Step labels: a dot in the step's heat colour, then "Raw · 20°C", "Heat · 1,200°C", "Shape · 900°C" or "Temper · 250°C" in IBM Plex Sans 13px, `forge-muted`. Titles lead each step at 18px in the corners.
+23. (B) Clicks strike only when they hit the anvil or the bar, with the burst at the hit point along the bar.
+24. (B) The prototype's cool key light and cool environment panel use the warm `forge-muted` token.
+25. (B) Versions: `three` 0.186.1, `@react-three/fiber` 9.8.1, `postprocessing` 6.39.5, `@types/three` 0.186.0.
+26. (B) Software-only WebGL stays static.
+27. (B) The anvil rests at −0.25 rad (the prototype: −0.45).
+28. (B) The quality tier comes from measured frame times (the first 60 frames above 20 ms on average drop to low for the page view), not from the core count.
+29. (B) The canvas's edges fade into the page, so its bloom haze shows no box.
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -404,6 +505,17 @@ The `fallback` prop is unchanged. A.5 replaced `FORGE_SCENE_QUERY` with the meas
 - **Scene layout:** in the four-corner layout the right-hand steps stay left-aligned for reading; their connectors start at the left end of their top border. The A.3 glow over step 4's border is gone. The section heading's `5vw` clamp is overridden to its 60px full size inside the corners, so the design is fixed and scales as a whole.
 - **Path label:** reads "FRONTEND DEV · THE TOWER". "Frontend dev" is the real COOD path name; "The tower" is still mockup wording.
 - **Contrast:** the colours listed under decisions 7 and 14.
+- **3D anvil, against forge-3d-reference.html:**
+  - **No molten drops:** there is no logo stream any more.
+  - **No floor plane:** its lighter colour would outline the canvas; the soft contact shadow stays.
+  - **Page-coloured background:** the background and fog are `--forge-bg` instead of the prototype's gamma-lifted brown. The prototype applies a gamma pass to everything, background included, so its iron and floor read lighter. The lights were retuned (three's physical light units since r155, ×π) so the iron reads as dark worked metal with warm rims.
+  - **No tone mapping (`flat`):** the prototype had none.
+  - **Bloom:** postprocessing's mip-map `Bloom` (intensity 1.6, threshold 0.6, radius 0.7) instead of three's `UnrealBloomPass` (1.05 / 0.72 / 0.55). Tuned by eye.
+  - **Heat-driven bar:** its emissive colour and strength follow the heat; at heat 4 it is the prototype's gradient.
+  - **Timed strikes:** only from heat 3.5; the trickle only past heat 3.
+  - **Framing:** the camera is fitted to the 1.6:1 stage with a view offset, and the anvil group scaled to 0.86 so the base fits.
+  - **Clicks:** only hits on the anvil or bar strike, rate-limited to one per 250 ms.
+  - **Connector tails:** short straight segments follow the turning anvil, so the lines bend slightly where tail meets curve.
 
 ## Open items and placeholders
 
@@ -412,6 +524,12 @@ The `fallback` prop is unchanged. A.5 replaced `FORGE_SCENE_QUERY` with the meas
   - The XP, streak and progress numbers.
   - "The tower".
 - **Border colours elsewhere on Ember pages:** the global `* { border-color }` rule still overrides the remaining `border-*` colour classes on Ember pages. Examples: `border-white/10` in the COOD strip, the footer and /pricing, and `border-[#2E2620]` plus `focus:border-[#FF8A3D]` in InquiryForm and the admin login, whose focus border therefore never shows. Extending the forge.css rule to them would fix it.
+- **Session B, not verified:**
+  - real devices, Safari and Firefox (only headless Chrome on this machine's Intel UHD 610, plus software rendering)
+  - save-data and `prefers-reduced-data` (logic only, not emulated)
+  - a failing chunk load (the error boundary's path)
+  - frame timing in a headed browser, where the tier measurement may differ from headless
+- **Session B, console in dev:** `THREE.Clock: This module has been deprecated` comes from inside R3F 9.8.1; ANGLE prints shader-precision notes for the bloom shaders. Neither appears in production.
 - **Not verified:**
   - real touch devices and Safari
   - Firefox's `zoom` (it shipped in Firefox 126); only Chrome was measured

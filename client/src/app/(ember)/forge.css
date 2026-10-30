@@ -1,8 +1,11 @@
 /* Ember's forge identity (docs/ember-redesign/HANDOFF.md). Imported only by
    app/(ember)/layout.tsx, so none of it ships to academy pages. Utilities like
-   bg-forge-bg are mapped to these variables in globals.css (@theme inline). */
+   bg-forge-bg are mapped to these variables in globals.css (@theme inline).
+   The tokens are also defined on <html> while an Ember page is showing, for the
+   page-level rules below (scrollbar, body). */
 
-.ember-forge {
+.ember-forge,
+:root:has(.ember-forge) {
   --forge-bg: #0B0806;
   --forge-surface: #16110E;
   --forge-panel: #17110D;
@@ -28,11 +31,49 @@
   font-variation-settings: "opsz" 72;
 }
 
-/* Academy themes write --color-primary onto <html> and it can linger after
-   client-side navigation, so Ember pages set their own selection colour. */
-.ember-forge ::selection {
+/* Academy themes write --color-primary and the other --color-* variables onto
+   <html> (lib/academy-context.tsx), and they linger after client-side
+   navigation. Everything globals.css takes from them is set again here for
+   Ember pages only, so academy pages are untouched:
+   - selection, the body's background and text, and the scrollbar (page-level,
+     hence :root:has(); the second selector of each pair is the viewport's own
+     scrollbar, which belongs to <html> itself)
+   - the default border colour from globals.css's `* { border-color }` */
+:root:has(.ember-forge) ::selection {
   background: var(--forge-heat-2);
   color: var(--forge-ink);
+}
+
+:root:has(.ember-forge) body {
+  background-color: var(--forge-bg);
+  color: var(--forge-text);
+}
+
+/* The scrollbar rules stay bare like globals.css's: Chrome ignores an
+   html- or :root-qualified hover on the viewport's scrollbar (measured), and a
+   qualified thumb rule would outrank the bare hover. Their colours come from
+   variables that exist only on Ember pages; anywhere else each falls back to
+   exactly what globals.css uses, so academy pages are unchanged. */
+:root:has(.ember-forge) {
+  --ember-scrollbar-track: var(--forge-bg);
+  --ember-scrollbar-thumb: var(--forge-line-3);
+  --ember-scrollbar-hover: var(--forge-heat-2);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ember-scrollbar-track, var(--color-surface));
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ember-scrollbar-thumb, var(--color-border));
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ember-scrollbar-hover, var(--color-primary));
+}
+
+.ember-forge {
+  --color-border: var(--forge-line-2);
 }
 
 /* globals.css sets `* { border-color: var(--color-border) }` outside any cascade

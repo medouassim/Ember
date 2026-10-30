@@ -14,7 +14,7 @@ const ROLES: { role: Role; label: string; title: string; text: string }[] = [
     role: "owner",
     label: "Owner",
     title: "Run your academy",
-    text: "Set your academy's colors and tagline, add your instructors, and give your AI tutor its own name and personality.",
+    text: "Set your academy's colors and tagline, add your instructors, and give your AI tutor its own name and personality. Your students only ever see your academy.",
   },
   {
     role: "instructor",

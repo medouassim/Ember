@@ -1,6 +1,5 @@
 // Ember's own warm identity — deep ember-orange to bright amber, deliberately
 // distinct from COOD's purple-to-orange (#7C3AED, #E14011).
-export const ORANGE = "#FF6A39";
 export const EMBER_DEEP = "#FF5E1A";
 export const EMBER_AMBER = "#FFC145";
 export const EMBER_GRADIENT = `linear-gradient(135deg, ${EMBER_DEEP}, ${EMBER_AMBER})`;

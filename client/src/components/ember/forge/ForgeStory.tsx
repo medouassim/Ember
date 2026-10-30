@@ -200,7 +200,7 @@ export default function ForgeStory({ children }: ForgeStoryProps) {
             scrub: 0.6,
             anticipatePin: 1,
             invalidateOnRefresh: true,
-            // Measured before TempLanding's triggers, even when matchMedia recreates it later.
+            // Measured before any later trigger, even when matchMedia recreates it.
             refreshPriority: 1,
           },
           onUpdate: () => {

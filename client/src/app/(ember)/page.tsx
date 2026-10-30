@@ -1,8 +1,9 @@
 import EmberFooter from "@/components/ember/EmberFooter";
 import EmberNav from "@/components/ember/EmberNav";
-import TempLanding from "@/components/ember/TempLanding";
 import ForgeSection from "@/components/ember/forge/ForgeSection";
 import ForgeHero from "@/components/ember/hero/ForgeHero";
+import RequestSection from "@/components/ember/request/RequestSection";
+import RolesSection from "@/components/ember/roles/RolesSection";
 
 export default function Home() {
   return (
@@ -11,7 +12,8 @@ export default function Home() {
       <main>
         <ForgeHero />
         <ForgeSection />
-        <TempLanding />
+        <RolesSection />
+        <RequestSection />
       </main>
       <EmberFooter />
     </div>

@@ -3,19 +3,20 @@ import EmberLogo from "./EmberLogo";
 import {
   EARLY_ACCESS_HREF,
   EARLY_ACCESS_LABEL,
-  EMBER_AMBER,
-  EMBER_BORDER,
   EMBER_CONTAINER,
-  EMBER_TEXT_FAINT,
-  EMBER_TEXT_MUTED,
   FORGE_FOCUS,
   NAV_LINKS,
 } from "./emberTheme";
 
+const LINK_CLASS = `self-start text-sm text-forge-muted transition-colors hover:text-forge-heat-4 ${FORGE_FOCUS}`;
+const LABEL_CLASS = "text-[13px] font-semibold text-forge-text";
+
+// Shared by /, /pricing and /academies. Its rules sit inside the shared
+// container, like the landing sections' dividers.
 export default function EmberFooter() {
   return (
-    <footer className="border-t border-white/10">
-      <div className={`${EMBER_CONTAINER} py-12`}>
+    <footer className={EMBER_CONTAINER}>
+      <div className="border-t border-forge-line py-12">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-10">
           {/* Brand */}
           <div className="max-w-xs">
@@ -28,29 +29,16 @@ export default function EmberFooter() {
                 Ember
               </span>
             </Link>
-            <p
-              className="text-sm leading-relaxed"
-              style={{ color: EMBER_TEXT_MUTED }}
-            >
+            <p className="text-sm leading-relaxed text-forge-muted">
               Infrastructure for gamified learning academies.
             </p>
           </div>
 
           {/* Links */}
           <div className="flex flex-col gap-3">
-            <p
-              className="text-[10px] font-mono tracking-widest uppercase"
-              style={{ color: EMBER_TEXT_FAINT }}
-            >
-              Platform
-            </p>
+            <p className={LABEL_CLASS}>Platform</p>
             {NAV_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="text-sm transition-colors hover:text-white"
-                style={{ color: EMBER_TEXT_MUTED }}
-              >
+              <Link key={link.label} href={link.href} className={LINK_CLASS}>
                 {link.label}
               </Link>
             ))}
@@ -58,34 +46,21 @@ export default function EmberFooter() {
 
           {/* Academies */}
           <div className="flex flex-col gap-3">
-            <p
-              className="text-[10px] font-mono tracking-widest uppercase"
-              style={{ color: EMBER_TEXT_FAINT }}
-            >
-              Academies
-            </p>
-            <Link
-              href="/academies/cood"
-              className="text-sm transition-colors hover:text-white"
-              style={{ color: EMBER_TEXT_MUTED }}
-            >
+            <p className={LABEL_CLASS}>Academies</p>
+            <Link href="/academies/cood" className={LINK_CLASS}>
               COOD
             </Link>
             <Link
               href={EARLY_ACCESS_HREF}
-              className="text-sm transition-colors"
-              style={{ color: EMBER_AMBER }}
+              className={`self-start text-sm text-forge-heat-3 transition-colors hover:text-forge-heat-4 ${FORGE_FOCUS}`}
             >
               {EARLY_ACCESS_LABEL} →
             </Link>
           </div>
         </div>
 
-        <div
-          className="mt-10 pt-6 border-t"
-          style={{ borderColor: EMBER_BORDER }}
-        >
-          <span className="text-sm" style={{ color: EMBER_TEXT_FAINT }}>
+        <div className="mt-10 pt-6 border-t border-forge-line">
+          <span className="text-sm text-forge-quiet">
             © {new Date().getFullYear()} Ember. All rights reserved.
           </span>
         </div>

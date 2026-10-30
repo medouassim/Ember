@@ -5,6 +5,8 @@ import { Bot, Send, Sparkles, X } from "lucide-react";
 import axios from "axios";
 import api from "@/lib/api";
 import { useJimmyContext } from "@/lib/jimmy-context";
+import { useAcademy } from "@/lib/academy-context";
+import { tutorName as getTutorName } from "@/lib/tutorName";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -19,6 +21,7 @@ export default function JimmyPanel({
   onClose: () => void;
 }) {
   const { context } = useJimmyContext();
+  const tutorName = getTutorName(useAcademy());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -58,10 +61,10 @@ export default function JimmyPanel({
         setError(
           err.response?.data?.message ||
             err.response?.data?.error ||
-            "Jimmy's having trouble responding. Try again."
+            `${tutorName} is having trouble responding. Try again.`
         );
       } else {
-        setError("Jimmy's having trouble responding. Try again.");
+        setError(`${tutorName} is having trouble responding. Try again.`);
       }
     } finally {
       setLoading(false);
@@ -71,7 +74,7 @@ export default function JimmyPanel({
   return (
     <div
       role="dialog"
-      aria-label="Jimmy AI tutor chat"
+      aria-label={`${tutorName}, AI tutor chat`}
       aria-hidden={!isOpen}
       className={`fixed bottom-24 right-6 z-50 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-8rem)] rounded-3xl border border-border bg-surface shadow-2xl flex flex-col overflow-hidden transition-all duration-300 origin-bottom-right ${
         isOpen
@@ -87,13 +90,13 @@ export default function JimmyPanel({
         <div className="relative flex items-center gap-3">
           <div className="grid w-9 h-9 place-items-center rounded-xl bg-white/15 border border-white/20"><Bot size={19} className="text-white" /></div>
           <div>
-            <span className="font-bold text-white block leading-none">Jimmy</span>
+            <span className="font-bold text-white block leading-none">{tutorName}</span>
             <span className="text-[11px] text-white/75">Your learning companion</span>
           </div>
         </div>
         <button
           onClick={onClose}
-          aria-label="Close Jimmy"
+          aria-label={`Close ${tutorName}`}
           className="relative grid w-8 h-8 place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors"
         >
           <X size={18} />
@@ -158,7 +161,7 @@ export default function JimmyPanel({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask Jimmy..."
+          placeholder={`Ask ${tutorName}...`}
           disabled={loading}
           className="flex-1 px-4 py-2.5 rounded-xl bg-background border border-border text-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50 transition-shadow"
         />

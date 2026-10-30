@@ -8,6 +8,19 @@ import type {
 const DEFAULT_TUTOR_NAME = "Tutor";
 
 /**
+ * The name the tutor goes by: the owner's choice once they've configured the
+ * tutor, otherwise "Tutor". The prompt, the chat responses and the rate-limit
+ * message all use this, and the client mirrors it (lib/tutorName.ts).
+ */
+export function tutorDisplayName(
+  academy: Pick<IAcademy, "aiTutorName" | "aiTutorConfigured">
+): string {
+  return academy.aiTutorConfigured
+    ? academy.aiTutorName?.trim() || DEFAULT_TUTOR_NAME
+    : DEFAULT_TUTOR_NAME;
+}
+
+/**
  * The overall attitude behind every reply — the posture the tutor takes toward
  * the student, independent of vocabulary or joke frequency.
  */
@@ -66,9 +79,7 @@ export function buildTutorPrompt(academy: IAcademy): string {
   // An unconfigured academy gets a deliberately neutral tutor rather than
   // somebody else's personality — the owner hasn't chosen a voice yet.
   const isConfigured = academy.aiTutorConfigured;
-  const tutorName = isConfigured
-    ? academy.aiTutorName?.trim() || DEFAULT_TUTOR_NAME
-    : DEFAULT_TUTOR_NAME;
+  const tutorName = tutorDisplayName(academy);
 
   const identity = isConfigured
     ? [

@@ -1,4 +1,7 @@
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import type { Request } from "express";
+import Academy from "../models/Academy.js";
+import { tutorDisplayName } from "../lib/buildTutorPrompt.js";
 
 // Global limiter — all routes
 export const globalLimiter = rateLimit({
@@ -12,13 +15,20 @@ export const globalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// AI limiter — Jimmy chat
+// AI limiter — tutor chat. Runs after CheckAuth, so the message can use the
+// student's academy's tutor name; only looked up once the limit is hit.
 export const aiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 20, // 20 messages per minute
-  message: {
-    success: false,
-    message: "Jimmy needs a breather. Try again in a minute 😄",
+  message: async (req: Request) => {
+    const academy = await Academy.findById(req.user?.academyId)
+      .select("aiTutorName aiTutorConfigured")
+      .lean();
+    const name = academy ? tutorDisplayName(academy) : "Your tutor";
+    return {
+      success: false,
+      message: `${name} needs a breather. Try again in a minute 😄`,
+    };
   },
   standardHeaders: true,
   legacyHeaders: false,

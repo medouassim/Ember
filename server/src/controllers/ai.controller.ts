@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { errorResponse, successResponse } from "../utils/responseFormatter.js";
 import groq, { TUTOR_MODEL } from "../config/groq.js";
 import Academy from "../models/Academy.js";
-import { buildTutorPrompt } from "../lib/buildTutorPrompt.js";
+import { buildTutorPrompt, tutorDisplayName } from "../lib/buildTutorPrompt.js";
 
 export async function chat(
   req: Request,
@@ -27,7 +27,7 @@ export async function chat(
       return;
     }
 
-    const tutorName = academy.aiTutorName || "Tutor";
+    const tutorName = tutorDisplayName(academy);
 
     // The stored type "quiz" is called a "checkpoint" everywhere students
     // see it — say the same to the model so the tutor uses that word too.

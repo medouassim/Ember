@@ -3,6 +3,7 @@
 import { JSX, useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { useAcademy } from "@/lib/academy-context";
 
 import { IconWand, IconBolt, IconWing, IconFist, IconEye, IconRocket } from "./UniverseIcons";
 
@@ -40,7 +41,7 @@ const ITEMS: Item[] = [
   { el: "code", content: "&&", top: "50%", left: "10%", color: "#525252", size: "12px", duration: 6, delay: 1.6, driftY: 8, driftRotate: 0 },
   { el: "code", content: "//", top: "52%", right: "13%", color: "#525252", size: "13px", duration: 5, delay: 1.2, driftY: 8, driftRotate: 0 },
 
-  { el: "code", content: "const cood = () =>", top: "6%", left: "28%", color: "var(--color-primary)", size: "14px", duration: 6.5, delay: 0.5, driftY: 8, driftRotate: 0 },
+  { el: "code", content: "const {academy} = () =>", top: "6%", left: "28%", color: "var(--color-primary)", size: "14px", duration: 6.5, delay: 0.5, driftY: 8, driftRotate: 0 },
   { el: "code", content: "npm run dev", top: "90%", left: "30%", color: "#525252", size: "13px", duration: 5.5, delay: 1.3, driftY: 8, driftRotate: 0 },
   { el: "code", content: "</>", top: "18%", left: "20%", color: "var(--color-text-muted)", size: "16px", duration: 6, delay: 0.7, driftY: 10, driftRotate: 0 },
   { el: "code", content: "git commit -m", top: "8%", right: "28%", color: "var(--color-secondary)", size: "13px", duration: 6, delay: 1.5, driftY: 8, driftRotate: 0 },
@@ -54,8 +55,16 @@ const ITEMS: Item[] = [
   { el: "code", content: "!== null", top: "76%", right: "10%", color: "#525252", size: "13px", duration: 5, delay: 0.4, driftY: 8, driftRotate: 0 },
 ];
 
+// The academy's slug as a JS identifier for the "const … = () =>" snippet:
+// "tech-pixou" → "techPixou"; a leading digit gets an underscore.
+function slugToIdentifier(slug: string): string {
+  const camel = slug.replace(/[^a-zA-Z0-9]+(.)?/g, (_, c: string | undefined) => (c ? c.toUpperCase() : ""));
+  return /^[0-9]/.test(camel) ? `_${camel}` : camel;
+}
+
 export default function HeroAtmosphere() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const identifier = slugToIdentifier(useAcademy().slug);
 
   useGSAP(() => {
     const nodes = gsap.utils.toArray<HTMLElement>(".atmo-item");
@@ -98,7 +107,7 @@ export default function HeroAtmosphere() {
               className="font-mono"
               style={{ fontSize: item.size }}
             >
-              {item.content}
+              {item.content?.replace("{academy}", identifier)}
             </span>
           )}
         </div>

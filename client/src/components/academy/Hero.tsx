@@ -268,7 +268,7 @@ export default function Hero() {
           <span className="w-2.5 h-2.5 rounded-full bg-[#E14011]/70" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#F5C518]/70" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]/70" />
-          <span className="ml-2 text-[#525252]">student@cood</span>
+          <span className="ml-2 text-[#525252]">student@{academy.slug}</span>
         </div>
         <p className="text-text-muted mb-1">
           RANK: <span className="text-white capitalize">{terminalRank}</span>

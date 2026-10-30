@@ -7,6 +7,7 @@ import Link from "next/link"
 import { ArrowRight, Bot } from "lucide-react"
 import { useParams } from "next/navigation"
 import { useEffect, useState } from "react"
+import { useAcademy } from "@/lib/academy-context"
 
 export default function SettingsPage() {
     const [pathName, setPathName] = useState("")
@@ -28,6 +29,7 @@ export default function SettingsPage() {
 
     const params = useParams()
     const academySlug = params.academySlug as string
+    const { name: academyName } = useAcademy()
 
     useEffect(() => {
         async function fetchSettings() {
@@ -164,7 +166,7 @@ export default function SettingsPage() {
                                 type="text"
                                 value={tagline.highlight}
                                 onChange={(e) => updateTagline("highlight", e.target.value)}
-                                placeholder="Cood"
+                                placeholder={academyName}
                                 className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow"
                             />
                         </div>

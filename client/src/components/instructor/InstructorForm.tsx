@@ -158,7 +158,7 @@ export default function InstructorForm() {
           onChange={(e) => handleChange("email", e.target.value)}
           required
           className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary transition-colors"
-          placeholder="instructor@cood.dev"
+          placeholder="instructor@example.com"
         />
       </div>
 

@@ -91,7 +91,7 @@ export default function AcceptedAcademyModal({
 
         <p className="text-xs mb-5" style={{ color: EMBER_TEXT_FAINT }}>
           Share these credentials with the new academy owner — this password
-          is only shown once and can't be retrieved again.
+          is only shown once and can&apos;t be retrieved again.
         </p>
 
         <div className="flex gap-2">

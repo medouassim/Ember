@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { getToken } from "@/lib/auth";
 import { useUser } from "@/lib/hooks/useUser";
 
-// For public pages (landing, hero) that render outside AuthProvider.
-// Token presence is only checked after mount so the first client render
-// matches the server-rendered HTML (localStorage isn't available during SSR).
-export function useOptionalUser() {
-  const [hasToken, setHasToken] = useState(false);
+// No subscription: nothing signals a login or logout here, as before.
+const subscribe = () => () => {};
 
-  useEffect(() => {
-    setHasToken(!!getToken());
-  }, []);
+// For public pages (landing, hero) that render outside AuthProvider.
+// The server snapshot is false, so hydration matches the server-rendered HTML
+// (localStorage isn't available during SSR); the client then reads the token.
+export function useOptionalUser() {
+  const hasToken = useSyncExternalStore(subscribe, () => !!getToken(), () => false);
 
   const { data: user } = useUser(hasToken);
   return { isLoggedIn: hasToken, user };

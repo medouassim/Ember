@@ -1,7 +1,7 @@
 "use client";
 
 import { useInquiries } from "@/lib/hooks/useInquiries";
-import { useAcademies } from "@/lib/hooks/useAcademies";
+import { useAdminAcademies } from "@/lib/hooks/useAdminAcademies";
 import { Building2, CheckCircle2, Inbox, Layers3, XCircle } from "lucide-react";
 import { ACCEPTED_GREEN, REJECTED_RED } from "./inquiryStatusMeta";
 import {
@@ -38,7 +38,7 @@ export default function StatsOverview() {
   // No filters = fetch every inquiry, unfiltered — shares its cache entry
   // with DirectorySection's identical unfiltered call.
   const { data: inquiries, isLoading: inquiriesLoading } = useInquiries();
-  const { data: academies, isLoading: academiesLoading } = useAcademies();
+  const { data: academies, isLoading: academiesLoading } = useAdminAcademies();
 
   const total = inquiries?.length ?? 0;
   const newCount = inquiries?.filter((i) => i.status === "new").length ?? 0;

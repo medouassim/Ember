@@ -6,15 +6,79 @@ import User from "../models/User.js";
 import StudentProfile from "../models/StudentProfile.js";
 import Path from "../models/Path.js";
 import Lesson from "../models/Lesson.js";
+import { validHexColor } from "../utils/hexColor.js";
 
+// The schema's default tagline, which every academy gets until its owner sets
+// one. It isn't theirs, so the public directory leaves it out.
+const DEFAULT_TAGLINE = new Academy().toObject().tagline;
+
+type Tagline = { prefix?: string; highlight?: string; suffix?: string };
+
+function publicTagline(tagline: Tagline | undefined): Required<Tagline> | undefined {
+  if (!tagline) return undefined;
+  const t = {
+    prefix: tagline.prefix?.trim() ?? "",
+    highlight: tagline.highlight?.trim() ?? "",
+    suffix: tagline.suffix?.trim() ?? "",
+  };
+  const isDefault =
+    t.prefix === DEFAULT_TAGLINE.prefix.trim() &&
+    t.highlight === DEFAULT_TAGLINE.highlight.trim() &&
+    t.suffix === DEFAULT_TAGLINE.suffix.trim();
+  return isDefault || !(t.prefix || t.highlight || t.suffix) ? undefined : t;
+}
+
+/**
+ * Public, unauthenticated: the directory on /academies. Only public fields
+ * leave here: name, slug, subject (pathName), the tagline if the owner set
+ * one, and the theme's primary and secondary colours if they are valid hex.
+ * No ids, owners or plans; the admin dashboard has its own route.
+ */
 export async function getAcademies(
   req: Request,
   res: Response,
   next: NextFunction
 ) {
   try {
-    // Only the owner's username is populated (never email) — this is a
-    // public, unauthenticated endpoint.
+    // Hydrated, not lean: academies that never saved a theme or tagline get
+    // the schema defaults, as on their own pages.
+    const academies = await Academy.find().select(
+      "name slug pathName tagline theme.primaryColor theme.secondaryColor"
+    );
+
+    const publicAcademies = academies.map((academy) => {
+      const tagline = publicTagline(academy.tagline);
+      const primaryColor = validHexColor(academy.theme?.primaryColor);
+      const secondaryColor = validHexColor(academy.theme?.secondaryColor);
+      return {
+        name: academy.name,
+        slug: academy.slug,
+        pathName: academy.pathName,
+        ...(tagline ? { tagline } : {}),
+        theme: {
+          ...(primaryColor ? { primaryColor } : {}),
+          ...(secondaryColor ? { secondaryColor } : {}),
+        },
+      };
+    });
+
+    successResponse(res, publicAcademies, "Academies retrieved");
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Platform admin only (GET /admin/academies): what the admin dashboard lists,
+ * including the plan, the creation date and the owner's username (never the
+ * email).
+ */
+export async function getAcademiesForAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
     const academies = await Academy.find()
       .select("name slug pathName plan createdAt ownerId")
       .populate("ownerId", "username");

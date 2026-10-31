@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import platformAdminApi from "@/lib/platformAdminApi";
+import { ADMIN_ACADEMIES_KEY } from "@/lib/hooks/useAdminAcademies";
 
 export type InquiryStatus = "new" | "accepted" | "rejected" | "archived";
 
@@ -41,9 +42,8 @@ export type AcceptInquiryResult = {
 };
 
 const INQUIRIES_KEY = ["admin", "inquiries"];
-// Matches useAcademies.ts's queryKey — accepting an inquiry creates a real
-// academy, so that list needs to refetch too.
-const ACADEMIES_KEY = ["academies"];
+// Accepting an inquiry creates a real academy, so the admin's academy list
+// needs to refetch too.
 
 // Filters are sent to the server and included in the queryKey, so changing
 // any of them naturally triggers a refetch — no client-side filtering here.
@@ -91,7 +91,7 @@ export function useAcceptInquiry() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: INQUIRIES_KEY });
-      queryClient.invalidateQueries({ queryKey: ACADEMIES_KEY });
+      queryClient.invalidateQueries({ queryKey: ADMIN_ACADEMIES_KEY });
     },
   });
 }

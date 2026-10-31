@@ -9,6 +9,7 @@ import {
   getInquiries,
   updateInquiryStatus,
 } from "../controllers/inquiries.controller.js";
+import { getAcademiesForAdmin } from "../controllers/academies.controller.js";
 import { platformAdminAuth } from "../middleware/platformAdminAuth.js";
 import {
   validateBodySchema,
@@ -31,6 +32,7 @@ platformAdminRouter.post(
 );
 platformAdminRouter.get("/me", platformAdminAuth, checkPlatformAdmin);
 
+platformAdminRouter.get("/academies", platformAdminAuth, getAcademiesForAdmin);
 platformAdminRouter.get("/inquiries", platformAdminAuth, getInquiries);
 platformAdminRouter.patch(
   "/inquiries/:id",

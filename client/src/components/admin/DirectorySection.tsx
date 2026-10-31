@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useAcademies, type Academy } from "@/lib/hooks/useAcademies";
+import { useAdminAcademies, type AdminAcademy as Academy } from "@/lib/hooks/useAdminAcademies";
 import {
   useInquiries,
   useUpdateInquiryStatus,
@@ -382,7 +382,7 @@ export default function DirectorySection() {
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [acceptedResult, setAcceptedResult] = useState<AcceptInquiryResult | null>(null);
 
-  const { data: academies, isLoading: academiesLoading, isError: academiesError } = useAcademies();
+  const { data: academies, isLoading: academiesLoading, isError: academiesError } = useAdminAcademies();
   // Unfiltered — the merge, filtering, and sorting all happen client-side.
   const { data: inquiries, isLoading: inquiriesLoading, isError: inquiriesError } = useInquiries();
 

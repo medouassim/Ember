@@ -801,3 +801,31 @@ Per-academy lines and per-field totals; idempotent. Tested on a throwaway local 
 - **Session E, not verified:** Safari and Firefox; the admin dashboard against the real `/admin/academies` with a real admin login (checked with a faked admin session); the directory's error state with the API down.
 - `/academies` fetches from the Next server (`NEXT_PUBLIC_API_URL`), at build time and on regeneration, as the academy pages do.
 - The scrollbar colours apply to Chromium and Safari (`::-webkit-scrollbar`); Firefox draws its own, as before.
+
+## Session G plan
+
+Branch `feature/academy-landing`. Each academy builds its own landing look; COOD keeps its look through its own saved data. No `slug === "cood"` in app code (only the data script finds COOD by slug).
+
+**Data (server, `Academy`)**, all optional, validated by zod on `PUT /academies/settings`:
+- `location`: `{ place (≤60), latitude (-90…90) | null, longitude (-180…180) | null }`; both coordinates or neither.
+- `heroBackground`: `{ kind: "default" | "preset" | "image", presetId, image: { url, publicId } }`. Only ready preset ids are accepted (`server/src/utils/landingOptions.ts`). The image is set only by the upload route, never by the settings body.
+- `heroIcons`: `{ setId | null, names[] (≤8) }`, names from the allowlist, set ids from the known sets.
+- Neutral theme defaults (primary, secondary, muted), with measured contrast. Stored colours are untouched.
+
+**Upload**: `POST /academies/settings/hero-background` (owner, multer memory, field `image`, JPG/PNG/WebP, 3 MB) → Cloudinary `ember/academy-backgrounds/{academyId}-{time}`, limited to 2560px; the old image is destroyed after the new one is saved. `DELETE /academies/settings/hero-background` removes it (and returns to the default if it was showing). Delivery: `f_auto,q_auto,c_limit,w_…` with a srcset. Tested only against a local mock of the Cloudinary API (`upload_prefix`), never the real service.
+
+**Client**:
+- `components/academy/backgrounds/`: registry of 10 slots (`code` ready; `preset-2`…`preset-10` placeholders, `ready: false`), each with id, name, thumbnail, component; README with the contract; `NeutralBackground` (default glow from the theme), `ImageBackground` (+ scrim), `HeroBackground` (picks one; anything unknown falls back to the default).
+- "Code" preset = HeroAtmosphere's code fragments, as a server-rendered component with CSS drift (reduced motion: still). The location line leaves it. The `0x7C3AED` fragment shows the academy's own primary colour.
+- `components/academy/icons/`: the lucide allowlist (~150), the sets, `HeroIcons` (8 fixed slots, aria-hidden, CSS drift, still under reduced motion), rendered on the server so the landing doesn't ship the allowlist.
+- Hero: location line from the setting (`formatLocation`), background and icons passed in from the server page, orb colour from the theme.
+- Settings page: Location, Background (grid, upload, remove, default) and Icons (set, searchable picker, selection with remove buttons); the live preview gains a scaled miniature of the hero.
+
+**Migration**: `server/src/scripts/migrateCoodLanding.ts`, `npm run migrate:cood-landing -- --dry-run`: COOD's location, the Code preset, COOD's six hero icons (as lucide names), and (sweep) its path card labels, icons and tags where they are empty. Idempotent. Run only on a throwaway local MongoDB.
+
+**Sweep** of `components/academy/**` and the landing page; changes logged under decisions.
+
+**Verify**: typecheck client and server, lint the changed folders, `next build`, bundle before/after, screenshots (COOD before/after migration, defaults, place only, coordinates, Code preset, custom image incl. a very bright one with measured contrast), keyboard and reduced motion.
+
+## Session G decisions to review
+

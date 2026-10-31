@@ -11,6 +11,7 @@ Session C (done): the lower sections. "One academy, three roles" around the thre
 Session D (done): parked fixes. Academies show their own identity everywhere (no Ember, no COOD); emails name the academy and link from APP_URL; Ember pages no longer take academy colours; one honest plan on /pricing; a script to hand COOD's seeded content to an instructor; dead code (hints, refreshers, review fields, duels) and the last lint errors removed.
 Session E (done): /academies in the forge style, each card glowing in its academy's own colour; the public GET /academies serves public fields only.
 Session F (done): neutral academy defaults (no COOD tagline or subject) with fallbacks and a reset script; /academies cached with 60-second revalidation.
+Session G (done, branch `feature/academy-landing`): each academy builds its own landing hero (location, background presets or an uploaded image, icons) from its settings; neutral theme defaults; COOD keeps its look through its own saved data (migration script).
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -795,8 +796,15 @@ Per-academy lines and per-field totals; idempotent. Tested on a throwaway local 
 - **To do on Atlas (by you):** run `reassign:seeded-content` with `INSTRUCTOR_EMAIL` (dry run first), and `cleanup:legacy-fields` (dry run first). Set `APP_URL` wherever `NODE_ENV` isn't "development", or the server won't start.
 - **Session D, not verified:** emails actually delivered by Resend (only rendered); the rate-limit message with a real 429; a real sign-in (the sidebar screenshots used a fake student for the browser's own API calls; the academies and themes were real); a frozen tab's completion after it is shown again (headless keeps a once-frozen page hidden); Safari and Firefox.
 - **To do on Atlas (by you):** `npm run reset:cood-defaults -- --dry-run`, then without the flag.
-- **Theme colour defaults** are still COOD's `#7C3AED` → `#E14011`; every academy that never saved a theme shows them.
-- **COOD's location on every academy:** the academy hero hard-codes "LOC: 36.2641° N, 2.7539° E · Médéa, DZ". The atmosphere's code snippets and the coding-flavoured terminal card are also COOD's style on every academy.
+- ~~Theme colour defaults are still COOD's~~ Session G: neutral `#2563EB` → `#0F766E` for new academies. Existing academies keep their stored colours, including old copies of COOD's pair (`reset:cood-defaults` counts them).
+- ~~COOD's location on every academy~~ Session G: the location, background, icons and terminal card come from each academy's settings.
+- **Session G open items:**
+  - Logged-out visitors see "Failed to load paths." on every academy landing, because `GET /paths` requires a login. It needs a public, academy-scoped paths endpoint, which is your decision.
+  - The hero on phones: the 8xl title overflows at 390px, the navbar crowds, and the progress card covers the location line.
+  - Hero text below AA, unchanged by this session: "scroll to begin" and "starts" are `#525252` (2.1–2.5:1); the gradient title over the primary-coloured orb is about 1.5:1 at the orb's peak (COOD 1.47:1). Switching the two greys to the muted colour would give 5.63:1 on the default theme, a little lighter on COOD.
+  - The gradient title's descenders (y, g) are clipped by `leading-none` ("Academy", "Only"). COOD's title has none.
+  - GSAP warns "target null" (`pathsRef` is never attached to an element) and ".path-card not found" before the paths load.
+  - Instructors' new-path default accent is still `#7C3AED` (`PathForm`), and the settings' subject placeholder is "coding". Both are examples, left alone.
 - **Session F, not verified:** the real Atlas data (the script ran only on a throwaway copy); `error.tsx` rendering at runtime (with ISR the cached page or the built note always answered); a long academy name in the 8xl hero fallback on phones.
 - **Session E, not verified:** Safari and Firefox; the admin dashboard against the real `/admin/academies` with a real admin login (checked with a faked admin session); the directory's error state with the API down.
 - `/academies` fetches from the Next server (`NEXT_PUBLIC_API_URL`), at build time and on regeneration, as the academy pages do.
@@ -855,3 +863,71 @@ Each one is the option that seemed safest and easiest to change later. Numbers a
 22. **The migration fills only empty values and never overwrites the owner's choices.** Caveat: if COOD's owner later clears the icons or picks the default background, running it again would fill them back in, so run it once, right after deploying. It also writes COOD's violet, orange and `#737373` wherever COOD never stored them, so the new defaults can't recolour COOD.
 23. **Location:** both coordinates or neither (server and form). The line is "LOC: …" only when coordinates are set. Without them it shows the bare place, as specified.
 24. **Scrim** (`heroScrim()`): the background colour at 72% over the whole image, a near-solid 92% ellipse behind the headline (55% × 60%, solid to 70%), and 80% fading over the top 140px under the navbar. Measured on a white image: see the report.
+25. **Academy pages paint in their own colours from the first frame.** The academy layout renders the `--color-*` variables on a `display: contents` wrapper, on the server. Before, every academy flashed `globals.css`'s fallback until `AcademyProvider` ran, and that fallback was COOD's violet and orange; it is now the neutral default. `AcademyProvider` still writes to `<html>`, as before, for the body and anything portalled.
+26. **Path card icons load one at a time.** The 159-entry loader map is a separate chunk, so visitors (who see no path cards) never download it.
+27. **The settings page's old preview card uses the landing's own fallback** ("Welcome to {name}") instead of the "Opening words / Highlighted word / Closing words" placeholders, so it agrees with the new hero miniature beside it.
+28. **Placeholder thumbnails are plain hatching, labelled "Coming soon".** Their cards are disabled radios.
+29. **The hero's phone layout is unchanged.** The 8xl title overflows at 390px, and the progress card covers the location line. Both predate this session (see open items).
+
+## Session G report
+
+### Built
+
+- **Server.** `Academy.location`, `heroBackground` and `heroIcons`, with zod validation (`server/src/utils/landingOptions.ts` holds the allowed ids and names). Owner-only `POST` / `DELETE /academies/settings/hero-background` (multer in memory, JPG/PNG/WebP checked by MIME type and by magic bytes, 3 MB, Cloudinary with a unique public id, old image destroyed after the new one is saved). Neutral theme defaults. Optional `Path.label` and `Path.icon`.
+- **Client, landing.** `components/academy/backgrounds/`: `registry.ts` (10 slots: `code` ready, `preset-2`…`preset-10` placeholders), `CodeBackground`, `NeutralBackground`, `ImageBackground` + `heroScrim()`, `PlaceholderBackground`, `HeroBackground` and `README.md`. `components/academy/icons/`: `iconAllowlist.ts` (159 names in 7 groups), `iconSets.ts` (6 sets of 8), `iconComponents.ts`, `HeroIcons.tsx` (server-rendered, 8 slots), `LazyHeroIcon.tsx` + `iconLoaders.ts`. `drift.module.css`. `lib/academyLanding.ts` (`formatLocation`, `safeTheme`, `cloudinaryImageUrl`, `DEFAULT_THEME`). `lib/getAcademy.ts` (shared, `cache()`d). `Hero.tsx` takes `background`, `icons` and `statsCard` from the server page. Removed: `HeroAtmosphere.tsx`, `UniverseIcons.tsx`.
+- **Client, settings.** `components/academy/settings/`: `LocationFields`, `BackgroundPicker`, `IconPicker`, `HeroPreview` (the real hero composition at 1280 × 800, scaled) and `landingForm.ts`. Path form: card label and icon.
+- **Migration.** `server/src/scripts/migrateCoodLanding.ts`, `npm run migrate:cood-landing -- --dry-run`.
+- **Sweep** (decisions 13–16, 20, 21, 25): the orb's dark violet, the hard-coded location line, `0x7C3AED`, the terminal card and "HOUSE", the path flavour map keyed to COOD's slugs (labels, tags, glyphs, fake locks), "Choose your universe / … developer.", "Pick a universe", the COOD placeholders and initial theme in settings, and the COOD colours in the global fallback. Nothing in app code tests a slug; only the migration script finds COOD by slug. Checked: `Navbar`, `FloorMap`, `AcademyFloorMapSection` and the landing page have nothing else COOD-specific.
+
+### Verified (this machine, headless Chrome 156, throwaway local MongoDB 7.0.24, Cloudinary mocked)
+
+- **Typecheck:** server `tsc` and client `tsc` pass. **Lint:** `eslint` reports no problems on `components/academy`, `components/instructor`, `components/app/SocialIcons.tsx`, `app/academies/[academySlug]`, `lib` and `types`. The server has no linter configured. **`next build`:** passes.
+- **API** (local, 31 cases), with the expected result in every case:
+  - Valid settings save: place only, coordinates, the Code preset, the default, 8 icons, no icons.
+  - Refused with the field's message: latitude 91, longitude −181, only one coordinate, a coordinate sent as a string, a 61-character place, `preset-2`, an unknown preset, a preset without an id, an unknown kind, "image" before any upload, 9 icons, an unknown icon, a duplicate icon, an unknown set. An image URL sent in the body is ignored.
+  - Uploads: a text file named `.png` is refused by its bytes, a 4.2 MB PNG gets "3MB or smaller", a wrong MIME type and a wrong field name are refused. A good upload shows the image. Switching to a preset keeps the stored image, and switching back works. Replacing destroys the old public id (mock log). Removing destroys it and returns to the default. No token gets 401.
+  - Path `label` (40 characters max) and `icon` (allowlist or empty), checked against the schema.
+- **Migration** (local copy shaped like pre-Session-G COOD: old stored colours, no landing fields, no card fields). The dry run lists 3 academy settings (4 fields) and 18 path fields and writes nothing. Applied, the same. A second run sets 0. With COOD's muted colour unset, it writes `#737373` once and then nothing. A remote URI is refused by the test harness's guard (exit 99).
+- **Screenshots** (1440 × 900 unless noted; in the session scratchpad, `shots/`):
+  - COOD before the session: `01-cood-before.png`, `01c-…1280x720.png`.
+  - COOD on the new code before the migration (neutral glow, no location, plain card): `04-…`.
+  - COOD after the migration: `05-…`, `05c-…`, `05r-…` (reduced motion). Pixel diff against before: 2.03% of pixels differ by more than 8/255 and 0.16% by more than 40/255 (2.78% / 0.16% at 1280 × 720). Every difference is expected: drift phase, the lucide glyph drawings, `#F5F5F5` instead of white, the muted location line, "PATH" (`diff-cood-1440.png`).
+  - COOD path cards before and after: `02-…`, `06-…`. Same labels, tags and watermarks, now from the paths' own data; no locks; the new heading.
+  - New academy with defaults: `07-…`, `07r-…`. Place only (`Lyon, FR`): `08-…`. Coordinates with S/W (`LOC: 33.0472° S, 71.6127° W · Valparaíso, CL`): `09-…`. Code preset on a new academy (blue/teal, `const codePreset`, `0x2563EB`, its own icons, terminal card): `10-…`. Custom image: `11-…`. Pure-white image: `12-…`, `12c-…1280x720`. Junk stored values (unready preset, unknown or duplicate icons, latitude 123): `13-…` renders the default, the two valid icons and the place only. Phone: `14-custom-image-390.png`.
+  - Settings page: `20a/b/c-…`. Keyboard steps: `21`–`27`. End-to-end owner flow: `30`–`34`.
+- **Text contrast on the pure-white image** (pixels behind each text box, sampled with the text hidden; default theme):
+  - Location line: 5.34:1 (5.43–5.47:1 on the plain default).
+  - Title's plain line: 7.24:1 at the orb's peak (9.07–14.97:1 elsewhere).
+  - Behind the centred text the composite stays rgb(16–19) against the background's 13.
+  - The gradient title over the hero's own primary-coloured orb measures 1.48:1 over the image and 1.49:1 on the plain background (COOD: 1.47:1). That's the existing orb design, not the image (open item).
+  - "scroll to begin" is `#525252`: 2.1–2.4:1 everywhere, as before (open item).
+- **Reduced motion:** COOD went from 25 moving elements (the old GSAP drift ignored the setting) to 0. The hero entrance shows its final state at once. The one remaining animation is the existing `animate-pulse` on the scroll hint.
+- **Keyboard:** background radios move with the arrow keys and skip the disabled placeholders, with a 2px outline on the card. Set buttons and icon toggles use Enter, with `aria-pressed`. Removing a chip moves focus to the next chip, then the search field when the list is empty (it fell to `<body>` before this fix). A bad latitude gets `aria-invalid` and a linked message. Upload works through the button and file picker. Save succeeds. The landing then shows `LOC: 38.7223° N, 9.1393° W · Lisbon, PT` over `…/f_auto,q_auto,c_limit,w_1600/…`.
+- **JS over the wire** (gzip/brotli as served, `next start`):
+
+  | Page | Before | After |
+  |---|---|---|
+  | COOD landing, logged out | 220.6 KB | 220.3 KB |
+  | COOD landing, logged in (6 path icons) | n/a | 230.6 KB |
+  | Settings | 181.3 KB | 202.1 KB |
+
+  Logged in adds 7 small chunks: the loader map and 6 icons. Settings carries the 159-icon allowlist, the pickers and the preview. The landing never ships the registry or the allowlist: the background and icons render on the server.
+
+### Not verified
+
+- Real Cloudinary: upload, destroy and `f_auto` delivery were tested only against a local mock of its API.
+- Atlas data; real devices; Safari and Firefox. `color-mix()` needs Safari 16.2+ and Firefox 113+.
+- A screen reader's reading of the pickers.
+- Frame rate on a real GPU. Headless Chrome here starts the hero at 0–3 frames per second for several seconds, the same on the baseline build (measured), probably the hero's large `blur()` filters in software rendering.
+- The instructor path form's new fields in a browser (typecheck and lint only; their API validation is tested).
+
+### Incident
+
+At the start of verification, your `npm run dev` API (`tsx watch`, `server/.env`, so Atlas) was already listening on 3030, which I hadn't checked. My test API couldn't bind, so my first captures read from yours: GET `/academies/cood`, a 404 for `/academies/fresh`, and `/paths` and `/users/me` refused with 401 or blocked by CORS. **Nothing was written**; those captures were deleted. I then stopped that server's child process, taking it for mine. `tsx watch` has since restarted it, and its health route answered 200 at the end. Everything after that used port 3031 against the local DB only.
+
+### What you need to do
+
+1. **Atlas:** `cd server; npm run migrate:cood-landing -- --dry-run`, check the lines, then run it without the flag. Run it once, right after deploying (decision 22). Until then COOD shows the neutral glow, no location line and the plain card.
+2. Review the decisions above, especially 1 (palette), 10 (lucide stand-ins for COOD's glyphs), 16 ("Path" instead of "House"), 20–21 (path cards and neutral copy) and 25.
+3. Design presets 2–10 (`components/academy/backgrounds/README.md`), and add each ready id on the server.
+4. Optionally, the Session G entries under "Open items and placeholders".

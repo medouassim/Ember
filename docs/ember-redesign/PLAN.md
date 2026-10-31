@@ -9,6 +9,7 @@ Session B (done): the React Three Fiber anvil inside `ForgeStage`, driven by the
 Session B.2 (done): drag to turn the anvil, fixed connector ends, the forged card raised above the anvil with a cooling edge and a flame hallmark.
 Session C (done): the lower sections. "One academy, three roles" around the three-tongue flame, with a small branding demo; the request section in two columns; the forge footer. The features cards, the COOD strip and TempLanding are gone.
 Session D (done): parked fixes. Academies show their own identity everywhere (no Ember, no COOD); emails name the academy and link from APP_URL; Ember pages no longer take academy colours; one honest plan on /pricing; a script to hand COOD's seeded content to an instructor; dead code (hints, refreshers, review fields, duels) and the last lint errors removed.
+Session E (done): /academies in the forge style, each card glowing in its academy's own colour; the public GET /academies serves public fields only.
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -22,7 +23,7 @@ client/src/app/
   (ember)/forge.css           forge tokens, the border-colour fix, keyframes, the scene layouts, the pre-paint guard, reduced-motion rules
   (ember)/page.tsx            /  : EmberNav → ForgeHero → ForgeSection → RolesSection → RequestSection → EmberFooter
   (ember)/pricing/page.tsx    /pricing  server: one early-access plan (Session D)
-  (ember)/academies/page.tsx  /academies (directory only)
+  (ember)/academies/page.tsx  /academies  server: the directory, fetched per request from the public GET /academies (Session E)
   (ember)/admin/layout.tsx    title "Admin" for /admin and /admin/login
   (ember)/admin/page.tsx, (ember)/admin/login/page.tsx
   academies/[academySlug]/**  academy surface, OUTSIDE the group (only layout.tsx touched: generateMetadata)
@@ -38,7 +39,8 @@ client/src/components/ember/
   SectionHeading.tsx    centred display heading + subline, shared by every landing section and /pricing; `as` = h2 (default) or h1
   gsapClient.ts         client: registers ScrollTrigger, DrawSVGPlugin and useGSAP once; import GSAP from here
   InquiryForm.tsx       client: the request form (fields, validation and request unchanged), forge tokens
-  EmberGrain.tsx, EmberSparks.tsx
+  academies/AcademyCard.tsx    server: one directory card (initial mark, name, subject, tagline, "Visit academy")
+  academies/academyColors.ts   plain module: hex validation, the hover colour with its contrast fallback, the mark's gradient and text colour
   roles/RolesSection.tsx    server: "One academy, three roles", id="roles": heading, flame, the three roles
   roles/ThreeTongues.tsx    server: the three-tongue mark as inline SVG (tokens only); exports ROLE_TONGUES and Role
   roles/RolesFlame.tsx      client: lights the tongues once on first view (IntersectionObserver)
@@ -614,6 +616,30 @@ All four errors fixed; `eslint src` reports none.
 - **useOptionalUser:** `useSyncExternalStore` with a `false` server snapshot, so hydration matches as before.
 - **AcceptedAcademyModal:** an escaped apostrophe.
 
+## Session E: the /academies directory
+
+### Public data only
+
+- **Public `GET /academies`** (no auth) returns, per academy: `name`, `slug`, `pathName`, `tagline` (only if the owner set one, see below) and `theme.primaryColor`/`theme.secondaryColor` (only if they are `#RGB` or `#RRGGBB`, `server/src/utils/hexColor.ts`). Before Session E it returned `_id`, `plan`, `createdAt` and the owner's id and username.
+- **Admin-only `GET /admin/academies`** (`platformAdminAuth`) serves what the dashboard lists (plan, creation date, owner username). `useAdminAcademies` replaces `useAcademies` in StatsOverview and DirectorySection, and accepting an inquiry invalidates its cache key. Measured: 401 without a token; the dashboard requests it and shows the owner.
+- **Tagline:** the schema's default ("It's All / Cood / Man!") is left out, since it isn't the academy's own. Measured: COOD and Physics send theirs; the four academies still on the default send none.
+- Not lean: academies that never saved a theme get the schema's default colours, as on their own pages.
+
+### Page
+
+- A server component (`metadata` title "Academies · Ember"), fetched per request with `cache: "no-store"`, so the route is dynamic. Shared container, `SectionHeading` as the h1.
+- Copy: "Explore academies" / "Every school running on Ember, each with its own paths, colors and AI tutor." The old subline said "its own … ranks", but the rank names are the same everywhere.
+- One card per academy (`AcademyCard`), the whole card a link to `/academies/{slug}`: the initial (`academyInitial`) on the academy's primary → secondary gradient, the name (20px semibold), the subject (13px muted), the tagline if set (15px muted), "Visit academy →". No numbers, no uppercase labels. Thin `forge-line-2` border on `forge-panel`, three columns from 1024px, two from 640px, one below.
+- Error state: the red box from Session D; empty state: "No academies yet."
+- Removed: GSAP reveals, the featured single-academy card, the plan badge, "A gamified learning academy, powered by Ember.", EmberGrain and EmberSparks.
+
+### Hover in the academy's colour
+
+- Each card sets `--academy-color` inline from its validated primary colour (`glowColor`). It falls back to `--forge-heat-3` when the colour is missing, invalid or under 3:1 against `--forge-bg` (too dark to show).
+- forge.css `.forge-academy-card`: on `:hover` and `:focus-visible` the border and a 28px outer glow (55% of the colour) take it, over 0.2s; none under reduced motion. The keyboard focus ring (`FORGE_FOCUS`) is drawn on top.
+- The mark always shows the gradient, so touch screens see the colour too. Its initial is 22px bold (large text, 3:1) in `forge-ink` or `forge-text`, whichever reads better on both ends: COOD 3.43:1, Physics 3.81:1, the fallback gradient 6.19:1.
+- Measured: COOD hovers `#7C3AED`, Physics `#DECACA`; both cool back on leave; `<html>` has no inline style before or after; reduced motion 0s; no sideways scroll at 1440, 390 and 360.
+
 ## Removed in A.3, and why
 
 - **Anvil in the hero** (the forge block, `--forge-card-w`, the anvil spacer): the hero returned to the old two-column layout.
@@ -629,7 +655,7 @@ All four errors fixed; `eslint src` reports none.
 
 1. Academy layout gets `generateMetadata` (title = academy name, no icon). /admin and /admin/login get the flame icon (via the group) and the "Admin" title.
 2. The nav's and footer's "How it works" links go to `/#how`, which is ForgeSection. The old strip and the old `#platform` section are gone.
-3. EmberGrain removed from `/` only; it stays on /academies (removed from /pricing in Session D, decision 46).
+3. EmberGrain removed from `/` (Session A), /pricing (Session D) and /academies (Session E); it and EmberSparks are deleted.
 4. Copy: "Spaced repetition review" became "floors that unlock in order", and the "Flexible plans" feature card became "Your own branding". Preview shows 320 XP, +50 XP, NEW RANK · Debugger, label "Focus streak".
 5. Pricing: only "Get started" renamed to "Request early access". "Get in touch", "Talk to us" and the plan lines are untouched.
 6. Components in `components/ember/`, pages in the `(ember)` route group, moved with `git mv` in their own commit.
@@ -679,6 +705,9 @@ All four errors fixed; `eslint src` reports none.
 45. (D) /pricing is one plan, "Early access: free", as the page's h1.
 46. (D) EmberGrain and EmberSparks are off /pricing (EmberSparks stays on /academies).
 47. (D) needsReview, reviewAt and getReviewInterval are removed; cleanupLegacyFields.ts removes them from old documents.
+48. (E) The public GET /academies serves only name, slug, subject, the owner's own tagline and valid hex colours; owner usernames are admin-only.
+49. (E) Directory cards glow in their academy's primary colour on hover and focus, with a heat fallback for missing or too-dark colours.
+50. (E) The directory subline reads "…each with its own paths, colors and AI tutor."
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -724,5 +753,7 @@ All four errors fixed; `eslint src` reports none.
 - **Session C, not verified:** real devices, Safari and Firefox (`:has()` needs Firefox 121 or Safari 15.4; older browsers lose only the hover link); a screen reader's reading of the demo; an actual form submission, by request (no database writes).
 - **To do on Atlas (by you):** run `reassign:seeded-content` with `INSTRUCTOR_EMAIL` (dry run first), and `cleanup:legacy-fields` (dry run first). Set `APP_URL` wherever `NODE_ENV` isn't "development", or the server won't start.
 - **Session D, not verified:** emails actually delivered by Resend (only rendered); the rate-limit message with a real 429; a real sign-in (the sidebar screenshots used a fake student for the browser's own API calls; the academies and themes were real); a frozen tab's completion after it is shown again (headless keeps a once-frozen page hidden); Safari and Firefox.
-- `components/academy/HowItWorks.tsx` is never rendered and still says "This is Cood"; delete it or fix it before using it.
+- **Default tagline leak:** the Academy schema's default tagline is "It's All / Cood / Man!", and four academies (Tech Pixou ×2, Kach Name, Languages) still show it on their own landing pages, to students. The directory hides it; the academy pages and the default itself are not fixed yet.
+- **Session E, not verified:** Safari and Firefox; the admin dashboard against the real `/admin/academies` with a real admin login (checked with a faked admin session); the directory's error state with the API down.
+- `/academies` is now a dynamic route, rendered per request; it needs the API reachable from the Next server (`NEXT_PUBLIC_API_URL`), as the academy pages already do.
 - The scrollbar colours apply to Chromium and Safari (`::-webkit-scrollbar`); Firefox draws its own, as before.

@@ -11,7 +11,7 @@ export function heroScrim(backgroundColor: string): string {
   const alpha = (percent: number) => `color-mix(in srgb, ${backgroundColor} ${percent}%, transparent)`;
   return [
     // behind the headline, the scroll hint and the location line
-    `radial-gradient(ellipse 48% 46% at 50% 50%, ${alpha(92)} 0%, ${alpha(92)} 62%, transparent 100%)`,
+    `radial-gradient(ellipse 55% 60% at 50% 50%, ${alpha(92)} 0%, ${alpha(92)} 70%, transparent 100%)`,
     // under the navbar
     `linear-gradient(to bottom, ${alpha(80)} 0, transparent 140px)`,
     alpha(72),

@@ -16,6 +16,7 @@
     "migrate:floors": "tsx src/scripts/migrateFloors.ts",
     "reassign:seeded-content": "tsx src/scripts/reassignSeededContent.ts",
     "cleanup:legacy-fields": "tsx src/scripts/cleanupLegacyFields.ts",
+    "reset:cood-defaults": "tsx src/scripts/resetCoodDefaults.ts",
     "eval:written": "tsx scripts/evalWritten.ts"
   },
   "keywords": [],

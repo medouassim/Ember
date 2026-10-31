@@ -343,3 +343,52 @@ export async function removeHeroBackgroundImage(
     next(error);
   }
 }
+
+/**
+ * Public, unauthenticated (GET /academies/:slug/paths): the academy landing's
+ * path cards for logged-out visitors. Card fields only, plus floor and lesson
+ * counts: no ids, no creator, no lessons or their content.
+ */
+export async function getPublicAcademyPaths(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const academy = await Academy.findOne({ slug: req.params.slug }).select("_id");
+    if (!academy) {
+      errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
+      return;
+    }
+
+    const [paths, lessonCounts] = await Promise.all([
+      Path.find({ academyId: academy._id })
+        .sort({ createdAt: 1 })
+        .select("name slug description accentColor goldColor lightColor tags label icon floors")
+        .lean(),
+      Lesson.aggregate<{ _id: unknown; count: number }>([
+        { $match: { academyId: academy._id } },
+        { $group: { _id: "$pathId", count: { $sum: 1 } } },
+      ]),
+    ]);
+    const lessonsByPath = new Map(lessonCounts.map((c) => [String(c._id), c.count]));
+
+    const publicPaths = paths.map((path) => ({
+      name: path.name,
+      slug: path.slug,
+      description: path.description,
+      accentColor: path.accentColor,
+      goldColor: path.goldColor,
+      lightColor: path.lightColor,
+      tags: path.tags ?? [],
+      label: path.label ?? "",
+      icon: path.icon ?? "",
+      floorCount: path.floors?.length ?? 0,
+      lessonCount: lessonsByPath.get(String(path._id)) ?? 0,
+    }));
+
+    successResponse(res, publicPaths, "Paths retrieved");
+  } catch (error) {
+    next(error);
+  }
+}

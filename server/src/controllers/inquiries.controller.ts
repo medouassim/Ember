@@ -186,7 +186,7 @@ export async function acceptInquiry(
       name: inquiry.academyName,
       slug,
       ownerId: owner._id,
-      // pathName falls back to the schema default ("coding")
+      // No subject or tagline yet: the owner sets them in Academy Settings.
     });
 
     owner.academyId = academy._id;

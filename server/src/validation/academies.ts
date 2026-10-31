@@ -10,7 +10,7 @@ export const createAcademySchema = z.object({
       /^[a-z0-9-]+$/,
       "Slug can only contain lowercase letters, numbers and hyphens",
     ),
-  pathName: z.string().min(2).max(40).default("coding"),
+  pathName: z.string().min(2).max(40).optional(),
 });
 
 export const academySlugParamsSchema = z.object({
@@ -19,8 +19,7 @@ export const academySlugParamsSchema = z.object({
 
 export const updateAcademySettingsSchema = z.object({
   // The academy's subject ("coding", "physics", ...). Same constraints as
-  // createAcademySchema, minus the default — omitting it here must leave the
-  // stored value alone rather than resetting it to "coding".
+  // createAcademySchema: omitting it leaves the stored value alone.
   pathName: z
     .string()
     .trim()

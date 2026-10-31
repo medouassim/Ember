@@ -73,7 +73,8 @@ const HUMOR_DESCRIPTIONS: Record<AiTutorHumor, string> = {
  */
 export function buildTutorPrompt(academy: IAcademy): string {
   const academyName = academy.name;
-  const subject = academy.pathName;
+  // Empty until the owner sets a subject; the lines below then stay general.
+  const subject = academy.pathName?.trim();
   const customDescription = academy.aiTutorCustomDescription?.trim();
 
   // An unconfigured academy gets a deliberately neutral tutor rather than
@@ -114,7 +115,9 @@ export function buildTutorPrompt(academy: IAcademy): string {
 
   const world = [
     `THE ${academyName.toUpperCase()} WORLD:`,
-    `- ${academyName} is a gamified learning platform for ${subject}`,
+    subject
+      ? `- ${academyName} is a gamified learning platform for ${subject}`
+      : `- ${academyName} is a gamified learning platform`,
     `- Students pick a path and climb it floor by floor — one concept, one challenge at a time`,
     `- Completing lessons earns XP, and XP moves them up through ranks`,
     `- Pomodoro sessions help students stay focused without burning out`,
@@ -154,7 +157,7 @@ export function buildTutorPrompt(academy: IAcademy): string {
     `- Casual greetings (hi, hello) get a short, warm reply — one sentence,`,
     `  no interrogation.`,
     `- If someone asks which path to choose, don't guess for them. Ask what pulls`,
-    `  them in: which part of ${subject} they're most curious about, what they'd want`,
+    `  them in: which part of ${subject || `what ${academyName} teaches`} they're most curious about, what they'd want`,
     `  to be able to build or understand by the end. Then recommend one specific`,
     `  path from ${academyName}'s catalogue based on what they tell you. Never turn`,
     `  this into a personality quiz or anything unrelated to what they're here to learn.`,

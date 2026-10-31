@@ -8,10 +8,6 @@ import Path from "../models/Path.js";
 import Lesson from "../models/Lesson.js";
 import { validHexColor } from "../utils/hexColor.js";
 
-// The schema's default tagline, which every academy gets until its owner sets
-// one. It isn't theirs, so the public directory leaves it out.
-const DEFAULT_TAGLINE = new Academy().toObject().tagline;
-
 type Tagline = { prefix?: string; highlight?: string; suffix?: string };
 
 function publicTagline(tagline: Tagline | undefined): Required<Tagline> | undefined {
@@ -21,17 +17,13 @@ function publicTagline(tagline: Tagline | undefined): Required<Tagline> | undefi
     highlight: tagline.highlight?.trim() ?? "",
     suffix: tagline.suffix?.trim() ?? "",
   };
-  const isDefault =
-    t.prefix === DEFAULT_TAGLINE.prefix.trim() &&
-    t.highlight === DEFAULT_TAGLINE.highlight.trim() &&
-    t.suffix === DEFAULT_TAGLINE.suffix.trim();
-  return isDefault || !(t.prefix || t.highlight || t.suffix) ? undefined : t;
+  return t.prefix || t.highlight || t.suffix ? t : undefined;
 }
 
 /**
  * Public, unauthenticated: the directory on /academies. Only public fields
- * leave here: name, slug, subject (pathName), the tagline if the owner set
- * one, and the theme's primary and secondary colours if they are valid hex.
+ * leave here: name, slug, subject (pathName), the tagline if there is one,
+ * and the theme's primary and secondary colours if they are valid hex.
  * No ids, owners or plans; the admin dashboard has its own route.
  */
 export async function getAcademies(

@@ -22,6 +22,12 @@ export default function Hero() {
   const terminalRef = useRef<HTMLDivElement>(null);
 
   const academy = useAcademy();
+  // The owner's tagline; until they set one, "Welcome to" + the academy's name
+  // in the same three-line layout. Empty parts aren't rendered.
+  const hasTagline = Boolean(academy.tagline.prefix.trim() || academy.tagline.highlight.trim() || academy.tagline.suffix.trim());
+  const tagline = hasTagline
+    ? academy.tagline
+    : { prefix: "Welcome to", highlight: academy.name, suffix: "" };
 
   // Logged out (or not yet resolved): the exact example data the terminal
   // has always shown. Logged in: swapped for the real thing once it loads —
@@ -230,7 +236,7 @@ export default function Hero() {
 
         {/* Main title */}
         <h1 className="main-title text-8xl font-black leading-none tracking-tight mb-0 opacity-0">
-          <span className="text-white block">{academy.tagline.prefix}</span>
+          {tagline.prefix.trim() && <span className="text-white block">{tagline.prefix}</span>}
           <span
             className="block italic"
             style={{
@@ -239,9 +245,9 @@ export default function Hero() {
               WebkitTextFillColor: "transparent",
             }}
           >
-            {academy.tagline.highlight}
+            {tagline.highlight}
           </span>
-          <span className="text-white block">{academy.tagline.suffix}</span>
+          {tagline.suffix.trim() && <span className="text-white block">{tagline.suffix}</span>}
         </h1>
 
         {/* Scroll indicator */}

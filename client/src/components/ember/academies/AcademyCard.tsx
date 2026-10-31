@@ -40,7 +40,7 @@ export default function AcademyCard({ academy }: { academy: PublicAcademy }) {
         </span>
         <div className="min-w-0">
           <h2 className="truncate text-xl font-semibold leading-snug text-forge-text">{academy.name}</h2>
-          <p className="text-[13px] leading-5 text-forge-muted capitalize">{academy.pathName}</p>
+          {academy.pathName && <p className="text-[13px] leading-5 text-forge-muted capitalize">{academy.pathName}</p>}
         </div>
       </div>
       {tagline && <p className="mt-4 text-[15px] leading-[1.6] text-forge-muted">{tagline}</p>}

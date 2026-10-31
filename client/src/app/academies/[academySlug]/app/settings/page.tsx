@@ -69,7 +69,8 @@ export default function SettingsPage() {
         setSuccess(false);
 
         try {
-            await api.put("/academies/settings", { pathName, tagline, heroSubtitle, theme });
+            // An empty subject isn't sent: it stays unset rather than failing validation.
+            await api.put("/academies/settings", { pathName: pathName.trim() || undefined, tagline, heroSubtitle, theme });
             setSuccess(true);
         } catch (err) {
             if (axios.isAxiosError(err)) {

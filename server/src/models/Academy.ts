@@ -21,10 +21,12 @@ const academySchema = new Schema<IAcademyDocument>({
         ref: "User",
         required: true
     },
+    // The subject ("physics", "languages", ...). Empty until the owner sets
+    // one; the tutor prompt and the pages have neutral fallbacks.
     pathName: {
         type: String,
-        required: true,
-        default: "coding"
+        trim: true,
+        default: ""
     },
     plan: {
         type: String,
@@ -40,10 +42,13 @@ const academySchema = new Schema<IAcademyDocument>({
         textMutedColor: { type: String, default: "#737373" },
         borderColor: { type: String, default: "#2E2E2E" }
     },
+    // Empty until the owner sets one: the academy landing page then shows
+    // "Welcome to" + the academy's name. (The old defaults were COOD's own
+    // "It's All Cood Man!"; scripts/resetCoodDefaults.ts clears stored copies.)
     tagline: {
-        prefix: { type: String, default: "It's All" },
-        highlight: { type: String, default: "Cood" },
-        suffix: { type: String, default: "Man!" }
+        prefix: { type: String, default: "" },
+        highlight: { type: String, default: "" },
+        suffix: { type: String, default: "" }
     },
     heroSubtitle: {
         type: String,

@@ -10,7 +10,7 @@ export default function AcademyFloorMapSection() {
   const { isLoggedIn, user } = useOptionalUser();
   // Learning state arrives nested on the user from /users/me.
   const activePathId = user?.studentProfile?.activePathId ?? null;
-  const { data: paths } = usePaths();
+  const { data: paths } = usePaths(isLoggedIn);
   const { data: progress, isLoading } = usePathProgress(
     isLoggedIn ? activePathId : null
   );

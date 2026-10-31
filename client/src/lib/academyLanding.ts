@@ -87,3 +87,74 @@ export function cloudinaryImageUrl(url: string, width: number): string | null {
 }
 
 export const HERO_IMAGE_WIDTHS = [960, 1600, 2560] as const;
+
+// ── Contrast (WCAG 2) ───────────────────────────────────────────────────────
+
+function hexToRgb(hex: string): [number, number, number] {
+  let h = hex.replace("#", "");
+  if (h.length === 3) h = [...h].map((c) => c + c).join("");
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+function rgbToHex(rgb: number[]): string {
+  return `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** sRGB mix: `amount` of `b` into `a` (0 → a, 1 → b). */
+export function mixHex(a: string, b: string, amount: number): string {
+  const [x, y] = [hexToRgb(a), hexToRgb(b)];
+  return rgbToHex(x.map((v, i) => v + (y[i] - v) * amount));
+}
+
+/**
+ * The colour itself if it reaches `min` against `against`; otherwise mixed in
+ * 5% steps toward black or white (whichever is farther from `against`) until it does.
+ */
+export function ensureContrast(color: string, against: string, min: number): string {
+  if (contrastRatio(color, against) >= min) return color;
+  const target = contrastRatio("#000000", against) > contrastRatio("#FFFFFF", against) ? "#000000" : "#FFFFFF";
+  for (let step = 1; step <= 20; step++) {
+    const candidate = mixHex(color, target, step / 20);
+    if (contrastRatio(candidate, against) >= min) return candidate;
+  }
+  return target;
+}
+
+/** Black or white, whichever reads better on every one of the given backgrounds (always ≥ 4.58:1 on one). */
+export function readableOn(...backgrounds: string[]): "#000000" | "#FFFFFF" {
+  const worst = (fg: string) => Math.min(...backgrounds.map((bg) => contrastRatio(fg, bg)));
+  return worst("#000000") >= worst("#FFFFFF") ? "#000000" : "#FFFFFF";
+}
+
+/** Small secondary text: the theme's muted colour, pulled toward AA (4.5:1) on `against` if it falls short. */
+export function readableMuted(theme: AcademyTheme, against = theme.backgroundColor): string {
+  if (contrastRatio(theme.textMutedColor, against) >= 4.5) return theme.textMutedColor;
+  for (let step = 1; step <= 20; step++) {
+    const candidate = mixHex(theme.textMutedColor, theme.textColor, step / 20);
+    if (contrastRatio(candidate, against) >= 4.5) return candidate;
+  }
+  return ensureContrast(theme.textColor, against, 4.5);
+}
+
+/**
+ * A path's accent on the card surface: its own colour when it shows (3:1, as a
+ * border or bar), else the academy's primary, secondary, then text colour.
+ */
+export function pathAccent(pathColor: string | undefined, theme: AcademyTheme): string {
+  const candidates = [pathColor?.trim() ?? "", theme.primaryColor, theme.secondaryColor];
+  const found = candidates.find((c) => HEX_COLOR.test(c) && contrastRatio(c, theme.surfaceColor) >= 3);
+  return found ?? ensureContrast(theme.textColor, theme.surfaceColor, 4.5);
+}

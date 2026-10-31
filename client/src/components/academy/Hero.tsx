@@ -48,7 +48,7 @@ export default function Hero({
   const { isLoggedIn, user } = useOptionalUser();
   // Learning state arrives nested on the user from /users/me.
   const profile = user?.studentProfile;
-  const { data: paths } = usePaths();
+  const { data: paths } = usePaths(isLoggedIn);
   const { data: progress } = usePathProgress(isLoggedIn ? profile?.activePathId : null);
 
   // Only students have a profile, so instructors/owners keep the example data.

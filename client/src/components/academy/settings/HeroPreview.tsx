@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AcademyHeroBackground, AcademyLocation, AcademyTagline, AcademyTheme } from "@/types/Academy";
-import { formatLocation, themeVariables } from "@/lib/academyLanding";
+import { ensureContrast, formatLocation, themeVariables } from "@/lib/academyLanding";
 import HeroBackground from "../backgrounds/HeroBackground";
 import { findReadyPreset } from "../backgrounds/registry";
 import HeroIcons from "../icons/HeroIcons";
@@ -73,7 +73,9 @@ export default function HeroPreview({
               <span
                 className="block italic"
                 style={{
-                  background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`,
+                  // Same title colours and halo as the landing hero.
+                  background: `linear-gradient(135deg, ${ensureContrast(theme.primaryColor, theme.backgroundColor, 3)}, ${ensureContrast(theme.secondaryColor, theme.backgroundColor, 3)})`,
+                  filter: `drop-shadow(0 0 1px ${theme.backgroundColor}) drop-shadow(0 0 4px ${theme.backgroundColor}) drop-shadow(0 0 12px ${theme.backgroundColor})`,
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                 }}

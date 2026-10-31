@@ -9,7 +9,7 @@ import { usePaths } from "@/lib/hooks/usePaths";
 import { usePathProgress } from "@/lib/hooks/usePathProgress";
 import { getRankProgress } from "@/lib/rank";
 import { useAcademy } from "@/lib/academy-context";
-import { formatLocation } from "@/lib/academyLanding";
+import { ensureContrast, formatLocation, readableMuted, safeTheme } from "@/lib/academyLanding";
 import type { HeroStatsCardStyle } from "./backgrounds/types";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -41,6 +41,18 @@ export default function Hero({
     : { prefix: "Welcome to", highlight: academy.name, suffix: "" };
   // "LOC: 36.2641° N, 2.7539° E · Médéa, DZ", just the place, or nothing.
   const locationLine = formatLocation(academy.location);
+
+  // Colours derived from the academy's theme so every hero text passes on any
+  // theme: small grey text at AA (4.5:1), the gradient title's two stops at 3:1
+  // (large text) on the background, and a halo in the background colour so the
+  // title also reads where it crosses the glowing orb.
+  const theme = safeTheme(academy.theme);
+  const quietText = readableMuted(theme);
+  const cardMuted = readableMuted(theme, theme.surfaceColor);
+  const titleFrom = ensureContrast(theme.primaryColor, theme.backgroundColor, 3);
+  const titleTo = ensureContrast(theme.secondaryColor, theme.backgroundColor, 3);
+  const bg = theme.backgroundColor;
+  const titleHalo = `drop-shadow(0 0 1px ${bg}) drop-shadow(0 0 4px ${bg}) drop-shadow(0 0 12px ${bg})`;
 
   // Logged out (or not yet resolved): the exact example data the terminal
   // has always shown. Logged in: swapped for the real thing once it loads —
@@ -208,7 +220,7 @@ export default function Hero({
   return (
     <section
       ref={sectionRef}
-      className="relative min-h-screen overflow-hidden grid place-items-center"
+      className="relative min-h-screen overflow-hidden grid grid-rows-[1fr_auto] sm:grid-rows-1 place-items-center"
     >
       {/* ── The academy's background (default glow, preset or image) ── */}
       <div className="hero-backdrop absolute inset-0">{background}</div>
@@ -247,7 +259,7 @@ export default function Hero({
           <p className="reveal-1 text-2xl font-light text-text-muted opacity-0">
             Your journey
           </p>
-          <p className="reveal-2 text-2xl font-light text-[#525252] opacity-0">
+          <p className="reveal-2 text-2xl font-light opacity-0" style={{ color: quietText }}>
             starts
           </p>
           <p className="reveal-3 text-2xl font-light text-text-muted opacity-0">
@@ -256,12 +268,13 @@ export default function Hero({
         </div>
 
         {/* Main title */}
-        <h1 className="main-title text-8xl font-black leading-none tracking-tight mb-0 opacity-0">
+        <h1 className="main-title text-[clamp(2.5rem,11vw,6rem)] [overflow-wrap:anywhere] font-black leading-none tracking-tight mb-0 opacity-0">
           {tagline.prefix.trim() && <span className="text-text block">{tagline.prefix}</span>}
           <span
             className="block italic"
             style={{
-              background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))",
+              background: `linear-gradient(135deg, ${titleFrom}, ${titleTo})`,
+              filter: titleHalo,
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
             }}
@@ -273,7 +286,7 @@ export default function Hero({
 
         {/* Scroll indicator */}
         <div className="scroll-indicator opacity-0 mt-16 flex flex-col items-center gap-2">
-          <span className="text-xs text-[#525252] font-mono tracking-widest uppercase">
+          <span className="text-xs font-mono tracking-widest uppercase" style={{ color: quietText }}>
             scroll to begin
           </span>
           <div className="w-px h-8 bg-linear-to-b from-[#525252] to-transparent animate-pulse" />
@@ -281,7 +294,7 @@ export default function Hero({
 
         {/* Location (the academy's own setting; hidden when unset) */}
         {locationLine && (
-          <p ref={coordsRef} className="opacity-0 mt-8 text-xs text-text-muted font-mono">
+          <p ref={coordsRef} className="opacity-0 mt-8 text-xs font-mono" style={{ color: quietText }}>
             {locationLine}
           </p>
         )}
@@ -290,15 +303,15 @@ export default function Hero({
       {/* Progress card: a terminal window with the Code preset, a plain card otherwise */}
       <div
         ref={terminalRef}
-        className={`absolute bottom-8 left-8 w-64 rounded-xl border border-border bg-[#111111]/90 p-4 text-xs opacity-0 ${statsCard === "terminal" ? "font-mono" : ""}`}
-        style={{ boxShadow: "0 0 30px color-mix(in srgb, var(--color-primary) 15%, transparent)" }}
+        className={`relative row-start-2 mb-8 w-64 rounded-xl border border-border p-4 text-xs opacity-0 sm:absolute sm:row-start-auto sm:bottom-8 sm:left-8 sm:mb-0 ${statsCard === "terminal" ? "font-mono" : ""}`}
+        style={{ background: `color-mix(in srgb, ${theme.surfaceColor} 92%, transparent)`, boxShadow: "0 0 30px color-mix(in srgb, var(--color-primary) 15%, transparent)" }}
       >
         {statsCard === "terminal" && (
           <div className="flex items-center gap-1.5 mb-3">
             <span className="w-2.5 h-2.5 rounded-full bg-[#E14011]/70" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#F5C518]/70" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]/70" />
-            <span className="ml-2 text-[#525252]">student@{academy.slug}</span>
+            <span className="ml-2" style={{ color: cardMuted }}>student@{academy.slug}</span>
           </div>
         )}
         {[
@@ -307,7 +320,7 @@ export default function Hero({
           ["Floor", terminalFloor, ""],
           ["Path", terminalHouse, ""],
         ].map(([label, value, extra], i, rows) => (
-          <p key={label} className={`text-text-muted ${i < rows.length - 1 ? "mb-1" : ""}`}>
+          <p key={label} className={i < rows.length - 1 ? "mb-1" : ""} style={{ color: cardMuted }}>
             {statsCard === "terminal" ? `${label.toUpperCase()}:` : `${label}:`}{" "}
             <span className={`text-text ${extra}`}>{value}</span>
           </p>

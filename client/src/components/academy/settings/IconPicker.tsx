@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { AcademyHeroIcons } from "@/types/Academy";
 import { HERO_ICON_COMPONENTS } from "../icons/iconComponents";
@@ -43,6 +43,24 @@ export default function IconPicker({
     if (selected.includes(name)) onChange({ ...value, names: selected.filter((n) => n !== name) });
     else if (!full) onChange({ ...value, names: [...selected, name] });
   }
+
+  // Removing a chip removes its button too: keep keyboard focus nearby (the
+  // next chip, else the previous one, else the search field).
+  const chipButtons = useRef(new Map<string, HTMLButtonElement>());
+  const searchRef = useRef<HTMLInputElement>(null);
+  const focusAfterRemoval = useRef<string | null>(null);
+  function removeChip(name: string) {
+    const index = selected.indexOf(name);
+    const rest = selected.filter((n) => n !== name);
+    focusAfterRemoval.current = rest[index] ?? rest[index - 1] ?? "";
+    toggle(name);
+  }
+  useEffect(() => {
+    const target = focusAfterRemoval.current;
+    if (target === null) return;
+    focusAfterRemoval.current = null;
+    (target ? chipButtons.current.get(target) : searchRef.current)?.focus();
+  }, [selected]);
 
   return (
     <div className="space-y-6">
@@ -89,7 +107,11 @@ export default function IconPicker({
                   <span className="text-sm text-white">{heroIconLabel(name)}</span>
                   <button
                     type="button"
-                    onClick={() => toggle(name)}
+                    ref={(el) => {
+                      if (el) chipButtons.current.set(name, el);
+                      else chipButtons.current.delete(name);
+                    }}
+                    onClick={() => removeChip(name)}
                     aria-label={`Remove ${heroIconLabel(name)}`}
                     className={`grid h-7 w-7 place-items-center rounded-lg text-text-muted hover:text-white hover:bg-surface ${FOCUS}`}
                   >
@@ -103,7 +125,10 @@ export default function IconPicker({
         {selected.length > 0 && (
           <button
             type="button"
-            onClick={() => onChange({ setId: null, names: [] })}
+            onClick={() => {
+              focusAfterRemoval.current = "";
+              onChange({ setId: null, names: [] });
+            }}
             className={`mt-3 text-xs text-text-muted underline underline-offset-2 hover:text-white rounded ${FOCUS}`}
           >
             Clear all icons
@@ -116,6 +141,7 @@ export default function IconPicker({
           Add icons
         </label>
         <input
+          ref={searchRef}
           id={`${id}-search`}
           type="search"
           value={query}

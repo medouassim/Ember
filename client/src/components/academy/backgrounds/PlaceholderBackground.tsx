@@ -10,14 +10,11 @@ export default function PlaceholderBackground({ theme }: BackgroundProps) {
 export function PlaceholderThumbnail({ theme }: BackgroundThumbnailProps) {
   return (
     <div
-      className="absolute inset-0 grid place-items-center text-[11px] font-medium"
+      className="absolute inset-0"
       style={{
         background: theme.surfaceColor,
-        color: theme.textMutedColor,
         backgroundImage: `repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, ${theme.borderColor} 60%, transparent) 8px 9px)`,
       }}
-    >
-      Coming soon
-    </div>
+    />
   );
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import AcademyCard, { type PublicAcademy } from "@/components/ember/academies/AcademyCard";
+import DirectoryUnavailable from "@/components/ember/academies/DirectoryUnavailable";
 import EmberFooter from "@/components/ember/EmberFooter";
 import EmberNav from "@/components/ember/EmberNav";
 import SectionHeading from "@/components/ember/SectionHeading";
@@ -7,14 +9,24 @@ import { EMBER_CONTAINER } from "@/components/ember/emberTheme";
 
 export const metadata: Metadata = { title: "Academies" };
 
-// Fetched on every request, so a newly opened academy shows up straight away.
+// Static, regenerated at most once every 60 seconds (ISR): visits get the
+// cached page and don't wait on the API; a new academy shows up within a
+// minute.
+export const revalidate = 60;
+
+// If the API can't be reached:
+// - during `next build` there is no earlier page, so the page is built with a
+//   calm note (null) and regenerated within a minute;
+// - at runtime it throws: ISR keeps serving the last good page and retries on
+//   the next request, and error.tsx shows the same note if nothing is cached.
 async function getAcademies(): Promise<PublicAcademy[] | null> {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/academies`, { cache: "no-store" });
-    if (!res.ok) return null;
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/academies`, { next: { revalidate } });
+    if (!res.ok) throw new Error(`GET /academies answered ${res.status}`);
     return (await res.json()).data;
-  } catch {
-    return null;
+  } catch (error) {
+    if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return null;
+    throw error;
   }
 }
 
@@ -31,14 +43,7 @@ export default async function AcademyDirectoryPage() {
 
         <div className="mt-12">
           {academies === null ? (
-            // Inline border colour: globals.css overrides border colour classes
-            <p
-              role="alert"
-              className="mx-auto max-w-md rounded-lg border bg-red-500/10 px-4 py-3 text-center text-sm text-red-400"
-              style={{ borderColor: "color-mix(in oklab, var(--color-red-500) 20%, transparent)" }}
-            >
-              Couldn&apos;t load the academies. Try again in a moment.
-            </p>
+            <DirectoryUnavailable />
           ) : academies.length === 0 ? (
             <p className="text-center text-[15px] text-forge-muted">No academies yet.</p>
           ) : (

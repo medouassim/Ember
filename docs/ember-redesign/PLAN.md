@@ -10,6 +10,7 @@ Session B.2 (done): drag to turn the anvil, fixed connector ends, the forged car
 Session C (done): the lower sections. "One academy, three roles" around the three-tongue flame, with a small branding demo; the request section in two columns; the forge footer. The features cards, the COOD strip and TempLanding are gone.
 Session D (done): parked fixes. Academies show their own identity everywhere (no Ember, no COOD); emails name the academy and link from APP_URL; Ember pages no longer take academy colours; one honest plan on /pricing; a script to hand COOD's seeded content to an instructor; dead code (hints, refreshers, review fields, duels) and the last lint errors removed.
 Session E (done): /academies in the forge style, each card glowing in its academy's own colour; the public GET /academies serves public fields only.
+Session F (done): neutral academy defaults (no COOD tagline or subject) with fallbacks and a reset script; /academies cached with 60-second revalidation.
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -23,7 +24,8 @@ client/src/app/
   (ember)/forge.css           forge tokens, the border-colour fix, keyframes, the scene layouts, the pre-paint guard, reduced-motion rules
   (ember)/page.tsx            /  : EmberNav → ForgeHero → ForgeSection → RolesSection → RequestSection → EmberFooter
   (ember)/pricing/page.tsx    /pricing  server: one early-access plan (Session D)
-  (ember)/academies/page.tsx  /academies  server: the directory, fetched per request from the public GET /academies (Session E)
+  (ember)/academies/page.tsx  /academies  server: the directory from the public GET /academies, ISR every 60s (Sessions E, F)
+  (ember)/academies/error.tsx client: the calm "isn't available" note when the API is down and nothing is cached
   (ember)/admin/layout.tsx    title "Admin" for /admin and /admin/login
   (ember)/admin/page.tsx, (ember)/admin/login/page.tsx
   academies/[academySlug]/**  academy surface, OUTSIDE the group (only layout.tsx touched: generateMetadata)
@@ -622,15 +624,15 @@ All four errors fixed; `eslint src` reports none.
 
 - **Public `GET /academies`** (no auth) returns, per academy: `name`, `slug`, `pathName`, `tagline` (only if the owner set one, see below) and `theme.primaryColor`/`theme.secondaryColor` (only if they are `#RGB` or `#RRGGBB`, `server/src/utils/hexColor.ts`). Before Session E it returned `_id`, `plan`, `createdAt` and the owner's id and username.
 - **Admin-only `GET /admin/academies`** (`platformAdminAuth`) serves what the dashboard lists (plan, creation date, owner username). `useAdminAcademies` replaces `useAcademies` in StatsOverview and DirectorySection, and accepting an inquiry invalidates its cache key. Measured: 401 without a token; the dashboard requests it and shows the owner.
-- **Tagline:** the schema's default ("It's All / Cood / Man!") is left out, since it isn't the academy's own. Measured: COOD and Physics send theirs; the four academies still on the default send none.
+- **Tagline:** sent when any part is set. (Session E left out the old COOD default; Session F removed that default, so the workaround is gone.)
 - Not lean: academies that never saved a theme get the schema's default colours, as on their own pages.
 
 ### Page
 
-- A server component (`metadata` title "Academies · Ember"), fetched per request with `cache: "no-store"`, so the route is dynamic. Shared container, `SectionHeading` as the h1.
+- A server component (`metadata` title "Academies · Ember"), statically generated and revalidated every 60 seconds since Session F. Shared container, `SectionHeading` as the h1.
 - Copy: "Explore academies" / "Every school running on Ember, each with its own paths, colors and AI tutor." The old subline said "its own … ranks", but the rank names are the same everywhere.
 - One card per academy (`AcademyCard`), the whole card a link to `/academies/{slug}`: the initial (`academyInitial`) on the academy's primary → secondary gradient, the name (20px semibold), the subject (13px muted), the tagline if set (15px muted), "Visit academy →". No numbers, no uppercase labels. Thin `forge-line-2` border on `forge-panel`, three columns from 1024px, two from 640px, one below.
-- Error state: the red box from Session D; empty state: "No academies yet."
+- Unavailable state (Session F): a calm forge panel, "The academy list isn't available right now. Please check back in a minute."; empty state: "No academies yet."
 - Removed: GSAP reveals, the featured single-academy card, the plan badge, "A gamified learning academy, powered by Ember.", EmberGrain and EmberSparks.
 
 ### Hover in the academy's colour
@@ -639,6 +641,42 @@ All four errors fixed; `eslint src` reports none.
 - forge.css `.forge-academy-card`: on `:hover` and `:focus-visible` the border and a 28px outer glow (55% of the colour) take it, over 0.2s; none under reduced motion. The keyboard focus ring (`FORGE_FOCUS`) is drawn on top.
 - The mark always shows the gradient, so touch screens see the colour too. Its initial is 22px bold (large text, 3:1) in `forge-ink` or `forge-text`, whichever reads better on both ends: COOD 3.43:1, Physics 3.81:1, the fallback gradient 6.19:1.
 - Measured: COOD hovers `#7C3AED`, Physics `#DECACA`; both cool back on leave; `<html>` has no inline style before or after; reduced motion 0s; no sideways scroll at 1440, 390 and 360.
+
+## Session F: neutral academy defaults, directory caching
+
+### The Academy model's defaults (audit)
+
+| Field | Default | COOD-specific? | Now |
+|---|---|---|---|
+| `tagline` | "It's All" / "Cood" / "Man!" | yes (COOD's pun) | empty; the landing page shows "Welcome to" / {academy name} |
+| `pathName` (subject) | "coding" | yes (COOD's subject) | empty, not required; neutral fallbacks below |
+| `theme.primaryColor` / `secondaryColor` | `#7C3AED` / `#E14011` | yes (COOD's violet → orange) | unchanged, decision pending |
+| `theme` background, surface, text, muted, border | `#0D0D0D`, `#1A1A1A`, `#F5F5F5`, `#737373`, `#2E2E2E` | no (neutral darks) | unchanged |
+| `heroSubtitle` | "Learn at your own pace, earn XP, and grow with every lesson." | no (true for any academy) | unchanged |
+| `aiTutorName`, tone, formality, humour | "Tutor", encouraging, friendly, occasional | no | unchanged |
+| `plan` | "free" | no | unchanged |
+
+### Fallbacks
+
+- **Landing hero** (`components/academy/Hero.tsx`): with no tagline, the three-line title is "Welcome to" / {name} (the name in the gradient line); empty parts aren't rendered. Measured on Tech Pixou: before "It's All / Cood / Man!", after "Welcome to / Tech Pixou"; COOD keeps "It's All / COOD / Man!".
+- **Subject:** the tutor prompt says "{academy} is a gamified learning platform" without "for …", and "which part of what {academy} teaches" instead of the subject. The directory card hides an empty subject. The settings page doesn't send an empty subject (it would fail the 2-character minimum), so it stays unset.
+- `createAcademySchema` (unused) no longer defaults the subject to "coding".
+
+### `npm run reset:cood-defaults -- --dry-run` (`server/src/scripts/resetCoodDefaults.ts`)
+
+On academies other than COOD (slug "cood"), using stored values only:
+- unsets `tagline` when all three parts still equal the old default (a partly changed tagline is kept);
+- unsets `pathName` when it is still "coding". An academy that really teaches coding loses it too: check the dry run, and the owner can set it again;
+- counts academies whose stored colours are the old defaults, without changing them.
+
+Per-academy lines and per-field totals; idempotent. Tested on a throwaway local MongoDB (COOD seeded by the repo script, with the old values stored, plus four academies): dry run "tagline on 1, pathName on 2", applied the same, a second run 0 and 0; COOD, a partly changed tagline and a custom academy untouched. Observed on the live API: the four academies without their own tagline never stored it (they show the fallback already); their subject "coding" is stored, so the script will reset it.
+
+### /academies caching
+
+- `export const revalidate = 60` and `fetch(…, { next: { revalidate } })`: built statically, served from the cache, regenerated in the background at most once a minute.
+- If the API can't be reached: during `next build` the page is built with the calm note (and regenerated within a minute); at runtime the fetch error is thrown, so ISR keeps the last good page and retries; with nothing cached, `error.tsx` shows the same note. Next's fetch data cache (`.next/cache/fetch-cache`) also survives rebuilds, so a build with the API down still has the last good data if there was any.
+- Measured with a production server (`next start`) and a mock API that logged its requests: 5 visits = 5 `x-nextjs-cache: HIT`, `Cache-Control: s-maxage=60`, 0 API requests; after 60s one `STALE` visit and exactly 1 API request, then `HIT`; with the API stopped, the last good page (6 academies) kept being served; with the API stopped and no cache, the build succeeded and the page showed the calm note.
+- A first version that returned the note on any failure was replaced: a failed regeneration then overwrote the good cached page with the note (measured).
 
 ## Removed in A.3, and why
 
@@ -707,7 +745,10 @@ All four errors fixed; `eslint src` reports none.
 47. (D) needsReview, reviewAt and getReviewInterval are removed; cleanupLegacyFields.ts removes them from old documents.
 48. (E) The public GET /academies serves only name, slug, subject, the owner's own tagline and valid hex colours; owner usernames are admin-only.
 49. (E) Directory cards glow in their academy's primary colour on hover and focus, with a heat fallback for missing or too-dark colours.
-50. (E) The directory subline reads "…each with its own paths, colors and AI tutor."
+50. (E) The directory subline reads "…each with its own paths, colors and AI tutor." (kept in F)
+51. (F) No COOD defaults for the tagline or the subject; the hero falls back to "Welcome to {name}".
+52. (F) Theme colour defaults stay COOD's violet → orange until decided.
+53. (F) /academies is ISR with a 60-second revalidation, keeps the last good page when the API fails, and shows a calm note when nothing is cached.
 
 ## Deviations from HANDOFF / hero-reference.html
 
@@ -753,7 +794,10 @@ All four errors fixed; `eslint src` reports none.
 - **Session C, not verified:** real devices, Safari and Firefox (`:has()` needs Firefox 121 or Safari 15.4; older browsers lose only the hover link); a screen reader's reading of the demo; an actual form submission, by request (no database writes).
 - **To do on Atlas (by you):** run `reassign:seeded-content` with `INSTRUCTOR_EMAIL` (dry run first), and `cleanup:legacy-fields` (dry run first). Set `APP_URL` wherever `NODE_ENV` isn't "development", or the server won't start.
 - **Session D, not verified:** emails actually delivered by Resend (only rendered); the rate-limit message with a real 429; a real sign-in (the sidebar screenshots used a fake student for the browser's own API calls; the academies and themes were real); a frozen tab's completion after it is shown again (headless keeps a once-frozen page hidden); Safari and Firefox.
-- **Default tagline leak:** the Academy schema's default tagline is "It's All / Cood / Man!", and four academies (Tech Pixou ×2, Kach Name, Languages) still show it on their own landing pages, to students. The directory hides it; the academy pages and the default itself are not fixed yet.
+- **To do on Atlas (by you):** `npm run reset:cood-defaults -- --dry-run`, then without the flag.
+- **Theme colour defaults** are still COOD's `#7C3AED` → `#E14011`; every academy that never saved a theme shows them.
+- **COOD's location on every academy:** the academy hero hard-codes "LOC: 36.2641° N, 2.7539° E · Médéa, DZ". The atmosphere's code snippets and the coding-flavoured terminal card are also COOD's style on every academy.
+- **Session F, not verified:** the real Atlas data (the script ran only on a throwaway copy); `error.tsx` rendering at runtime (with ISR the cached page or the built note always answered); a long academy name in the 8xl hero fallback on phones.
 - **Session E, not verified:** Safari and Firefox; the admin dashboard against the real `/admin/academies` with a real admin login (checked with a faked admin session); the directory's error state with the API down.
-- `/academies` is now a dynamic route, rendered per request; it needs the API reachable from the Next server (`NEXT_PUBLIC_API_URL`), as the academy pages already do.
+- `/academies` fetches from the Next server (`NEXT_PUBLIC_API_URL`), at build time and on regeneration, as the academy pages do.
 - The scrollbar colours apply to Chromium and Safari (`::-webkit-scrollbar`); Firefox draws its own, as before.

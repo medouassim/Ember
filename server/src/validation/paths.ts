@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { objectIdSchema } from "./common.js";
+import { isHeroIconName } from "../utils/landingOptions.js";
 
 const hexColor = z
   .string()
@@ -22,6 +23,14 @@ export const createPathSchema = z.object({
   tags: z
     .array(z.string().trim().min(1).max(30, "Tag is too long"))
     .max(8, "You can add up to 8 tags")
+    .optional(),
+  // A short line on the path card (e.g. "Harry Potter universe") and its
+  // watermark icon, from the same lucide allowlist as the hero icons. Empty
+  // means none.
+  label: z.string().trim().max(40, "Card label is too long").optional(),
+  icon: z
+    .string()
+    .refine((name) => name === "" || isHeroIconName(name), "Unknown icon")
     .optional(),
 });
 

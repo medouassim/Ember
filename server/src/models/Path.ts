@@ -54,6 +54,18 @@ const PathSchema = new Schema<IPathDocument>(
       type: [String],
       default: [],
     },
+    // Optional card label and watermark icon (an allowlisted lucide name).
+    // Both empty by default: the card then shows neither.
+    label: {
+      type: String,
+      trim: true,
+      maxlength: 40,
+      default: "",
+    },
+    icon: {
+      type: String,
+      default: "",
+    },
     // Ordered: array position is the floor's order. No schema default on
     // purpose — a default would invent a fresh floor _id for every
     // pre-migration document on read. createPath sets the first floor.

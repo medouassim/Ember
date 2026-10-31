@@ -19,6 +19,9 @@ export interface IPath {
   lightColor: string;
   // Topic tags shown on the path card, e.g. ["HTML", "CSS", "JavaScript"].
   tags: string[];
+  // Optional card label and watermark icon (lucide name from the allowlist).
+  label: string;
+  icon: string;
   floors: IFloor[];
   // % of the previous floor a student must complete to unlock the next one:
   // 100 strict, 70 flexible, 0 open. Gates between floors only.

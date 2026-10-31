@@ -12,6 +12,7 @@ Session D (done): parked fixes. Academies show their own identity everywhere (no
 Session E (done): /academies in the forge style, each card glowing in its academy's own colour; the public GET /academies serves public fields only.
 Session F (done): neutral academy defaults (no COOD tagline or subject) with fallbacks and a reset script; /academies cached with 60-second revalidation.
 Session G (done, branch `feature/academy-landing`): each academy builds its own landing hero (location, background presets or an uploaded image, icons) from its settings; neutral theme defaults; COOD keeps its look through its own saved data (migration script).
+Session H (done): public academy paths for logged-out visitors, dark path cards with the path colour as an accent (a swipeable row on phones), the phone hero and navbar, hero text contrast derived from each theme.
 
 HANDOFF.md stays the source of truth for visuals and copy, except where a decision below overrides it. This file records how it was wired into the repo and what was decided.
 
@@ -931,3 +932,17 @@ At the start of verification, your `npm run dev` API (`tsx watch`, `server/.env`
 2. Review the decisions above, especially 1 (palette), 10 (lucide stand-ins for COOD's glyphs), 16 ("Path" instead of "House"), 20–21 (path cards and neutral copy) and 25.
 3. Design presets 2–10 (`components/academy/backgrounds/README.md`), and add each ready id on the server.
 4. Optionally, the Session G entries under "Open items and placeholders".
+
+## Session H: public paths, path cards, phones, contrast
+
+- **`GET /academies/:slug/paths`** (public): `name, slug, description, accentColor, goldColor, lightColor, tags, label, icon, floorCount, lessonCount`, nothing else. The landing uses it when nobody is logged in; logged-in data is unchanged. Logged-out cards lead to sign-up, logged-in cards to choosing a path (the old `/paths/:slug` link 404'd). The landing no longer requests `/paths` (401) for visitors.
+- **Path cards:** the academy's surface, a 3px top edge, badge and progress bar in the path's colour. `pathAccent()` falls back to the primary, then the secondary, then the text colour when the path's colour is under 3:1 on the surface. Badge text is black or white (`readableOn`), "Explore path" and small text are pulled to 4.5:1 (`ensureContrast`, `readableMuted`). The whole card is one link (stretched `::after`). The instructor's "Edit path" is a separate link.
+- **Phones (< 640px):** one row with native horizontal scroll and `snap-x snap-mandatory`, cards at 85% width; a grid from 640px. Focusing a card scrolls the whole card into view (`scrollIntoView` on focus, since focus alone only scrolls a fully hidden link). The badge truncates; "0 of N floors" and "Explore path" don't wrap.
+- **Hero:** the title is `clamp(2.5rem, 11vw, 6rem)` and may break inside long words. On phones the progress card is a second grid row below the text. Small grey text is checked against the background and the orb's tint. The gradient title's stops are held at 3.5:1 on the background, with a halo of three `drop-shadow`s in the background colour. The orb is mixed into the background (70% / 45%).
+- **Navbar:** "Dashboard" and "Join" below 640px, a truncating name, theme text colour, a 2px focus outline, and CTA text black or white by contrast.
+- **Measured** (local, headless Chrome):
+  - "scroll to begin": COOD 6.21, neutral default 5.25, Physics-like pale pink 6.59, light theme 5.49.
+  - Title edges over the orb, 5th percentile: COOD 3.37, default 3.24, Physics 7.33, light 3.51. The minimums (1.8–2.7) are anti-aliased edge pixels.
+  - Badges: 4.94–19.77.
+  - Nothing overflows at 360/390/430.
+- **Not verified:** real touch swiping (headless touch gestures scroll nothing here, not even the page; wheel scrolling always settled on a card edge); real devices and Safari; Turbopack production build of the final commit (see the Session H report in chat).

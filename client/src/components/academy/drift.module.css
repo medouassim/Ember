@@ -1,0 +1,24 @@
+/* A slow up-and-down drift with a slight turn, for the hero's decorations
+   (icons and background fragments). Each element sets --drift-y, --drift-r,
+   --drift-duration and --drift-delay. easeInOutSine, alternating forever, as
+   the GSAP tweens it replaces. Still under reduced motion. */
+.drift {
+  animation: drift var(--drift-duration, 6s) cubic-bezier(0.37, 0, 0.63, 1) var(--drift-delay, 0s) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(var(--drift-y, 8px)) rotate(var(--drift-r, 0deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drift {
+    animation: none;
+    will-change: auto;
+  }
+}

@@ -32,6 +32,9 @@ export type Academy = {
   plan: "free" | "premium";
   tagline: AcademyTagline;
   heroSubtitle: string;
+  location?: AcademyLocation;
+  heroBackground?: AcademyHeroBackground;
+  heroIcons?: AcademyHeroIcons;
   theme: AcademyTheme;
   aiTutorName: string;
   aiTutorTone: AiTutorTone;
@@ -39,4 +42,24 @@ export type Academy = {
   aiTutorHumor: AiTutorHumor;
   aiTutorCustomDescription?: string;
   aiTutorConfigured: boolean;
+};
+// The landing hero (Session G). Older academies may not have these stored;
+// the API returns schema defaults, and every reader still treats them as optional.
+export type AcademyLocation = {
+  place: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export type HeroBackgroundKind = "default" | "preset" | "image";
+
+export type AcademyHeroBackground = {
+  kind: HeroBackgroundKind;
+  presetId: string;
+  image?: { url: string; publicId: string };
+};
+
+export type AcademyHeroIcons = {
+  setId: string | null;
+  names: string[];
 };

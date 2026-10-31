@@ -20,6 +20,49 @@ const avatarUpload = multer({
   },
 }).single("avatar");
 
+export const MAX_HERO_BACKGROUND_BYTES = 3 * 1024 * 1024; // 3MB
+
+const heroBackgroundUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_HERO_BACKGROUND_BYTES, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+      cb(null, true);
+      return;
+    }
+    cb(new Error("Only JPG, PNG, and WebP images are allowed"));
+  },
+}).single("image");
+
+/** The academy landing background upload, with the same error handling as avatars. */
+export function uploadHeroBackgroundImage(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
+  heroBackgroundUpload(req, res, (err: unknown) => {
+    if (err instanceof MulterError) {
+      let message: string;
+      if (err.code === "LIMIT_FILE_SIZE") {
+        message = "Image must be 3MB or smaller";
+      } else if (err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE") {
+        message = "Upload a single image using the 'image' field";
+      } else {
+        message = "Upload failed. Please try again.";
+      }
+      errorResponse(res, message, StatusCodes.BAD_REQUEST);
+      return;
+    }
+
+    if (err instanceof Error) {
+      errorResponse(res, err.message, StatusCodes.BAD_REQUEST);
+      return;
+    }
+
+    next();
+  });
+}
+
 /**
  * Runs the avatar upload middleware, converting multer's thrown errors into
  * actionable 400s. Without this they'd fall through to the global handler and

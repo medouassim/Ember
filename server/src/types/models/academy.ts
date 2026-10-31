@@ -14,6 +14,30 @@ export interface IAcademyTagline {
     suffix: string;
 }
 
+// Optional line under the hero title. Coordinates are both set or both null.
+export interface IAcademyLocation {
+    place: string;
+    latitude: number | null;
+    longitude: number | null;
+}
+
+export type HeroBackgroundKind = "default" | "preset" | "image";
+export interface IAcademyHeroBackground {
+    kind: HeroBackgroundKind;
+    // A ready preset's id (utils/landingOptions.ts); used when kind is "preset".
+    presetId: string;
+    // The owner's upload, kept while another kind is showing until it's removed
+    // or replaced. Set only by the upload route.
+    image?: { url: string; publicId: string };
+}
+
+export interface IAcademyHeroIcons {
+    // The set the owner started from (null: none, or edited from scratch).
+    setId: string | null;
+    // Lucide names from the allowlist, at most 8.
+    names: string[];
+}
+
 export type AiTutorTone =
     | "formal"
     | "casual"
@@ -31,6 +55,9 @@ export interface IAcademy {
     theme:  IAcademyTheme;
     tagline: IAcademyTagline;
     heroSubtitle: string;
+    location: IAcademyLocation;
+    heroBackground: IAcademyHeroBackground;
+    heroIcons: IAcademyHeroIcons;
 
     // AI tutor personality — configured per-academy, no-code, via settings.
     aiTutorName: string;

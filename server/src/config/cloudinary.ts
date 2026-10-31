@@ -53,4 +53,38 @@ export function uploadAvatar(
   });
 }
 
+/**
+ * Uploads an academy's landing background. Each upload gets its own public id
+ * (academy id + time), so the old image can be destroyed once the new one is
+ * saved and no CDN cache ever serves a stale copy. The stored original is
+ * limited to 2560px; pages request resized, auto-formatted copies.
+ */
+export function uploadHeroBackground(
+  buffer: Buffer,
+  academyId: string
+): Promise<UploadApiResponse> {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "ember/academy-backgrounds",
+        public_id: `${academyId}-${Date.now()}`,
+        resource_type: "image",
+        transformation: [{ width: 2560, height: 2560, crop: "limit" }],
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        if (!result) return reject(new Error("Cloudinary returned no result"));
+        resolve(result);
+      }
+    );
+
+    stream.end(buffer);
+  });
+}
+
+/** Deletes an uploaded image. Failures are logged by the caller, never fatal. */
+export async function destroyImage(publicId: string): Promise<void> {
+  await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
+}
+
 export default cloudinary;

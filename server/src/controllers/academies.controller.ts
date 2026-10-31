@@ -7,6 +7,7 @@ import StudentProfile from "../models/StudentProfile.js";
 import Path from "../models/Path.js";
 import Lesson from "../models/Lesson.js";
 import { validHexColor } from "../utils/hexColor.js";
+import { destroyImage, uploadHeroBackground } from "../config/cloudinary.js";
 
 type Tagline = { prefix?: string; highlight?: string; suffix?: string };
 
@@ -176,6 +177,9 @@ export async function updateAcademySettings(
       theme,
       tagline,
       heroSubtitle,
+      location,
+      heroBackground,
+      heroIcons,
       aiTutorName,
       aiTutorTone,
       aiTutorFormality,
@@ -196,6 +200,18 @@ export async function updateAcademySettings(
     if (heroSubtitle !== undefined) updates.heroSubtitle = heroSubtitle;
     if (theme !== undefined) {
       updates.theme = { ...existingAcademy.theme, ...theme };
+    }
+    if (location !== undefined) updates.location = location;
+    if (heroIcons !== undefined) updates.heroIcons = heroIcons;
+    if (heroBackground !== undefined) {
+      // Dotted paths, so the uploaded image (set only by the upload route) is kept.
+      if (heroBackground.kind === "image" && !existingAcademy.heroBackground?.image?.url) {
+        errorResponse(res, "Upload an image first", StatusCodes.BAD_REQUEST);
+        return;
+      }
+      updates["heroBackground.kind"] = heroBackground.kind;
+      updates["heroBackground.presetId"] =
+        heroBackground.kind === "preset" ? heroBackground.presetId : "";
     }
 
     // Flat fields, so only what's sent gets written — the rest keep their
@@ -222,6 +238,107 @@ export async function updateAcademySettings(
     const academy = await Academy.findByIdAndUpdate(academyId, updates, { new: true });
 
     successResponse(res, academy, "Academy settings updated");
+  } catch (error) {
+    next(error);
+  }
+}
+// The declared MIME type comes from the browser; check the file's first bytes too.
+function looksLikeImage(buffer: Buffer): boolean {
+  const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  const png = buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const webp = buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP";
+  return jpeg || png || webp;
+}
+
+async function destroyQuietly(publicId: string | undefined) {
+  if (!publicId) return;
+  try {
+    await destroyImage(publicId);
+  } catch (error) {
+    // The new state is already saved; an orphaned file is only storage.
+    console.error("Cloudinary destroy failed:", publicId, error);
+  }
+}
+
+/**
+ * Owner only (POST /academies/settings/hero-background, field "image"):
+ * uploads a custom landing background and shows it. The previous upload, if
+ * any, is deleted from Cloudinary once the new one is saved.
+ */
+export async function uploadHeroBackgroundImage(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    if (!req.file) {
+      errorResponse(res, "No image file provided", StatusCodes.BAD_REQUEST);
+      return;
+    }
+    if (!looksLikeImage(req.file.buffer)) {
+      errorResponse(res, "Only JPG, PNG, and WebP images are allowed", StatusCodes.BAD_REQUEST);
+      return;
+    }
+
+    const academyId = req.user!.academyId;
+    const existing = await Academy.findById(academyId).select("heroBackground");
+    if (!existing) {
+      errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
+      return;
+    }
+
+    let image: { url: string; publicId: string };
+    try {
+      const result = await uploadHeroBackground(req.file.buffer, academyId!.toString());
+      image = { url: result.secure_url, publicId: result.public_id };
+    } catch (uploadError) {
+      // Logged in full, reported generically (as for avatars).
+      console.error("Cloudinary background upload failed:", uploadError);
+      errorResponse(res, "Image upload failed. Please try again.", StatusCodes.BAD_GATEWAY);
+      return;
+    }
+
+    const academy = await Academy.findByIdAndUpdate(
+      academyId,
+      { $set: { "heroBackground.kind": "image", "heroBackground.presetId": "", "heroBackground.image": image } },
+      { new: true }
+    );
+
+    const oldPublicId = existing.heroBackground?.image?.publicId;
+    if (oldPublicId && oldPublicId !== image.publicId) await destroyQuietly(oldPublicId);
+
+    successResponse(res, academy, "Background image uploaded");
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Owner only (DELETE /academies/settings/hero-background): removes the custom
+ * image. If it was showing, the landing goes back to the neutral default.
+ */
+export async function removeHeroBackgroundImage(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const academyId = req.user!.academyId;
+    const existing = await Academy.findById(academyId).select("heroBackground");
+    if (!existing) {
+      errorResponse(res, "Academy not found", StatusCodes.NOT_FOUND);
+      return;
+    }
+
+    const update: Record<string, unknown> = { $unset: { "heroBackground.image": "" } };
+    if (existing.heroBackground?.kind === "image") {
+      update.$set = { "heroBackground.kind": "default", "heroBackground.presetId": "" };
+    }
+    const academy = await Academy.findByIdAndUpdate(academyId, update, { new: true });
+
+    await destroyQuietly(existing.heroBackground?.image?.publicId);
+
+    successResponse(res, academy, "Background image removed");
   } catch (error) {
     next(error);
   }

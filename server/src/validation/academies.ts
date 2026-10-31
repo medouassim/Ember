@@ -1,4 +1,11 @@
 import { z } from "zod/v4";
+import {
+  HERO_BACKGROUND_KINDS,
+  HERO_ICON_SET_IDS,
+  MAX_HERO_ICONS,
+  READY_BACKGROUND_PRESET_IDS,
+  isHeroIconName,
+} from "../utils/landingOptions.js";
 
 export const createAcademySchema = z.object({
   name: z.string().min(2, "Academy name is too short").max(60),
@@ -34,6 +41,37 @@ export const updateAcademySettingsSchema = z.object({
     })
     .optional(),
   heroSubtitle: z.string().max(300, "Too long").optional(),
+  // The landing hero (Session G). Each object is replaced as a whole.
+  location: z
+    .object({
+      place: z.string().trim().max(60, "Place is too long (60 characters at most)"),
+      latitude: z.number().min(-90, "Latitude must be between -90 and 90").max(90, "Latitude must be between -90 and 90").nullable(),
+      longitude: z.number().min(-180, "Longitude must be between -180 and 180").max(180, "Longitude must be between -180 and 180").nullable(),
+    })
+    .refine((l) => (l.latitude === null) === (l.longitude === null), {
+      message: "Enter both latitude and longitude, or neither",
+    })
+    .optional(),
+  // "image" is accepted only if an image was uploaded (checked in the
+  // controller); the image itself is set by the upload route alone.
+  heroBackground: z
+    .object({
+      kind: z.enum(HERO_BACKGROUND_KINDS),
+      presetId: z.enum(READY_BACKGROUND_PRESET_IDS, "Unknown background").optional(),
+    })
+    .refine((b) => b.kind !== "preset" || b.presetId !== undefined, {
+      message: "Pick a background preset",
+    })
+    .optional(),
+  heroIcons: z
+    .object({
+      setId: z.enum(HERO_ICON_SET_IDS as [string, ...string[]], "Unknown icon set").nullable(),
+      names: z
+        .array(z.string().refine(isHeroIconName, "Unknown icon"))
+        .max(MAX_HERO_ICONS, `You can pick up to ${MAX_HERO_ICONS} icons`)
+        .refine((names) => new Set(names).size === names.length, "Each icon can be picked once"),
+    })
+    .optional(),
   theme: z
     .object({
       primaryColor: z.string().optional(),

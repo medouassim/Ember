@@ -2,12 +2,12 @@
 
 @theme {
   /* Default/fallback values — overridden per-academy via JS at runtime */
-  --color-primary:        #7C3AED;
-  --color-secondary:      #E14011;
+  --color-primary:        #2563EB;
+  --color-secondary:      #0F766E;
   --color-background:     #0D0D0D;
   --color-surface:        #1A1A1A;
   --color-text:           #F5F5F5;
-  --color-text-muted:     #737373;
+  --color-text-muted:     #8A8A8A;
   --color-border:         #2E2E2E;
   /* Not academy-overridable — correct-answer feedback in quizzes */
   --color-success:        #22C55E;

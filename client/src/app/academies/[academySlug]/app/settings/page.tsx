@@ -139,6 +139,11 @@ export default function SettingsPage() {
         return <p className="p-8 text-text-muted">Loading settings...</p>;
     }
 
+    // As on the landing page: with no tagline, "Welcome to" + the academy name.
+    const previewTitle = tagline.prefix.trim() || tagline.highlight.trim() || tagline.suffix.trim()
+        ? tagline
+        : { prefix: "Welcome to", highlight: academyName, suffix: "" };
+
     const colorFields: { key: keyof AcademyTheme; label: string; group: "Theme colors" | "Interface colors" }[] = [
         { key: "primaryColor", label: "Primary Color", group: "Theme colors" },
         { key: "secondaryColor", label: "Secondary Color", group: "Theme colors" },
@@ -324,7 +329,7 @@ export default function SettingsPage() {
                         <div className="rounded-2xl border p-4" style={{ backgroundColor: theme.surfaceColor, borderColor: theme.borderColor }}>
                             <p className="text-xs uppercase tracking-[0.14em] font-semibold" style={{ color: theme.primaryColor }}>Your academy</p>
                             <div className="mt-2 text-lg font-black leading-tight">
-                                <p style={{ color: theme.textColor }}>{tagline.prefix || "Opening words"}</p>
+                                {previewTitle.prefix.trim() && <p style={{ color: theme.textColor }}>{previewTitle.prefix}</p>}
                                 <p
                                     className="italic"
                                     style={{
@@ -333,9 +338,9 @@ export default function SettingsPage() {
                                         WebkitTextFillColor: "transparent",
                                     }}
                                 >
-                                    {tagline.highlight || "Highlighted word"}
+                                    {previewTitle.highlight}
                                 </p>
-                                <p style={{ color: theme.textColor }}>{tagline.suffix || "Closing words"}</p>
+                                {previewTitle.suffix.trim() && <p style={{ color: theme.textColor }}>{previewTitle.suffix}</p>}
                             </div>
                             <p className="mt-2 text-sm leading-relaxed" style={{ color: theme.textMutedColor }}>{heroSubtitle || "Your learners will see this supporting message."}</p>
                             <button type="button" className="mt-5 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>Start learning</button>

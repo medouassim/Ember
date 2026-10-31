@@ -1,27 +1,45 @@
 "use client"
 
 import api from "@/lib/api"
-import { AcademyTheme, AcademyTagline } from "@/types/Academy"
+import { Academy, AcademyHeroBackground, AcademyHeroIcons, AcademyTheme, AcademyTagline } from "@/types/Academy"
 import axios from "axios"
 import Link from "next/link"
 import { ArrowRight, Bot } from "lucide-react"
 import { useParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useAcademy } from "@/lib/academy-context"
+import { DEFAULT_THEME, safeTheme } from "@/lib/academyLanding"
+import LocationFields from "@/components/academy/settings/LocationFields"
+import BackgroundPicker, { type BackgroundChoice } from "@/components/academy/settings/BackgroundPicker"
+import IconPicker from "@/components/academy/settings/IconPicker"
+import HeroPreview from "@/components/academy/settings/HeroPreview"
+import { parseLocationDraft, previewLocation, toLocationDraft, type LocationDraft, type LocationErrors } from "@/components/academy/settings/landingForm"
+import { findReadyPreset } from "@/components/academy/backgrounds/registry"
+import { resolveHeroIconNames } from "@/components/academy/icons/HeroIcons"
+import { findHeroIconSet } from "@/components/academy/icons/iconSets"
+
+// What the form edits from the stored background: an unknown or unready preset
+// shows as the default, as it does on the landing page.
+function toBackgroundChoice(background: Partial<AcademyHeroBackground> | undefined): BackgroundChoice {
+    if (background?.kind === "image" && background.image?.url) return { kind: "image", presetId: "" }
+    if (background?.kind === "preset" && findReadyPreset(background.presetId)) return { kind: "preset", presetId: background.presetId! }
+    return { kind: "default", presetId: "" }
+}
+
+function toIconsDraft(icons: Partial<AcademyHeroIcons> | undefined): AcademyHeroIcons {
+    return { setId: findHeroIconSet(icons?.setId) ? icons!.setId! : null, names: resolveHeroIconNames(icons?.names) }
+}
 
 export default function SettingsPage() {
     const [pathName, setPathName] = useState("")
     const [tagline, setTagline] = useState<AcademyTagline>({ prefix: "", highlight: "", suffix: "" })
     const [heroSubtitle, setHeroSubtitle] = useState("")
-    const [theme, setTheme] = useState<AcademyTheme>({
-        primaryColor: "#7C3AED",
-        secondaryColor: "#E14011",
-        backgroundColor: "#0D0D0D",
-        surfaceColor: "#1A1A1A",
-        textColor: "#F5F5F5",
-        textMutedColor: "#737373",
-        borderColor: "#2E2E2E",
-    })
+    const [theme, setTheme] = useState<AcademyTheme>(DEFAULT_THEME)
+    const [location, setLocation] = useState<LocationDraft>({ place: "", latitude: "", longitude: "" })
+    const [locationErrors, setLocationErrors] = useState<LocationErrors>({})
+    const [background, setBackground] = useState<BackgroundChoice>({ kind: "default", presetId: "" })
+    const [backgroundImage, setBackgroundImage] = useState<AcademyHeroBackground["image"]>(undefined)
+    const [heroIcons, setHeroIcons] = useState<AcademyHeroIcons>({ setId: null, names: [] })
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
@@ -29,7 +47,7 @@ export default function SettingsPage() {
 
     const params = useParams()
     const academySlug = params.academySlug as string
-    const { name: academyName } = useAcademy()
+    const { name: academyName, slug } = useAcademy()
 
     useEffect(() => {
         async function fetchSettings() {
@@ -41,6 +59,10 @@ export default function SettingsPage() {
                 setTagline(academy.tagline)
                 setHeroSubtitle(academy.heroSubtitle)
                 setTheme(academy.theme)
+                setLocation(toLocationDraft(academy.location))
+                setBackground(toBackgroundChoice(academy.heroBackground))
+                setBackgroundImage(academy.heroBackground?.image)
+                setHeroIcons(toIconsDraft(academy.heroIcons))
             } catch (err) {
                 if (axios.isAxiosError(err)) {
                     setError(err.response?.data?.message || "Failed to load settings");
@@ -62,15 +84,39 @@ export default function SettingsPage() {
         setTagline((prev) => ({ ...prev, [field]: value }));
     }
 
+    // After an upload or a removal (saved right away by the server): take the
+    // stored image, and the kind only if the server changed it.
+    function handleImageChange(academy: Academy) {
+        setBackgroundImage(academy.heroBackground?.image)
+        if (academy.heroBackground?.kind === "image") setBackground({ kind: "image", presetId: "" })
+        else if (background.kind === "image") setBackground({ kind: "default", presetId: "" })
+    }
+
     async function handleSave(e: React.FormEvent) {
         e.preventDefault();
-        setSaving(true);
         setError("");
         setSuccess(false);
 
+        const parsedLocation = parseLocationDraft(location)
+        if (!parsedLocation.ok) {
+            setLocationErrors(parsedLocation.errors)
+            setError("Check the location fields.")
+            return
+        }
+        setLocationErrors({})
+        setSaving(true);
+
         try {
             // An empty subject isn't sent: it stays unset rather than failing validation.
-            await api.put("/academies/settings", { pathName: pathName.trim() || undefined, tagline, heroSubtitle, theme });
+            await api.put("/academies/settings", {
+                pathName: pathName.trim() || undefined,
+                tagline,
+                heroSubtitle,
+                theme,
+                location: parsedLocation.location,
+                heroBackground: background.kind === "preset" ? background : { kind: background.kind },
+                heroIcons,
+            });
             setSuccess(true);
         } catch (err) {
             if (axios.isAxiosError(err)) {
@@ -157,7 +203,7 @@ export default function SettingsPage() {
                                 type="text"
                                 value={tagline.prefix}
                                 onChange={(e) => updateTagline("prefix", e.target.value)}
-                                placeholder="It's All"
+                                placeholder="Welcome to"
                                 className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow"
                             />
                         </div>
@@ -177,7 +223,7 @@ export default function SettingsPage() {
                                 type="text"
                                 value={tagline.suffix}
                                 onChange={(e) => updateTagline("suffix", e.target.value)}
-                                placeholder="Man!"
+                                placeholder="(optional)"
                                 className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow"
                             />
                         </div>
@@ -194,6 +240,21 @@ export default function SettingsPage() {
                     />
                 </div>
                 </div>
+                </section>
+
+                <section className="rounded-3xl border border-border bg-surface/70 p-5 md:p-6" aria-labelledby="settings-location">
+                    <div className="mb-6"><h2 id="settings-location" className="text-lg font-bold text-white">Location</h2><p className="mt-1 text-sm text-text-muted">An optional line under your hero title: a place, with coordinates if you like.</p></div>
+                    <LocationFields value={location} errors={locationErrors} onChange={setLocation} />
+                </section>
+
+                <section className="rounded-3xl border border-border bg-surface/70 p-5 md:p-6" aria-labelledby="settings-background">
+                    <div className="mb-6"><h2 id="settings-background" className="text-lg font-bold text-white">Background</h2><p className="mt-1 text-sm text-text-muted">Behind your hero. The neutral default is a soft glow of your primary color. Any image gets a shade of your background color so the text stays readable.</p></div>
+                    <BackgroundPicker value={background} image={backgroundImage} theme={safeTheme(theme)} onChange={setBackground} onImageChange={handleImageChange} />
+                </section>
+
+                <section className="rounded-3xl border border-border bg-surface/70 p-5 md:p-6" aria-labelledby="settings-icons">
+                    <div className="mb-6"><h2 id="settings-icons" className="text-lg font-bold text-white">Icons</h2><p className="mt-1 text-sm text-text-muted">Up to eight icons float around your hero in your theme colors.</p></div>
+                    <IconPicker value={heroIcons} onChange={setHeroIcons} />
                 </section>
 
                 {(["Theme colors", "Interface colors"] as const).map((group) => (
@@ -247,6 +308,18 @@ export default function SettingsPage() {
 
                 <aside className="lg:sticky lg:top-6 rounded-3xl border border-border bg-surface/70 overflow-hidden">
                     <div className="px-5 py-4 border-b border-border"><p className="text-sm font-bold text-white">Live preview</p><p className="mt-1 text-xs text-text-muted">Updates as you edit.</p></div>
+                    <div className="p-5 pb-0" style={{ backgroundColor: theme.backgroundColor }}>
+                        <p className="mb-2 text-xs" style={{ color: theme.textMutedColor }}>Landing hero</p>
+                        <HeroPreview
+                            name={academyName}
+                            slug={slug}
+                            theme={safeTheme(theme)}
+                            tagline={tagline}
+                            location={previewLocation(location)}
+                            background={{ kind: background.kind, presetId: background.presetId, image: backgroundImage }}
+                            icons={heroIcons.names}
+                        />
+                    </div>
                     <div className="p-5" style={{ backgroundColor: theme.backgroundColor }}>
                         <div className="rounded-2xl border p-4" style={{ backgroundColor: theme.surfaceColor, borderColor: theme.borderColor }}>
                             <p className="text-xs uppercase tracking-[0.14em] font-semibold" style={{ color: theme.primaryColor }}>Your academy</p>

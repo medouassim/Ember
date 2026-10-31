@@ -359,8 +359,28 @@
   100% { opacity: 0.6; }
 }
 
+/* /academies: each card's border and glow take its academy's own colour on
+   hover and keyboard focus. --academy-color is set inline on the card from the
+   validated primary colour (or a heat token when it is missing or too dark;
+   academies/academyColors.ts). The keyboard focus ring (FORGE_FOCUS) is drawn
+   on top. A class selector, so it outranks globals.css's `* { border-color }`. */
+.forge-academy-card {
+  border: 1px solid var(--forge-line-2);
+  transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+
+.forge-academy-card:hover,
+.forge-academy-card:focus-visible {
+  border-color: var(--academy-color);
+  box-shadow: 0 0 28px -6px color-mix(in srgb, var(--academy-color) 55%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .forge-tongue-lit {
+    transition: none;
+  }
+
+  .forge-academy-card {
     transition: none;
   }
 

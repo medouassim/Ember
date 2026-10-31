@@ -9,7 +9,7 @@ import { usePaths } from "@/lib/hooks/usePaths";
 import { usePathProgress } from "@/lib/hooks/usePathProgress";
 import { getRankProgress } from "@/lib/rank";
 import { useAcademy } from "@/lib/academy-context";
-import { ensureContrast, formatLocation, readableMuted, safeTheme } from "@/lib/academyLanding";
+import { ensureContrast, formatLocation, mixHex, readableMuted, safeTheme } from "@/lib/academyLanding";
 import type { HeroStatsCardStyle } from "./backgrounds/types";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -47,12 +47,15 @@ export default function Hero({
   // (large text) on the background, and a halo in the background colour so the
   // title also reads where it crosses the glowing orb.
   const theme = safeTheme(academy.theme);
-  const quietText = readableMuted(theme);
+  // The orb's glow tints the background behind the centred text, so small text
+  // is checked against the tinted background too.
+  const glowTints = [theme.backgroundColor, mixHex(theme.backgroundColor, theme.primaryColor, 0.3), mixHex(theme.backgroundColor, theme.secondaryColor, 0.3)];
+  const quietText = readableMuted(theme, glowTints);
   const cardMuted = readableMuted(theme, theme.surfaceColor);
-  const titleFrom = ensureContrast(theme.primaryColor, theme.backgroundColor, 3);
-  const titleTo = ensureContrast(theme.secondaryColor, theme.backgroundColor, 3);
+  const titleFrom = ensureContrast(theme.primaryColor, theme.backgroundColor, 3.5);
+  const titleTo = ensureContrast(theme.secondaryColor, theme.backgroundColor, 3.5);
   const bg = theme.backgroundColor;
-  const titleHalo = `drop-shadow(0 0 1px ${bg}) drop-shadow(0 0 4px ${bg}) drop-shadow(0 0 12px ${bg})`;
+  const titleHalo = `drop-shadow(0 0 2px ${bg}) drop-shadow(0 0 6px ${bg}) drop-shadow(0 0 16px ${bg})`;
 
   // Logged out (or not yet resolved): the exact example data the terminal
   // has always shown. Logged in: swapped for the real thing once it loads —
@@ -230,7 +233,8 @@ export default function Hero({
         ref={orbRef}
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-75 h-75 rounded-full pointer-events-none"
         style={{
-          background: "radial-gradient(circle, var(--color-primary) 0%, color-mix(in srgb, var(--color-primary) 60%, #000) 40%, transparent 70%)",
+          // Toned into the background so the title stays readable over it.
+          background: "radial-gradient(circle, color-mix(in srgb, var(--color-primary) 70%, var(--color-background)) 0%, color-mix(in srgb, var(--color-primary) 45%, var(--color-background)) 40%, transparent 70%)",
           filter: "blur(40px)",
           opacity: 0,
         }}

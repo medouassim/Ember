@@ -139,14 +139,18 @@ export function readableOn(...backgrounds: string[]): "#000000" | "#FFFFFF" {
   return worst("#000000") >= worst("#FFFFFF") ? "#000000" : "#FFFFFF";
 }
 
-/** Small secondary text: the theme's muted colour, pulled toward AA (4.5:1) on `against` if it falls short. */
-export function readableMuted(theme: AcademyTheme, against = theme.backgroundColor): string {
-  if (contrastRatio(theme.textMutedColor, against) >= 4.5) return theme.textMutedColor;
-  for (let step = 1; step <= 20; step++) {
+/**
+ * Small secondary text: the theme's muted colour, pulled toward the text colour
+ * until it reaches AA (4.5:1) on every given background.
+ */
+export function readableMuted(theme: AcademyTheme, against: string | string[] = theme.backgroundColor): string {
+  const backgrounds = Array.isArray(against) ? against : [against];
+  const passes = (c: string) => backgrounds.every((bg) => contrastRatio(c, bg) >= 4.5);
+  for (let step = 0; step <= 20; step++) {
     const candidate = mixHex(theme.textMutedColor, theme.textColor, step / 20);
-    if (contrastRatio(candidate, against) >= 4.5) return candidate;
+    if (passes(candidate)) return candidate;
   }
-  return ensureContrast(theme.textColor, against, 4.5);
+  return readableOn(...backgrounds);
 }
 
 /**

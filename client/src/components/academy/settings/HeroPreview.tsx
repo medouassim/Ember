@@ -74,8 +74,8 @@ export default function HeroPreview({
                 className="block italic"
                 style={{
                   // Same title colours and halo as the landing hero.
-                  background: `linear-gradient(135deg, ${ensureContrast(theme.primaryColor, theme.backgroundColor, 3)}, ${ensureContrast(theme.secondaryColor, theme.backgroundColor, 3)})`,
-                  filter: `drop-shadow(0 0 1px ${theme.backgroundColor}) drop-shadow(0 0 4px ${theme.backgroundColor}) drop-shadow(0 0 12px ${theme.backgroundColor})`,
+                  background: `linear-gradient(135deg, ${ensureContrast(theme.primaryColor, theme.backgroundColor, 3.5)}, ${ensureContrast(theme.secondaryColor, theme.backgroundColor, 3.5)})`,
+                  filter: `drop-shadow(0 0 2px ${theme.backgroundColor}) drop-shadow(0 0 6px ${theme.backgroundColor}) drop-shadow(0 0 16px ${theme.backgroundColor})`,
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                 }}

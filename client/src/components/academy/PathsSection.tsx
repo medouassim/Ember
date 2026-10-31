@@ -387,7 +387,12 @@ export default function PathsSection({
           }
         >
           {cards.map((path) => (
-            <li key={path.id} className={browseRow ? "w-[85%] shrink-0 snap-start sm:w-auto" : undefined}>
+            <li
+              key={path.id}
+              className={browseRow ? "w-[85%] shrink-0 snap-start sm:w-auto" : undefined}
+              // Focus alone only scrolls a link that is fully off-screen; bring the whole card in.
+              onFocus={browseRow ? (e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}
+            >
               <PathCard
                 path={path}
                 theme={theme}

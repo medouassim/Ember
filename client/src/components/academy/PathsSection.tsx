@@ -12,106 +12,43 @@ import axios from "axios";
 import api from "@/lib/api";
 import { useAuthOptional } from "@/lib/auth-context";
 import { usePaths, type Path as ApiPath } from "@/lib/hooks/usePaths";
-import { IconWand, IconBolt, IconWing, IconFist, IconEye, IconRocket } from "./UniverseIcons";
-import { JSX } from "react";
+import LazyHeroIcon from "./icons/LazyHeroIcon";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
-
-type IconComponent = (props: { size?: string }) => JSX.Element;
-
-type PathFlavor = {
-  universe: string;
-  tags: string[];
-  locked: boolean;
-  Icon: IconComponent;
-};
-
-// Presentational flavor that isn't (and doesn't need to be) stored on the
-// Path document itself — keyed by slug so COOD's 6 seeded paths render
-// pixel-identical to the old hardcoded version. Any path outside this map
-// (e.g. a brand-new instructor-created one) falls back to DEFAULT_FLAVOR.
-const PATH_FLAVOR: Record<string, PathFlavor> = {
-  "intro-computers": {
-    universe: "Harry Potter universe",
-    tags: ["Hardware", "Files", "Terminal", "The internet"],
-    locked: false,
-    Icon: IconWand,
-  },
-  frontend: {
-    universe: "Naruto universe",
-    tags: ["HTML", "CSS", "JavaScript", "React"],
-    locked: false,
-    Icon: IconBolt,
-  },
-  backend: {
-    universe: "Attack on Titan universe",
-    tags: ["Node.js", "APIs", "SQL", "Auth"],
-    locked: true,
-    Icon: IconWing,
-  },
-  fullstack: {
-    universe: "One Punch Man universe",
-    tags: ["Frontend", "Backend", "Deploy", "Testing"],
-    locked: true,
-    Icon: IconFist,
-  },
-  "cs-fundamentals": {
-    universe: "Death Note universe",
-    tags: ["Algorithms", "Data structures", "Big O", "Logic"],
-    locked: true,
-    Icon: IconEye,
-  },
-  nextjs: {
-    universe: "My Hero Academia universe",
-    tags: ["App router", "Server components", "API routes", "Deploy"],
-    locked: true,
-    Icon: IconRocket,
-  },
-};
-
-const DEFAULT_FLAVOR: PathFlavor = {
-  universe: "",
-  tags: [],
-  locked: false,
-  Icon: IconWand,
-};
 
 type CardModel = {
   id: string;
   slug: string;
   badge: string;
-  universe: string;
+  // The path's own card label and watermark icon (both optional).
+  label: string;
   title: string;
   tags: string[];
   totalFloors: number;
   completedFloors: number;
-  locked: boolean;
   bg: string;
   border: string;
   text: string;
   textMuted: string;
-  Icon: IconComponent;
+  icon: string;
   createdBy?: string;
 };
 
 function toCardModel(path: ApiPath): CardModel {
-  const flavor = PATH_FLAVOR[path.slug] ?? DEFAULT_FLAVOR;
-
   return {
     id: path._id,
     slug: path.slug,
     badge: path.name,
-    universe: flavor.universe,
+    label: path.label?.trim() ?? "",
     title: path.description,
-    tags: flavor.tags,
+    tags: path.tags ?? [],
     // Real floor count from the path (stored floors), never a guess.
     totalFloors: Math.max(path.floors?.length ?? 1, 1),
     completedFloors: 0,
-    locked: flavor.locked,
     bg: path.accentColor,
     border: path.goldColor,
     text: path.goldColor,
     textMuted: path.lightColor,
-    Icon: flavor.Icon,
+    icon: path.icon ?? "",
     createdBy: path.createdBy,
   };
 }
@@ -136,9 +73,6 @@ function PathCard({
   editHref?: string;
 }) {
   const progressPct = Math.round((path.completedFloors / path.totalFloors) * 100);
-  // In select mode every path is freely choosable — "locked" only means
-  // something in browse mode (the public landing page's path previews).
-  const showLocked = mode === "browse" && path.locked;
   const clickable = mode === "select";
 
   return (
@@ -147,7 +81,6 @@ function PathCard({
       style={{
         background: path.bg,
         border: mode === "select" && enrolled ? `2px solid ${path.text}` : `2px solid ${path.border}`,
-        opacity: showLocked ? 0.88 : 1,
         boxShadow: mode === "select" && enrolled ? `0 0 0 2px ${path.bg}, 0 0 0 4px ${path.text}` : "none",
       }}
       onClick={clickable ? () => onSelect(path.id) : undefined}
@@ -164,13 +97,16 @@ function PathCard({
           : undefined
       }
     >
-      {/* Faint watermark glyph — quiet texture, doesn't compete with content */}
-      <div
-        className="absolute pointer-events-none"
-        style={{ color: path.text, opacity: 0.1, bottom: compact ? "-10px" : "-16px", right: compact ? "-10px" : "-16px" }}
-      >
-        <path.Icon size={compact ? "64" : "104"} />
-      </div>
+      {/* Faint watermark icon (the path's own, if set) — quiet texture */}
+      {path.icon && (
+        <div
+          className="absolute pointer-events-none"
+          aria-hidden="true"
+          style={{ color: path.text, opacity: 0.1, bottom: compact ? "-10px" : "-16px", right: compact ? "-10px" : "-16px" }}
+        >
+          <LazyHeroIcon name={path.icon} size={compact ? 64 : 104} strokeWidth={1.6} />
+        </div>
+      )}
 
       <div className={`relative flex items-center justify-between ${compact ? "mb-2" : "mb-4"}`}>
         <span
@@ -187,9 +123,9 @@ function PathCard({
             Enrolled
           </span>
         ) : (
-          !compact && path.universe && (
+          !compact && path.label && (
             <span className="text-[11px] font-medium" style={{ color: path.textMuted }}>
-              {path.universe}
+              {path.label}
             </span>
           )
         )}
@@ -232,12 +168,6 @@ function PathCard({
             className={`flex items-center gap-1 ${compact ? "text-[10px]" : "text-xs"}`}
             style={{ color: path.textMuted }}
           >
-            {showLocked && (
-              <svg width={compact ? "9" : "12"} height={compact ? "9" : "12"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="5" y="11" width="14" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-            )}
             {compact ? `${path.completedFloors}/${path.totalFloors}` : `${path.completedFloors} of ${path.totalFloors} floors`}
           </span>
           {mode === "browse" && editHref && (
@@ -251,7 +181,7 @@ function PathCard({
           )}
           {mode === "browse" ? (
             <Link
-              href={path.locked ? "#" : `/paths/${path.slug}`}
+              href={`/paths/${path.slug}`}
               className={`font-semibold flex items-center gap-1 hover:gap-2 transition-all ${compact ? "text-[11px]" : "text-sm"}`}
               style={{ color: path.text }}
             >
@@ -379,11 +309,11 @@ export default function PathsSection({
     >
       <div className={`paths-header ${compact ? "mb-4" : "mb-12"}`}>
         <h2 className={`font-black text-white ${compact ? "text-2xl mb-1" : "text-5xl mb-3"}`}>
-          Choose your universe
+          Choose your path
         </h2>
         {!compact && (
           <p className="text-lg text-text-muted">
-            Each path is a different world. Same destination: developer.
+            Pick a path to start. You can switch paths any time.
           </p>
         )}
       </div>

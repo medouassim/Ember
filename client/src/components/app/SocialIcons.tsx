@@ -1,6 +1,6 @@
 // Brand glyphs as inline SVG — lucide-react dropped its brand icons (Instagram,
 // LinkedIn, Facebook, X) over trademark concerns, and its `X` export is the
-// close/times glyph, not the brand. Same inline-SVG approach as UniverseIcons.tsx.
+// close/times glyph, not the brand.
 
 type IconProps = { size?: number };
 

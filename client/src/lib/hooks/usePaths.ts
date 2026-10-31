@@ -12,6 +12,9 @@ export type Path = {
   goldColor: string;
   lightColor: string;
   tags?: string[];
+  // Optional card label and watermark icon (an allowlisted lucide name).
+  label?: string;
+  icon?: string;
   // Ordered floors (array position = floor order).
   floors?: { _id: string; name: string; description?: string }[];
   // % of the previous floor needed to unlock the next (100 = strict).

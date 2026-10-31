@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import axios from "axios";
 import { PATHS_KEY, type Path } from "@/lib/hooks/usePaths";
+import { HERO_ICON_CATEGORIES, heroIconLabel } from "@/components/academy/icons/iconAllowlist";
+import LazyHeroIcon from "@/components/academy/icons/LazyHeroIcon";
 
 type PathFormData = {
   name: string;
@@ -16,6 +18,9 @@ type PathFormData = {
   lightColor: string;
   // Comma-separated in the input; sent as an array.
   tags: string;
+  // Optional: a short line on the card and its watermark icon ("" = none).
+  label: string;
+  icon: string;
 };
 
 const MAX_TAGS = 8;
@@ -41,6 +46,8 @@ export default function PathForm({ path }: { path?: Path } = {}) {
     goldColor: path?.goldColor ?? "#1A1400",
     lightColor: path?.lightColor ?? "#4A3D00",
     tags: (path?.tags ?? []).join(", "),
+    label: path?.label ?? "",
+    icon: path?.icon ?? "",
   });
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -164,6 +171,50 @@ export default function PathForm({ path }: { path?: Path } = {}) {
         <p className="text-xs text-text-muted mt-1">
           Separate with commas. Up to {MAX_TAGS}, shown on the path card.
         </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="path-card-label" className="text-sm text-text-muted block mb-1.5">
+            Card label <span className="text-xs">(optional)</span>
+          </label>
+          <input
+            id="path-card-label"
+            type="text"
+            value={formData.label}
+            onChange={(e) => handleChange("label", e.target.value)}
+            maxLength={40}
+            className="w-full px-4 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+            placeholder="Beginner friendly"
+          />
+        </div>
+        <div>
+          <label htmlFor="path-card-icon" className="text-sm text-text-muted block mb-1.5">
+            Card icon <span className="text-xs">(optional)</span>
+          </label>
+          <div className="flex items-center gap-2">
+            <select
+              id="path-card-icon"
+              value={formData.icon}
+              onChange={(e) => handleChange("icon", e.target.value)}
+              className="min-w-0 flex-1 px-3 py-2.5 rounded-lg bg-surface border border-border text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+            >
+              <option value="">None</option>
+              {HERO_ICON_CATEGORIES.map((category) => (
+                <optgroup key={category.id} label={category.label}>
+                  {category.names.map((name) => (
+                    <option key={name} value={name}>
+                      {heroIconLabel(name)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border text-text-muted" aria-hidden="true">
+              {formData.icon && <LazyHeroIcon name={formData.icon} size={20} />}
+            </span>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-4">

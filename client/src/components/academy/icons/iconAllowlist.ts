@@ -51,9 +51,9 @@ export function isHeroIconName(value: unknown): value is string {
   return typeof value === "string" && NAME_SET.has(value);
 }
 
-/** "wand-sparkles" → "Wand sparkles"; "music-2" → "Music". */
+/** "wand-sparkles" → "Wand sparkles"; "music-2" → "Music 2". */
 export function heroIconLabel(name: string): string {
-  const words = name.replace(/-d+$/, "").replace(/-/g, " ");
+  const words = name.replace(/-/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

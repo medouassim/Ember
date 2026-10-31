@@ -53,7 +53,7 @@ function PathsPageContent() {
       <div className="p-8">
         <h1 className="text-3xl font-bold text-white mb-2">Choose a path</h1>
         <p className="text-text-muted mb-6">
-          Pick a universe to start your journey.
+          Pick a path to start your journey.
         </p>
         <PathsSection mode="select" />
       </div>
